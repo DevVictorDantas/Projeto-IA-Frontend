@@ -1,0 +1,10 @@
+/* Telas de Início e Objetos: links (<a>) no lugar dos botões-link do protótipo. */
+a.link { color: var(--azul-acao); font-weight: 500; text-decoration: none; }
+a.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.painel li a.link { color: var(--texto); font-weight: 600; }
+.painel li a.link:hover { color: var(--azul-acao); }
+.voltar a.link { display: inline-flex; align-items: center; gap: 4px; }
+.historico .cab-item h3 { margin: 0; }
+.historico dl.dados { margin-top: 8px; }
+.carregando { color: var(--suave); }
+th.acoes { text-align: right; }

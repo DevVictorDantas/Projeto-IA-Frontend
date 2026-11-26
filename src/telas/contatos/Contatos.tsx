@@ -1,0 +1,99 @@
+import { useState } from 'react'
+import { api } from '../../api/cliente'
+import { Icone } from '../../componentes/Icone'
+import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
+import { useAviso } from '../../contexto/aviso'
+import { useContaTrabalho } from '../../contexto/contaTrabalho'
+import { useDados } from '../../util/useDados'
+import { ModalContato } from './ModalContato'
+import type { ContatoItem, ListaContatos } from './tipos'
+
+const MSG_EM_ABERTO = 'Este contato tem empréstimo em aberto e não pode ser excluído' // RN11, HU07
+
+type Janela = { tipo: 'novo' } | { tipo: 'editar'; contato: ContatoItem } | { tipo: 'excluir'; contato: ContatoItem } | null
+
+/** HU06 e HU07 — lista de contatos, com cadastro, edição e exclusão. */
+export function Contatos() {
+  const { comConta } = useContaTrabalho()
+  const avisar = useAviso()
+  const lista = useDados<ListaContatos>(comConta('/contatos'))
+  const [janela, setJanela] = useState<Janela>(null)
+
+  function excluir(contato: ContatoItem) {
+    // RN11: com empréstimo em aberto, nem pede confirmação (como no protótipo). A API confere de novo.
+    if (contato.emprestimos_em_aberto > 0) avisar(MSG_EM_ABERTO, 'erro')
+    else setJanela({ tipo: 'excluir', contato })
+  }
+
+  const itens = lista.dados?.itens ?? []
+
+  return (
+    <>
+      <div className="cabeca">
+        <h1>Contatos</h1>
+        <button type="button" className="prim" onClick={() => setJanela({ tipo: 'novo' })}>
+          <Icone nome="mais" />Novo contato
+        </button>
+      </div>
+      {lista.erro && <ListaErros erros={lista.erro} />}
+      {lista.dados && (
+        <div className="cartao tabela">
+          {itens.length ? (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">Telefone</th>
+                  <th scope="col">E-mail</th>
+                  <th scope="col">Empréstimos</th>
+                  <th scope="col" className="col-acoes">Ações</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itens.map(k => (
+                  <tr key={k.id}>
+                    <td className="titulo-linha">
+                      <strong>{k.nome}</strong>
+                      {k.observacao && <div className="suave pequeno">{k.observacao}</div>}
+                    </td>
+                    <td data-rotulo="Telefone">{k.telefone || '—'}</td>
+                    <td data-rotulo="E-mail">{k.email || '—'}</td>
+                    <td data-rotulo="Empréstimos">
+                      {k.emprestimos_em_aberto_texto}
+                      {k.tem_atraso && <><br /><span className="tag atrasado">Com empréstimo atrasado</span></>}
+                    </td>
+                    <td className="acoes">
+                      <button type="button" className="sec" onClick={() => setJanela({ tipo: 'editar', contato: k })}>Editar</button>
+                      <button type="button" className="perigo" onClick={() => excluir(k)}>Excluir</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="vazio">{lista.dados.mensagem}</p>
+          )}
+        </div>
+      )}
+
+      {(janela?.tipo === 'novo' || janela?.tipo === 'editar') && (
+        <ModalContato
+          contato={janela.tipo === 'editar' ? janela.contato : undefined}
+          aoFechar={() => setJanela(null)}
+          aoSalvar={lista.recarregar}
+        />
+      )}
+      {janela?.tipo === 'excluir' && (
+        <ModalConfirmar
+          titulo="Excluir contato"
+          mensagem={janela.contato.aviso_exclusao}
+          aoFechar={() => setJanela(null)}
+          aoConfirmar={async () => {
+            await api(comConta(`/contatos/${janela.contato.id}`), { metodo: 'DELETE' })
+            lista.recarregar()
+          }}
+        />
+      )}
+    </>
+  )
+}

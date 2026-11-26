@@ -1,0 +1,149 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CONTA_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+
+const CATEGORIAS = ['CD', 'DVD/Blu-ray', 'Video game', 'Livro', 'Jogo de tabuleiro', 'Outros']
+
+const obj = (id: string, nome: string, categoria: string, status: string, status_texto: string, atrasado = false) => ({
+  id, nome, categoria, estado_conservacao: 'Bom', status, status_texto, atrasado, conta_id: 'c-dono', emprestimo_aberto_id: null,
+})
+
+const LISTA = {
+  itens: [
+    obj('o1', 'Abbey Road', 'CD', 'Disponível', 'Disponível'),
+    obj('o2', 'Dom Casmurro', 'Livro', 'Emprestado', 'Emprestado — com Ana Souza até 17/11/2026 (atrasado)', true),
+    obj('o3', 'FIFA 23', 'Video game', 'Extraviado', 'Extraviado'),
+  ],
+  mensagem: null,
+  categorias: CATEGORIAS,
+}
+
+function rotas(extra = {}) {
+  return {
+    'GET /objetos': (p: Pedido) => {
+      const cat = p.query.get('categoria')
+      if (cat) return { corpo: { ...LISTA, itens: LISTA.itens.filter(o => o.categoria === cat) } }
+      return { corpo: LISTA }
+    },
+    ...extra,
+  }
+}
+
+describe('Objetos (HU02–HU05)', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('lista com o status de cada objeto, inclusive com quem está (RN10)', async () => {
+    apiFalsa(rotas())
+    montarLogado('/objetos')
+    const linha = (await screen.findByRole('link', { name: 'Dom Casmurro' })).closest('tr')!
+    expect(linha).toHaveTextContent('Emprestado — com Ana Souza até 17/11/2026 (atrasado)')
+    expect(within(linha).getByText(/Emprestado/)).toHaveClass('tag', 'atrasado')
+    expect(screen.getByRole('link', { name: 'Abbey Road' })).toHaveAttribute('href', '/objetos/o1')
+    expect(screen.getByText('Extraviado')).toHaveClass('tag', 'extraviado')
+  })
+
+  it('lista vazia mostra a mensagem da API no lugar da tabela', async () => {
+    apiFalsa({ 'GET /objetos': { corpo: { itens: [], mensagem: 'Nenhum objeto cadastrado', categorias: CATEGORIAS } } })
+    montarLogado('/objetos')
+    expect(await screen.findByText('Nenhum objeto cadastrado')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('filtro por categoria pede só a categoria escolhida (HU03)', async () => {
+    const pedidos = apiFalsa(rotas())
+    montarLogado('/objetos')
+    await screen.findByRole('link', { name: 'Abbey Road' })
+    await userEvent.selectOptions(screen.getByLabelText('Categoria'), 'Livro')
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Abbey Road' })).not.toBeInTheDocument())
+    expect(screen.getByRole('link', { name: 'Dom Casmurro' })).toBeInTheDocument()
+    expect(pedidos.at(-1)?.query.get('categoria')).toBe('Livro')
+  })
+
+  it('busca por nome vai para a API (FORA DA ESPEC)', async () => {
+    const pedidos = apiFalsa(rotas())
+    montarLogado('/objetos')
+    await screen.findByRole('link', { name: 'Abbey Road' })
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar por nome' }), 'dom')
+    await waitFor(() => expect(pedidos.at(-1)?.query.get('busca')).toBe('dom'))
+  })
+
+  it('cadastro válido (HU02): envia os campos e recarrega a lista', async () => {
+    const pedidos = apiFalsa(rotas({ 'POST /objetos': { status: 201, corpo: obj('o9', 'The Last of Us Part II', 'Video game', 'Disponível', 'Disponível') } }))
+    montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Novo objeto' }))
+    const janela = screen.getByRole('dialog', { name: 'Novo objeto' })
+    await userEvent.type(within(janela).getByLabelText('Nome'), 'The Last of Us Part II')
+    await userEvent.selectOptions(within(janela).getByLabelText('Categoria'), 'Video game')
+    await userEvent.selectOptions(within(janela).getByLabelText('Estado de conservação'), 'Ótimo')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    const post = pedidos.find(p => p.metodo === 'POST')!
+    expect(post.corpo).toEqual({ nome: 'The Last of Us Part II', categoria: 'Video game', estado_conservacao: 'Ótimo' })
+    expect(pedidos.filter(p => p.metodo === 'GET' && p.caminho === '/objetos')).toHaveLength(2)
+  })
+
+  it('nome vazio: mostra a mensagem da espec e não fecha (nada é salvo)', async () => {
+    apiFalsa(rotas({
+      'POST /objetos': { status: 422, corpo: { detail: 'Informe o nome do objeto', erros: ['Informe o nome do objeto', 'Informe o estado de conservação'] } },
+    }))
+    montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Novo objeto' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    const janela = screen.getByRole('dialog', { name: 'Novo objeto' })
+    expect(await within(janela).findByText('Informe o nome do objeto')).toBeInTheDocument()
+    expect(within(janela).getByText('Informe o estado de conservação')).toBeInTheDocument()
+  })
+
+  it('editar (HU04) abre com os dados e envia PUT', async () => {
+    const pedidos = apiFalsa(rotas({ 'PUT /objetos/o1': { corpo: LISTA.itens[0] } }))
+    montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Abbey Road' }))
+    const janela = screen.getByRole('dialog', { name: 'Editar objeto' })
+    const nome = within(janela).getByLabelText('Nome')
+    expect(nome).toHaveValue('Abbey Road')
+    await userEvent.clear(nome)
+    await userEvent.type(nome, 'Abbey Road (remaster)')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(pedidos.some(p => p.metodo === 'PUT')).toBe(true))
+    expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).toEqual({ nome: 'Abbey Road (remaster)', categoria: 'CD', estado_conservacao: 'Bom' })
+  })
+
+  it('excluir pede confirmação e envia DELETE (HU05)', async () => {
+    const pedidos = apiFalsa(rotas({ 'DELETE /objetos/o1': { status: 204 } }))
+    montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir Abbey Road' }))
+    const janela = screen.getByRole('dialog', { name: 'Excluir objeto' })
+    expect(janela).toHaveTextContent('Excluir o objeto "Abbey Road"? O histórico de empréstimos dele também será excluído.')
+    expect(pedidos.some(p => p.metodo === 'DELETE')).toBe(false)
+    await userEvent.click(within(janela).getByRole('button', { name: 'Excluir' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(pedidos.some(p => p.metodo === 'DELETE' && p.caminho === '/objetos/o1')).toBe(true)
+  })
+
+  it('objeto emprestado não pode ser excluído (RN09): mensagem na janela', async () => {
+    apiFalsa(rotas({
+      'DELETE /objetos/o2': { status: 409, corpo: { detail: 'Este objeto está emprestado e não pode ser excluído', erros: ['Este objeto está emprestado e não pode ser excluído'] } },
+    }))
+    montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir Dom Casmurro' }))
+    const janela = screen.getByRole('dialog', { name: 'Excluir objeto' })
+    await userEvent.click(within(janela).getByRole('button', { name: 'Excluir' }))
+    expect(await within(janela).findByText('Este objeto está emprestado e não pode ser excluído')).toBeInTheDocument()
+  })
+
+  it('administrador lista e cadastra na conta escolhida (RN72)', async () => {
+    const pedidos = apiFalsa(rotas({
+      'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] },
+      'POST /objetos': { status: 201, corpo: LISTA.itens[0] },
+    }))
+    montarLogado('/objetos', CONTA_ADMIN)
+    await screen.findByRole('link', { name: 'Abbey Road' })
+    await userEvent.click(screen.getByRole('button', { name: 'Novo objeto' }))
+    await userEvent.type(screen.getByLabelText('Nome'), 'X')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(pedidos.some(p => p.metodo === 'POST')).toBe(true))
+    expect(pedidos.find(p => p.metodo === 'POST')?.query.get('conta')).toBe('c-admin')
+    expect(pedidos.filter(p => p.caminho === '/objetos' && p.metodo === 'GET').at(-1)?.query.get('conta')).toBe('c-admin')
+  })
+})

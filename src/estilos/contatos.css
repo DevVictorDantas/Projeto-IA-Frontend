@@ -1,0 +1,8 @@
+/* Contatos e Configurações: o que no protótipo era style= inline */
+.cartao.tabela th.col-acoes { text-align: right; }
+.cartao.cartao-config { max-width: 640px; }
+/* Configurações: card "Outras datas não úteis" (RN78) */
+.cartao.tabela .cabeca-cartao { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 20px 20px 4px; }
+.cartao.tabela .cabeca-cartao p { margin-bottom: 0; }
+.cartao.tabela .cabeca-cartao button { flex-shrink: 0; }
+.cartao.tabela .nota-cartao { padding: 12px 20px 16px; margin: 0; border-top: 1px solid var(--borda); }

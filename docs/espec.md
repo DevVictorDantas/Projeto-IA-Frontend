@@ -4,7 +4,7 @@ Aluno: Victor de Sá Dantas | Data: 10/11/2026
 
 ## Resumo para avaliação
 
-**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta. Tem 20 histórias de usuário (HU01–HU20), 76 regras de negócio (RN01–RN76), 40 decisões (D01–D40) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
+**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta. Tem 20 histórias de usuário (HU01–HU20), 78 regras de negócio (RN01–RN78), 42 decisões (D01–D42) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
 
 **Como foi construída:** as funcionalidades vieram dos Prompts 02 a 04. Depois vieram os dois feedbacks (Prompts 05 e 07), o corte para MVP (Prompt 08) e os ajustes finais do dono (Prompts 09 a 12).
 
@@ -22,14 +22,15 @@ Aluno: Victor de Sá Dantas | Data: 10/11/2026
 
 - Uso principal no computador, em vez de web responsiva (D26).
 - Textos livres apagados na exclusão do contato, em vez de só avisar (D15).
-- Carnaval, Quarta-feira de Cinzas e Corpus Christi são sugestões que o dono marca ou desmarca (RN57–RN59, D20, D31).
+- Carnaval, Quarta-feira de Cinzas e Corpus Christi são sugestões que o dono mantém, exclui, inclui ou edita na lista de datas não úteis da conta (RN57–RN59, RN78, D20, D31, D42).
 
 **Decisões finais do dono:**
 
 - Só o empréstimo atrasado não pode ser renovado (RN29, D08).
 - O dono pode excluir qualquer empréstimo registrado por engano (RN60–RN62, HU17, D32).
 - A lista de objetos mostra com quem cada objeto está (RN10, D33).
-- Dois perfis de acesso: o administrador cadastra as contas, define o perfil de cada uma e o que o perfil Dono pode fazer, e pode ver e alterar os dados de qualquer conta (RN63–RN73, HU18–HU20, D34–D38).
+- Dois perfis de acesso: o administrador cadastra contas, define o perfil de cada uma e o que o perfil Dono pode fazer, e pode ver e alterar os dados de qualquer conta (RN63–RN73, HU18–HU20, D34–D38).
+- O visitante pode criar a própria conta, sempre com perfil Dono, e depois entra pela tela de entrar (RN77, D41).
 - Entrada com e-mail ou nome de usuário, e sessão que termina após 60 minutos sem uso (RN74–RN76, D39, D40).
 
 **Onde olhar primeiro:** o risco principal está na lógica de datas. Ela está nas RN22–RN28 e na RN59, nos exemplos de vencimento efetivo da seção 7 e nos casos de borda da seção 9. Todos os exemplos com datas foram conferidos por script contra o calendário de 2026.
@@ -50,7 +51,7 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 - Cadastro, consulta, edição e exclusão de contatos (amigos para quem os objetos são emprestados).
 - Registro de empréstimo: objeto, contato, data do empréstimo, prazo em dias e observação opcional, com a data limite exibida junto com os dias faltantes.
 - Vencimento às 23:59 do horário de Brasília, com tolerância de fim de semana, feriado nacional e pontos facultativos escolhidos pelo dono antes de considerar atraso.
-- Configuração, pelo dono, de quais pontos facultativos (Carnaval, Quarta-feira de Cinzas e Corpus Christi) contam como dias não úteis, a partir de uma sugestão do sistema.
+- Configuração, pelo dono, de quais pontos facultativos (Carnaval, Quarta-feira de Cinzas e Corpus Christi) contam como dias não úteis, a partir de uma sugestão do sistema, e cadastro de outras datas não úteis da conta, como feriados estaduais e municipais (RN78).
 - Renovação de empréstimo vigente.
 - Bloqueio da renovação do empréstimo atrasado e de novos empréstimos para o contato que tem empréstimo atrasado; os outros empréstimos em dia desse contato continuam renováveis.
 - Exclusão, com confirmação, de empréstimo registrado por engano, em aberto ou encerrado.
@@ -68,7 +69,7 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 - Limite máximo de prazo ou de quantidade de renovações.
 - Empréstimo de um mesmo objeto para mais de uma pessoa ao mesmo tempo.
 - Compartilhamento de acervo entre contas.
-- Criação de conta pelo próprio visitante (só o administrador cadastra contas).
+- Escolha do perfil pelo visitante (a conta que ele cria é sempre Dono, RN77).
 - Permissões diferentes para contas do mesmo perfil e perfis além de Administrador e Dono.
 - Exclusão de conta (a conta é desativada, e os dados ficam guardados).
 - Aplicativo nativo para celular. No celular, o sistema pode ser aberto pelo navegador, mas sem layout próprio para tela pequena.
@@ -97,7 +98,7 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 - **Hoje:** a data atual no horário de Brasília (America/Sao_Paulo), qualquer que seja o fuso do computador (ver RN22).
 - **Data limite:** último dia do prazo. É a data do empréstimo somada ao prazo, mais os dias de eventuais renovações. Vence às 23:59 do horário de Brasília.
 - **Dias faltantes:** diferença em dias entre a data limite e hoje, exibida junto com a data limite.
-- **Dia útil:** segunda a sexta-feira, exceto feriados nacionais e os pontos facultativos que o dono marcou como não úteis.
+- **Dia útil:** segunda a sexta-feira, exceto feriados nacionais, os pontos facultativos que o dono marcou como não úteis e as outras datas não úteis que ele cadastrou (RN78).
 - **Ponto facultativo:** data que não é feriado nacional, mas em que muita gente não trabalha. No sistema são três: Carnaval (segunda e terça), Quarta-feira de Cinzas e Corpus Christi.
 - **Vencimento efetivo:** momento a partir do qual o empréstimo passa a ser atrasado. É a data limite às 23:59 ou, quando a data limite ou o dia seguinte a ela não forem dias úteis, as 23:59 do primeiro dia útil posterior à data limite (ver RN26).
 - **Tolerância:** período entre o fim da data limite e o vencimento efetivo, em que a devolução ainda não é atraso.
@@ -121,9 +122,9 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 
 | Ator | Pode fazer | Não pode fazer |
 | --- | --- | --- |
-| Visitante (sem login) | Entrar | Criar conta (RN64); ver ou alterar qualquer dado (RN01) |
+| Visitante (sem login) | Entrar; criar a própria conta, com perfil Dono (RN77) | Escolher o perfil da conta que cria (RN77); ver ou alterar qualquer dado (RN01) |
 | Administrador (com login) | Tudo o que o dono pode fazer, sempre, sem depender de permissões (RN70); cadastrar contas e definir o perfil de cada uma; alterar perfil, redefinir senha, desativar e reativar contas (RN64–RN66); escolher as permissões do perfil Dono (RN68); ver e alterar objetos, contatos e empréstimos de qualquer conta (RN72); sair | Excluir conta; desativar ou tirar o perfil do último administrador ativo (RN67); emprestar objeto de uma conta para contato de outra (RN73); as mesmas restrições de negócio do dono (RN05–RN62) |
-| Dono (com login) | Gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria conta; ver o painel e os históricos; escolher os pontos facultativos (RN57); excluir empréstimo registrado por engano (RN60); sair. As ações de cadastro, alteração e exclusão dependem das permissões do perfil Dono (RN68) | Ver dados de outra conta (RN03); fazer ação que o administrador não permitiu (RN71); cadastrar ou gerenciar contas e permissões (RN64); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16) |
+| Dono (com login) | Gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria conta; ver o painel e os históricos; escolher os pontos facultativos (RN57); excluir empréstimo registrado por engano (RN60); sair. As ações de cadastro, alteração e exclusão dependem das permissões do perfil Dono (RN68) | Ver dados de outra conta (RN03); fazer ação que o administrador não permitiu (RN71); cadastrar contas para outras pessoas ou gerenciar contas e permissões (RN64); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16) |
 | Contato | Nada no sistema; aparece apenas como dado cadastrado pelo dono | Acessar, visualizar ou alterar qualquer informação; receber avisos |
 
 ## 5. Regras de negócio
@@ -132,7 +133,7 @@ Cada regra numerada, atômica e testável.
 
 **Acesso**
 
-- RN01 — Todo acesso a objetos, contatos e empréstimos exige login. Sem login, o sistema mostra apenas a tela de entrar.
+- RN01 — Todo acesso ao sistema exige login, exceto a tela de entrar e, a partir dela, a de criar a própria conta (RN77). Sem login, o sistema mostra apenas a tela de entrar; qualquer outro endereço leva para ela, e o servidor recusa todo pedido de dados sem login.
 - RN02 — Para cadastrar uma conta, são obrigatórios um e-mail válido, ainda não usado por outra conta, um nome de usuário (RN74), uma senha inicial com pelo menos 8 caracteres e o perfil (RN63).
 - RN03 — Cada conta de perfil Dono vê e altera apenas os próprios objetos, contatos e empréstimos. O administrador vê e altera os de qualquer conta (RN72).
 - RN04 — Se o e-mail ou nome de usuário ou a senha estiverem errados, o sistema exibe "Usuário ou senha incorretos", sem indicar qual dos dois está errado.
@@ -168,7 +169,7 @@ Cada regra numerada, atômica e testável.
 - RN22 — Toda referência a "hoje" nas validações e nos cálculos (RN15, RN23, RN28, RN34, RN45, RN52) usa a data atual no horário de Brasília (America/Sao_Paulo), independentemente do fuso do computador.
 - RN23 — A data limite e os dias faltantes são sempre exibidos juntos: na tela de novo empréstimo (assim que o prazo é preenchido), na lista de empréstimos e no detalhe. Os dias faltantes são data limite − hoje; quando forem 0, o texto é "vence hoje".
 - RN24 — Todo vencimento acontece às 23:59 do dia, no horário de Brasília. O empréstimo continua em dia até o fim desse minuto e passa a atrasado às 00:00 do dia seguinte.
-- RN25 — Dia útil é de segunda a sexta-feira, exceto feriados nacionais e os pontos facultativos marcados pelo dono como não úteis (RN57). Essas datas, inclusive as móveis (Carnaval, Sexta-feira Santa e Corpus Christi), são calculadas automaticamente pelo sistema para qualquer ano, sem cadastro manual.
+- RN25 — Dia útil é de segunda a sexta-feira, exceto feriados nacionais e os pontos facultativos que estão na lista de datas não úteis do dono (RN57). Essas datas, inclusive as móveis (Carnaval, Sexta-feira Santa e Corpus Christi), são calculadas automaticamente pelo sistema para qualquer ano, sem cadastro manual. Quando o dono edita as datas de um ponto para um ano, valem as datas editadas nesse ano (RN57). Também não são dias úteis as outras datas cadastradas pelo dono (RN78).
 - RN26 — Se a data limite não for dia útil, ou se o dia seguinte à data limite não for dia útil, o vencimento efetivo passa para as 23:59 do primeiro dia útil posterior à data limite. Nos demais casos, o vencimento efetivo é a própria data limite às 23:59.
 - RN27 — Um empréstimo é considerado atrasado quando o momento atual, no horário de Brasília, é posterior ao vencimento efetivo e ele ainda não foi encerrado.
 - RN28 — Durante a tolerância, o empréstimo exibe "Prazo venceu em DD/MM/AAAA; devolução sem atraso até DD/MM/AAAA". Quando atrasado, exibe "Atrasado há N dias", em que N = hoje − data do vencimento efetivo.
@@ -221,9 +222,10 @@ Cada regra numerada, atômica e testável.
 
 **Pontos facultativos**
 
-- RN57 — Nas configurações da conta, o dono marca ou desmarca cada ponto facultativo como dia não útil: "Carnaval (segunda e terça)", "Quarta-feira de Cinzas" e "Corpus Christi". Feriados nacionais não podem ser desmarcados.
-- RN58 — Toda conta nova começa com a sugestão do sistema: Carnaval e Corpus Christi marcados como não úteis; Quarta-feira de Cinzas desmarcada (útil).
-- RN59 — Uma alteração nos pontos facultativos vale imediatamente para todos os empréstimos em aberto, cujo vencimento efetivo é recalculado. Devoluções já registradas mantêm os dias de atraso gravados (RN36).
+- RN57 — Nas configurações da conta, a lista de datas não úteis (RN78) mostra, junto com as outras datas, os pontos facultativos que contam como dia não útil: "Carnaval (segunda e terça)", "Quarta-feira de Cinzas" e "Corpus Christi", com as datas do ano atual e a indicação "Ponto facultativo, calculado todo ano". O dono exclui um ponto da lista (ele volta a ser dia útil) e o inclui de novo pelo botão "Cadastrar data", escolhendo o nome do ponto: a data é a calculada pelo sistema. O dono também edita um ponto da lista, conforme a realidade dele: nome, justificativa (opcional) e as datas do ano atual (no Carnaval, um ou os dois dias). Nome e justificativa valem todo ano; as datas editadas valem só no ano atual, e nos anos seguintes o sistema volta a calculá-las; datas iguais às calculadas desfazem a edição. Mensagens: as da RN78 para o nome e a justificativa, "Informe a data", "A data deve ser de <ano>" e "Informe no máximo 2 datas" (Carnaval) ou "Informe no máximo 1 data". Feriados nacionais não aparecem na lista e não podem ser excluídos.
+- RN58 — Toda conta nova começa com a sugestão do sistema: Carnaval e Corpus Christi na lista de datas não úteis; Quarta-feira de Cinzas fora da lista (útil).
+- RN59 — Uma alteração nos pontos facultativos (incluir, excluir ou editar) ou nas outras datas não úteis (RN78) vale imediatamente para todos os empréstimos em aberto, cujo vencimento efetivo é recalculado. Devoluções já registradas mantêm os dias de atraso gravados (RN36).
+- RN78 — Nas configurações, a conta tem uma lista de datas não úteis, em ordem de data, com os pontos facultativos (RN57) e outras datas que o dono cadastra (por exemplo, feriados estaduais e municipais), pelo botão "Cadastrar data". Cada data tem: data (obrigatória), nome do feriado (obrigatório, texto livre de até 60 caracteres, com sugestões ao digitar) e justificativa (opcional, até 200 caracteres). A data vale só para o dia informado, sem se repetir nos anos seguintes. As datas aparecem em lista, em ordem de data, e podem ser editadas e excluídas. A mesma data não pode ser cadastrada duas vezes na conta. Mensagens: "Informe a data", "Informe o nome do feriado", "O nome do feriado deve ter até 60 caracteres", "A justificativa deve ter até 200 caracteres" e "Essa data já está cadastrada"; os erros aparecem juntos, e nada é salvo. Sem datas cadastradas, a lista mostra "Nenhuma data cadastrada". Cadastrar, editar e excluir datas segue as permissões de pontos facultativos. A lista e as edições são de cada conta: o que um dono configura não muda a configuração nem os vencimentos de outra conta (RN03).
 
 **Exclusão de empréstimo**
 
@@ -233,8 +235,8 @@ Cada regra numerada, atômica e testável.
 
 **Perfis, contas e permissões**
 
-- RN63 — Toda conta tem um perfil: Administrador ou Dono. O administrador escolhe o perfil ao cadastrar a conta e pode alterá-lo depois.
-- RN64 — Só o administrador cadastra contas, altera o perfil, redefine a senha (mínimo de 8 caracteres, RN02), desativa e reativa contas. O visitante não cria conta.
+- RN63 — Toda conta tem um perfil: Administrador ou Dono. O administrador escolhe o perfil ao cadastrar a conta e pode alterá-lo depois. A conta criada pelo próprio visitante é sempre Dono (RN77).
+- RN64 — Só o administrador cadastra contas para outras pessoas e escolhe o perfil delas, altera o perfil, redefine a senha (mínimo de 8 caracteres, RN02), desativa e reativa contas. O visitante só cria a própria conta, com perfil Dono (RN77).
 - RN65 — A primeira conta de perfil Administrador é criada na instalação do sistema, fora das telas, com e-mail e senha definidos na configuração do servidor.
 - RN66 — Conta desativada não entra no sistema: com e-mail e senha corretos, o sistema exibe "Conta desativada. Fale com o administrador do sistema"; com e-mail ou senha errados, vale a RN04. Quem estava conectado com a conta perde o acesso na próxima ação. Os objetos, contatos e empréstimos da conta desativada ficam guardados e voltam com a reativação.
 - RN67 — O sistema não permite desativar a última conta de perfil Administrador ativa nem trocar o perfil dela para Dono. A tentativa é recusada com "É preciso manter pelo menos um administrador ativo".
@@ -247,9 +249,10 @@ Cada regra numerada, atômica e testável.
 
 **Entrada e sessão**
 
-- RN74 — Toda conta tem um nome de usuário, definido pelo administrador no cadastro (RN64). É obrigatório, único sem diferenciar maiúsculas de minúsculas e tem de 3 a 30 caracteres, só com letras sem acento, números, ponto, hífen ou sublinhado. Erros: "Já existe uma conta com este nome de usuário" e "O nome de usuário deve ter de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado".
+- RN74 — Toda conta tem um nome de usuário, escolhido no cadastro: pelo administrador (RN64) ou pelo visitante que cria a própria conta (RN77). É obrigatório, único sem diferenciar maiúsculas de minúsculas e tem de 3 a 30 caracteres, só com letras sem acento, números, ponto, hífen ou sublinhado. Erros: "Já existe uma conta com este nome de usuário" e "O nome de usuário deve ter de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado".
 - RN75 — Para entrar, a pessoa informa o e-mail ou o nome de usuário da conta, mais a senha. Maiúsculas e minúsculas no e-mail e no nome de usuário não fazem diferença.
 - RN76 — A sessão termina após 60 minutos sem nenhuma ação no sistema. Cada ação que consulta ou altera dados (abrir uma lista, salvar, excluir etc.) recomeça a contagem de 60 minutos. Ao fim desse tempo, o sistema volta sozinho para a tela de entrar com a mensagem "Sua sessão expirou. Entre novamente", e qualquer pedido feito com a sessão vencida é recusado sem salvar nada.
+- RN77 — Na tela de entrar, o visitante pode criar a própria conta informando e-mail, nome de usuário (RN74), senha e a confirmação da senha. E-mail e senha seguem a RN02. A conta nasce ativa e sempre com perfil Dono: o visitante não escolhe o perfil. Se a confirmação for diferente da senha, o sistema exibe "As senhas não conferem". Todos os erros do formulário aparecem juntos, e nada é salvo. Depois de criar a conta, o sistema volta para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário", sem entrar automaticamente.
 
 ## 6. Histórias de usuário
 
@@ -257,8 +260,8 @@ Datas dos exemplos no calendário de 2026: 02/11 (segunda, feriado de Finados), 
 
 ### HU01 — Acessar o sistema
 
-Como dono, quero entrar com o e-mail ou o nome de usuário da conta que o administrador cadastrou para mim, para que só eu veja meus objetos e os dados dos meus contatos.
-Regras relacionadas: RN01, RN03, RN04, RN64, RN66, RN75, RN76
+Como dono, quero entrar com o e-mail ou o nome de usuário da minha conta, criada por mim ou pelo administrador, para que só eu veja meus objetos e os dados dos meus contatos.
+Regras relacionadas: RN01, RN02, RN03, RN04, RN64, RN66, RN74, RN75, RN76, RN77
 Critérios de aceite:
 
 - Cenário: entrar
@@ -277,9 +280,19 @@ Critérios de aceite:
   Dado que minha última ação foi às 14:00
   Quando chega 15:00 sem nenhuma outra ação
   Então volto sozinho para a tela de entrar com a mensagem "Sua sessão expirou. Entre novamente"
-- Cenário: sem criação de conta
+- Cenário: criar a própria conta
   Dado que estou na tela de entrar
-  Então não há opção de criar conta
+  Quando escolho "Criar conta" e informo "ana@exemplo.com", o nome de usuário "ana", a senha "senha-da-ana" e a mesma senha na confirmação
+  Então volto para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário"
+  E, ao entrar com "ana" e "senha-da-ana", vejo a tela inicial vazia, com perfil Dono
+- Cenário: confirmação diferente da senha
+  Dado que estou criando uma conta
+  Quando informo a senha "senha-da-ana" e a confirmação "senha-da-anna"
+  Então vejo a mensagem "As senhas não conferem" e nada é salvo
+- Cenário: nome de usuário já usado
+  Dado que existe a conta com o nome de usuário "victor"
+  Quando tento criar uma conta com o nome de usuário "Victor"
+  Então vejo a mensagem "Já existe uma conta com este nome de usuário" e nada é salvo
 - Cenário: conta desativada
   Dado que o administrador desativou a conta "victor@exemplo.com"
   Quando tento entrar com o e-mail e a senha corretos
@@ -668,29 +681,53 @@ Critérios de aceite:
 ### HU16 — Escolher os pontos facultativos
 
 Como dono, quero decidir quais pontos facultativos contam como dias sem expediente, para que a tolerância siga o meu critério.
-Regras relacionadas: RN25, RN26, RN36, RN57, RN58, RN59
+Regras relacionadas: RN25, RN26, RN36, RN57, RN58, RN59, RN78
 Critérios de aceite:
 
 - Cenário: sugestão inicial
   Dado que acabei de criar minha conta
-  Quando abro as configurações de pontos facultativos
-  Então vejo "Carnaval (segunda e terça)" e "Corpus Christi" marcados e "Quarta-feira de Cinzas" desmarcada
-- Cenário: desmarcar Carnaval
-  Dado que "Carnaval (segunda e terça)" está marcado e um empréstimo em aberto tem data limite sexta 13/02/2026
-  Quando desmarco "Carnaval (segunda e terça)" e salvo
+  Quando abro as configurações
+  Então vejo "Carnaval (segunda e terça)" e "Corpus Christi" na lista de datas não úteis, e "Quarta-feira de Cinzas" não aparece
+- Cenário: excluir Carnaval
+  Dado que "Carnaval (segunda e terça)" está na lista e um empréstimo em aberto tem data limite sexta 13/02/2026
+  Quando excluo "Carnaval (segunda e terça)" da lista e confirmo
   Então o empréstimo passa a mostrar "devolução sem atraso até 16/02/2026" em vez de 18/02/2026
-- Cenário: marcar Quarta-feira de Cinzas
-  Dado que "Carnaval (segunda e terça)" está marcado e um empréstimo em aberto tem data limite sexta 13/02/2026
-  Quando marco "Quarta-feira de Cinzas" e salvo
+- Cenário: incluir Quarta-feira de Cinzas
+  Dado que "Carnaval (segunda e terça)" está na lista e um empréstimo em aberto tem data limite sexta 13/02/2026
+  Quando clico em "Cadastrar data", escolho o nome "Quarta-feira de Cinzas" e salvo
   Então o empréstimo passa a mostrar "devolução sem atraso até 19/02/2026"
 - Cenário: devolução já registrada não muda
-  Dado que um empréstimo com data limite sexta 13/02/2026 foi devolvido em 18/02/2026 sem atraso, com Carnaval marcado
-  Quando desmarco "Carnaval (segunda e terça)"
+  Dado que um empréstimo com data limite sexta 13/02/2026 foi devolvido em 18/02/2026 sem atraso, com Carnaval na lista
+  Quando excluo "Carnaval (segunda e terça)" da lista
   Então essa devolução continua sem atraso no histórico
 - Cenário: feriado nacional não aparece
-  Dado que estou nas configurações de pontos facultativos
-  Quando vejo a lista
-  Então feriados nacionais, como a Sexta-feira Santa, não aparecem para desmarcar
+  Dado que estou nas configurações
+  Quando vejo a lista de datas não úteis
+  Então feriados nacionais, como a Sexta-feira Santa, não aparecem para excluir
+- Cenário: editar o Carnaval à realidade do dono
+  Dado que "Carnaval (segunda e terça)" está na lista e um empréstimo em aberto tem data limite sexta 13/02/2026
+  Quando edito o Carnaval para o nome "Carnaval (só terça)", só com o dia 17/02/2026, e salvo
+  Então a lista mostra "Carnaval (só terça)" em 17/02/2026, e o empréstimo passa a mostrar "devolução sem atraso até 16/02/2026"
+- Cenário: data editada vale só no ano
+  Dado que editei o Carnaval de 2026 para só 17/02/2026
+  Quando chega 2027
+  Então o Carnaval aparece com o nome que dei e as datas calculadas de 2027 (08/02 e 09/02)
+- Cenário: configuração de cada conta
+  Dado que outro dono excluiu o Carnaval e cadastrou outras datas na conta dele
+  Quando abro as minhas configurações
+  Então a minha lista e os meus vencimentos não mudaram
+- Cenário: cadastrar outra data não útil
+  Dado que um empréstimo em aberto tem data limite terça 10/11/2026 e hoje é quarta 11/11/2026
+  Quando clico em "Cadastrar data", informo 11/11/2026 e o nome "Aniversário da cidade", sem justificativa, e salvo
+  Então a data aparece na lista e o empréstimo passa a mostrar "devolução sem atraso até 12/11/2026" em vez de "Atrasado há 1 dia"
+- Cenário: data repetida
+  Dado que 09/07/2026 já está cadastrada
+  Quando cadastro de novo 09/07/2026
+  Então vejo "Essa data já está cadastrada" e nada é salvo
+- Cenário: data sem nome
+  Dado que estou cadastrando uma data
+  Quando salvo sem informar o nome do feriado
+  Então vejo "Informe o nome do feriado" e nada é salvo
 
 ### HU17 — Excluir empréstimo registrado por engano
 
@@ -840,7 +877,7 @@ Exemplos de vencimento efetivo (RN26):
 | Quinta 19/11/2026 | Sexta 20/11 é feriado, depois fim de semana | Segunda 23/11/2026, 23:59 |
 | Domingo 15/11/2026 | A própria data limite não é útil | Segunda 16/11/2026, 23:59 |
 | Quinta 02/04/2026 | Sexta 03/04 é Sexta-feira Santa (feriado móvel), depois fim de semana | Segunda 06/04/2026, 23:59 |
-| Sexta 13/02/2026 | Fim de semana, depois segunda 16/02 e terça 17/02 de Carnaval (marcados na sugestão) | Quarta 18/02/2026 (Cinzas), 23:59 |
+| Sexta 13/02/2026 | Fim de semana, depois segunda 16/02 e terça 17/02 de Carnaval (na lista pela sugestão) | Quarta 18/02/2026 (Cinzas), 23:59 |
 | Quarta 03/06/2026 | Quinta 04/06 é Corpus Christi (marcado na sugestão); sexta é dia útil | Sexta 05/06/2026, 23:59 |
 
 Os dois últimos exemplos usam a sugestão inicial da RN58; se o dono mudar a configuração, o vencimento efetivo muda junto (HU16).
@@ -929,11 +966,39 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | acao | enumeração | sim | uma das ações da RN68; uma linha por ação |
 | permitida | booleano | sim | começa permitida (RN69) |
 
-**Não gravados:** os feriados nacionais e as datas dos pontos facultativos são calculados pelo sistema (RN25); só a escolha do dono fica gravada na Conta; o painel é calculado a partir dos empréstimos em aberto (RN44); o histórico é a consulta dos empréstimos de um objeto (RN50).
+**Outra data não útil** (RN78)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | identificador | sim | |
+| conta_id | referência a Conta | sim | RN03 |
+| data | data | sim | única na conta |
+| nome | texto (até 60) | sim | nome do feriado |
+| justificativa | texto (até 200) | não | |
+
+**Ajuste de ponto facultativo** (RN57)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| conta_id | referência a Conta | sim | RN03 |
+| ponto | enumeração | sim | Carnaval, Quarta-feira de Cinzas ou Corpus Christi |
+| nome | texto (até 60) | sim | vale todo ano |
+| justificativa | texto (até 200) | não | vale todo ano |
+
+**Datas editadas de ponto facultativo** (RN57)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| conta_id | referência a Conta | sim | RN03 |
+| ponto | enumeração | sim | |
+| ano | inteiro | sim | as datas valem só nesse ano |
+| datas | lista de datas (1 ou 2) | sim | sem linha para o ano, valem as calculadas (RN25) |
+
+**Não gravados:** os feriados nacionais e as datas dos pontos facultativos são calculados pelo sistema (RN25); ficam gravados só a escolha do dono (na Conta), os ajustes que ele faz nos pontos (RN57) e as outras datas não úteis que ele cadastra (RN78); o painel é calculado a partir dos empréstimos em aberto (RN44); o histórico é a consulta dos empréstimos de um objeto (RN50).
 
 **Relacionamentos**
 
-- Conta 1 — N Objeto; Conta 1 — N Contato
+- Conta 1 — N Objeto; Conta 1 — N Contato; Conta 1 — N Outra data não útil (RN78); Conta 1 — N Ajuste e Datas editadas de ponto facultativo (RN57)
 - Empréstimo: objeto e contato sempre da mesma conta (RN73)
 - Permissão do perfil Dono: tabela única do sistema, sem ligação com uma conta (RN68)
 - Objeto 1 — N Empréstimo (no máximo 1 em aberto, RN05)
@@ -950,7 +1015,8 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | Entrar com e-mail ou nome de usuário inexistente, ou senha errada | "Usuário ou senha incorretos" | RN04 |
 | 60 minutos sem nenhuma ação, com a tela aberta | Volta para a tela de entrar: "Sua sessão expirou. Entre novamente" | RN76 |
 | Pedido enviado com sessão vencida (ex.: tela aberta em outra aba) | Recusado, nada é salvo, e a tela volta para a de entrar | RN76 |
-| Visitante tenta criar conta (ex.: chamando o servidor direto) | Recusado; só o administrador cadastra contas | RN64 |
+| Visitante tenta criar conta de outro perfil (ex.: chamando o servidor direto com o perfil Administrador) | Recusado; a conta criada pelo visitante é sempre Dono | RN77 |
+| Criar conta com a confirmação diferente da senha | "As senhas não conferem" | RN77 |
 | Entrar com conta desativada e senha correta | "Conta desativada. Fale com o administrador do sistema" | RN66 |
 | Conta desativada enquanto estava conectada | Perde o acesso na próxima ação e volta para a tela de entrar | RN66 |
 | Desativar ou trocar para Dono o último administrador ativo | "É preciso manter pelo menos um administrador ativo" | RN67 |
@@ -979,7 +1045,9 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | Data limite véspera de feriado móvel (ex.: quinta 02/04/2026, antes da Sexta-feira Santa) | Sem atraso até segunda 06/04/2026 23:59 | RN25, RN26 |
 | Data limite antes do Carnaval (ex.: sexta 13/02/2026), com a sugestão inicial | Sem atraso até quarta-feira de Cinzas 18/02/2026 23:59 | RN25, RN26, RN58 |
 | Data limite na véspera de Corpus Christi (ex.: quarta 03/06/2026), com a sugestão inicial | Sem atraso até sexta 05/06/2026 23:59 | RN25, RN26, RN58 |
-| Dono desmarca um ponto facultativo com empréstimo em tolerância por causa dele | O vencimento efetivo é recalculado na hora; o empréstimo pode passar a atrasado imediatamente | RN59 |
+| Dono exclui da lista (ou edita a data de) um ponto facultativo com empréstimo em tolerância por causa dele | O vencimento efetivo é recalculado na hora; o empréstimo pode passar a atrasado imediatamente | RN59 |
+| Data limite na véspera de uma data não útil cadastrada pelo dono (ex.: terça 10/11/2026, com 11/11/2026 cadastrada) | Sem atraso até quinta 12/11/2026 23:59 | RN26, RN78 |
+| Cadastrar a mesma data duas vezes na conta | "Essa data já está cadastrada" | RN78 |
 | Dono altera a configuração depois de devoluções já registradas | Os dias de atraso dessas devoluções não mudam | RN36, RN59 |
 | Renovar durante a tolerância | Permitido; a nova data limite parte da data limite atual | RN29, RN30 |
 | Renovar empréstimo atrasado | Recusado: "Empréstimos atrasados não podem ser renovados" | RN29 |
@@ -1016,7 +1084,7 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 - **Privacidade (LGPD):** os contatos são dados pessoais de terceiros. O sistema guarda apenas o necessário (nome e, se o dono quiser, telefone e e-mail), não compartilha esses dados, exige login para qualquer acesso (RN01) e separa os dados por conta (RN03). Além do dono, só as contas de perfil Administrador acessam esses dados, para dar suporte (RN72). Ao excluir um contato, saem do sistema o cadastro, o vínculo com os empréstimos (RN54) e os textos livres dos empréstimos dele (RN55), porque podem conter informação pessoal ("Bruno perdeu o jogo na mudança"). Antes da exclusão, o sistema informa ao dono o que será apagado.
 - **Segurança:** senhas guardadas de forma cifrada; acesso apenas por conexão segura (HTTPS).
 - **Horário de referência:** todos os cálculos de vencimento, atraso e prazo próximo e o "hoje" das validações de data usam o horário de Brasília (America/Sao_Paulo), independentemente do fuso do computador (RN22, RN24).
-- **Calendário de feriados:** os feriados nacionais e as datas dos pontos facultativos, fixos e móveis, são calculados pelo sistema para qualquer ano, sem tabela mantida à mão (RN25). Só a escolha do dono sobre os pontos facultativos é gravada (RN57).
+- **Calendário de feriados:** os feriados nacionais e as datas dos pontos facultativos, fixos e móveis, são calculados pelo sistema para qualquer ano, sem tabela mantida à mão (RN25). Só a escolha e os ajustes do dono sobre os pontos facultativos (RN57) e as outras datas não úteis que ele cadastra (RN78) são gravados, separados por conta.
 - **Testabilidade:** o cálculo de vencimento efetivo, situação, dias faltantes, dias de atraso e prazo próximo depende apenas das datas do empréstimo e de um momento atual recebido como entrada, nunca lido diretamente do relógio do servidor. Os exemplos de vencimento efetivo da seção 7, os casos de borda da seção 9 e os cenários datados das histórias de usuário são os casos de teste de aceite dessas regras e devem ser escritos antes da implementação.
 - **Plataforma:** sistema web, acessado pelo navegador e pensado para tela de computador (a partir de 1280 px de largura). Navegadores suportados: versões atuais de Chrome, Edge e Firefox. No navegador do celular as funções continuam acessíveis, mas sem layout dedicado. Os dados ficam em um servidor, para o dono acessar o mesmo acervo de qualquer computador.
 
@@ -1057,13 +1125,15 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | D31 | Mudar os pontos facultativos recalcula os empréstimos em aberto, mas não as devoluções já registradas, cujos dias de atraso ficam gravados | Recalcular também o histórico; aplicar a mudança só a empréstimos novos | O dono vê o efeito da escolha na hora nos empréstimos em andamento, e o histórico não muda depois de fechado. É a única exceção à D05 |
 | D32 | O dono pode excluir qualquer empréstimo, em aberto ou encerrado, com confirmação; não há função de desfazer devolução | Excluir só empréstimos em aberto; função "desfazer devolução" que reabre o empréstimo | Definição do dono: ele tem controle total do acervo. Um único mecanismo corrige qualquer registro errado; uma devolução indevida é corrigida excluindo o empréstimo e registrando-o de novo com a data original |
 | D33 | A lista de objetos mostra com quem está cada objeto emprestado e até quando | Mostrar só o status "Emprestado" | Atende diretamente à proposta de valor ("saber onde está cada objeto") sem abrir outra tela |
-| D34 | Dois perfis, Administrador e Dono; só o administrador cadastra contas e define o perfil de cada uma | Visitante cria a própria conta; os dois caminhos ao mesmo tempo | Definição do dono: o administrador controla quem usa o sistema |
+| D34 | Dois perfis, Administrador e Dono; o administrador cadastra contas e define o perfil de cada uma (o visitante cria só conta de Dono, D41) | Um perfil só; perfil escolhido por quem cria a conta | Definição do dono: o administrador controla quem tem acesso a tudo |
 | D35 | O administrador vê e altera os dados de qualquer conta, escolhendo a conta em que vai trabalhar | Administrador só gerencia contas, sem ver os dados; administrador só consulta | Definição do dono: controle geral do sistema. O acesso a dados pessoais de contatos passa a incluir os administradores, e a seção 10 (LGPD) registra isso |
 | D36 | As permissões são por perfil, em uma lista fixa de ações; o perfil Administrador tem sempre todas, e a consulta é sempre liberada ao dono | Permissões por conta; permissões também para o administrador; consulta configurável | Definição do dono ("o administrador determina o que cada perfil pode fazer"). Fixar o administrador evita que o sistema fique sem ninguém capaz de gerenciá-lo; sem consulta, a conta de dono não teria uso |
-| D37 | A primeira conta administradora é criada na instalação, pela configuração do servidor | Primeira conta criada vira administradora; tela de instalação | Sem criação de conta pelo visitante, alguém precisa existir antes; a configuração do servidor não fica exposta na internet |
+| D37 | A primeira conta administradora é criada na instalação, pela configuração do servidor | Primeira conta criada vira administradora; tela de instalação | A conta criada pelo visitante é sempre Dono (RN77), então o primeiro administrador precisa existir antes; a configuração do servidor não fica exposta na internet |
 | D38 | Conta é desativada, não excluída; sempre há pelo menos um administrador ativo | Excluir a conta e os dados; permitir ficar sem administrador | Desativar é reversível e não apaga histórico; sem administrador ninguém cadastraria contas |
 | D39 | A entrada aceita o e-mail ou o nome de usuário da conta | Só e-mail; só nome de usuário | Definição do dono: nome de usuário é mais curto de digitar, e o e-mail continua valendo |
 | D40 | A sessão termina após 60 minutos sem uso; cada ação recomeça a contagem | Prazo fixo de 60 minutos a partir da entrada; sessão sem prazo | Definição do dono: quem está usando não é desconectado no meio do trabalho, e o computador esquecido aberto se desconecta sozinho |
+| D41 | O visitante cria a própria conta (e-mail, nome de usuário, senha e confirmação), sempre com perfil Dono, e depois entra pela tela de entrar | Só o administrador cadastra contas; entrar automaticamente depois de criar; visitante escolhe o perfil | Definição do dono: qualquer pessoa começa a usar sem depender do administrador; o perfil fixo impede que um visitante vire administrador |
+| D42 | Uma lista só de datas não úteis por conta: os pontos facultativos (calculados todo ano, que o dono exclui, inclui e edita — datas editadas valem só no ano) e as outras datas que o dono cadastra (data, nome e justificativa opcional, válidas só no dia informado). A configuração de uma conta não interfere em outra | Manter as 3 marcas separadas da lista; transformar os pontos em datas comuns, recadastradas todo ano; incluir feriados estaduais e municipais calculados pelo sistema | Definição do dono: tudo num lugar só, ajustável à realidade de cada dono, sem precisar recadastrar os pontos todo ano |
 
 ## 12. Questões em aberto
 

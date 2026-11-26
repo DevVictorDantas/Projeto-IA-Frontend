@@ -6,17 +6,26 @@ Este repositório (GitHub: Projeto-IA-Frontend) tem só a interface web. A API f
 
 ## Referências
 
-- `docs/espec.md` — especificação do MVP (v1.0): HU01–HU20, RN01–RN76, decisões D01–D40. É a fonte da verdade das regras e das mensagens. Cópia da espec do repositório do backend (a versão principal fica lá; se divergirem, vale a de lá).
+- `docs/espec.md` — especificação do MVP (v1.0): HU01–HU20, RN01–RN78, decisões D01–D42. É a fonte da verdade das regras e das mensagens. Cópia da espec do repositório do backend (a versão principal fica lá; se divergirem, vale a de lá).
 - `docs/prototipo.html` — protótipo funcional (HTML único, dados no localStorage). Base do **visual** e do comportamento das telas. Abra direto no navegador. Diferenças em relação ao sistema real (nesses pontos vale a espec e a API):
   - não tem os perfis Administrador/Dono (HU18–HU20), a tela de contas nem a de permissões;
-  - deixa o visitante criar conta (no sistema real, só o administrador cadastra contas);
+  - a criação de conta pelo visitante só pede e-mail e senha e já entra no sistema (no sistema real, RN77: e-mail, nome de usuário, senha e confirmação; perfil sempre Dono; volta para a tela de entrar);
+  - as configurações são as 3 marcas de pontos facultativos; no sistema real é uma lista só de datas não úteis (RN57, RN78): pontos facultativos calculados todo ano, que o dono exclui, inclui e edita (datas editadas valem só no ano), e outras datas que ele cadastra;
   - guarda os dados no navegador; aqui tudo vem da API.
 - No protótipo, comentários `// RNxx` e `// HUxx` ligam cada trecho à regra; `// LACUNA` marca o que a espec não define; `FORA DA ESPEC` marca pedidos do dono fora da espec.
 
 ## Estrutura
 
-- `src/` — aplicação React 19 + TypeScript, com React Router.
-- Testes em arquivos `*.test.tsx` ao lado do código; setup em `src/test/setup.ts` (matchers do jest-dom).
+- `src/` — aplicação React 19 + TypeScript, com React Router:
+  - `api/cliente.ts` — único ponto de acesso à API: `api<T>(caminho, {metodo, corpo})`, token e renovação (`X-Token`), `ErroApi` (`status`, `mensagens`), fim da sessão (`aoExpirar`).
+  - `sessao/` — conta logada, `entrar`, `sair` e a volta automática para `/entrar` (RN76): `useSessao()`.
+  - `Rotas.tsx` — rotas; só `/entrar` e `/criar-conta` abrem sem login; todo o resto fica dentro de `ComSessao` (RN01), que leva para `/entrar`, e `SoAdministrador` protege Contas e Permissões.
+  - `componentes/` — `Casca` (menu lateral; itens Contas e Permissões só para o Administrador; seletor "Trabalhando na conta" do administrador, RN72; faixa de aviso), `Modal` (`ModalFormulario`, `ModalConfirmar`, `ListaErros`), `Icone`/`Marca`.
+  - `contexto/` — `useAviso()` (faixa de sucesso/erro) e `useContaTrabalho()` (`comConta(caminho)` acrescenta `?conta=` do administrador; use em TODO pedido de dados).
+  - `util/` — `useDados(caminho)` (carrega e recarrega um GET) e `formatarData`.
+  - `telas/` — uma pasta ou arquivo por área: `Entrar`, `CriarConta`, `Inicio` (painel), `objetos/`, `contatos/`, `emprestimos/` (inclui `ModalNovoEmprestimo`, aberto também do Início e do detalhe do objeto; depois de registrar, ele mesmo abre a página do empréstimo criado), `Configuracoes` (com `configuracoes/DatasNaoUteis`, RN78), `admin/` (`Contas`, `Permissoes`).
+  - `estilos/global.css` — CSS do protótipo + acréscimos; CSS de uma área em `estilos/<area>.css`, importado pela tela. Sem `style=` no JSX.
+- Testes em arquivos `*.test.tsx` ao lado do código; setup em `src/test/setup.ts` (matchers do jest-dom e limpeza entre testes). Para telas, `src/test/apiFalsa.tsx`: `apiFalsa({"GET /objetos": {corpo}})` simula a API por rota e devolve os pedidos feitos; `montarLogado(caminho, conta?)` abre o sistema logado (Dono ou `CONTA_ADMIN`).
 - `docs/` — espec e protótipo (não entram no build).
 - `index.html` (raiz) — ponto de entrada do Vite. Não confundir com o protótipo.
 
@@ -33,14 +42,14 @@ Este repositório (GitHub: Projeto-IA-Frontend) tem só a interface web. A API f
 
 Corpo e respostas em JSON. Datas trafegam como `AAAA-MM-DD`; na tela, sempre `DD/MM/AAAA`. Campos cujo nome tem `texto` (ex.: `status_texto`, `texto_lista`, `texto_prazo`, os itens do painel, `confirmacao_exclusao`, `aviso_exclusao`) já vêm prontos e com as datas formatadas: exiba como vierem, não recalcule.
 
-### Sessão (HU01, RN74–RN76)
+### Sessão e criação de conta (HU01, RN74–RN77)
 
 - `POST /auth/entrar` `{login, senha}` — `login` é o e-mail **ou** o nome de usuário. Resposta: `{access_token, token_type, expira_em, conta: {id, email, username, perfil}}`; `perfil` é `"Administrador"` ou `"Dono"`.
 - Demais pedidos: cabeçalho `Authorization: Bearer <token>`.
 - **Renovação:** toda resposta de pedido autenticado (inclusive as de erro) traz `X-Token` e `X-Token-Expira-Em`. Troque o token guardado a cada resposta. A sessão acaba após 60 minutos sem uso: quando `X-Token-Expira-Em` passar, volte sozinho para a tela de entrar com "Sua sessão expirou. Entre novamente".
 - `GET /auth/eu` — conta da sessão. `POST /auth/sair` (204) — invalida a sessão no servidor; depois apague o token e vá para a tela de entrar.
 - 401 = sem sessão válida → tela de entrar, mostrando o `detail` ("Entre para continuar", "Sua sessão expirou. Entre novamente" ou "Conta desativada. Fale com o administrador do sistema").
-- Não existe tela de criar conta (RN64).
+- `POST /auth/criar-conta` `{email, username, senha, confirmacao_senha}` (sem token) → 201 `{id, email, username, perfil: "Dono"}`. Não devolve token: a tela volta para `/entrar` com "Conta criada. Entre com o seu e-mail ou nome de usuário". Erros: 422 com todos juntos em `erros` ("E-mail inválido", nome de usuário RN74, senha curta/longa, "As senhas não conferem"); 409 com e-mail e/ou nome de usuário já usados. Não há campo de perfil: mandar `perfil` dá 422 "Dados inválidos" (RN77).
 
 ### Erros
 
@@ -63,7 +72,8 @@ Corpo e respostas em JSON. Datas trafegam como `AAAA-MM-DD`; na tela, sempre `DD
 | Empréstimos (HU08–HU12, HU17) | `GET /emprestimos?situacao=Vigente&situacao=Atrasado&situacao=Encerrado` → `{filtros, itens, mensagem}`; sem filtro (ou `?situacao=` vazio) traz todos. Item: `objeto, contato, data_emprestimo, data_limite, situacao, situacao_filtro, texto_prazo, texto_lista, acoes {renovar, registrar_devolucao, registrar_nao_devolucao, editar_observacao}, aviso_renovacao, confirmacao_exclusao` |
 | Novo empréstimo (HU08) | `GET /emprestimos/opcoes` → `{hoje, objetos (só disponíveis), mensagem_objetos, contatos [{nome, bloqueado, mensagem}]}`; `GET /emprestimos/previa?prazo_dias=&data_emprestimo=` → `{data_limite, texto: "Data limite: 17/11/2026 — faltam 15 dias"}` (chamar enquanto o prazo é digitado, RN23); `POST /emprestimos` `{objeto_id, contato_id, data_emprestimo (vazio = hoje), prazo_dias, observacao}` |
 | Ações do empréstimo | `GET /emprestimos/{id}` (com `renovacoes`); `PATCH` `{observacao}`; `POST /{id}/renovacoes` `{dias_adicionais}`; `POST /{id}/devolucao` `{data_devolucao (vazio = hoje), estado_conservacao_retorno, solicitada_pelo_dono, justificativa}`; `POST /{id}/nao-devolucao` `{data_prevista_devolucao (vazio = data limite), motivo}`; `DELETE /emprestimos/{id}` |
-| Pontos facultativos (HU16) | `GET`/`PUT /configuracoes/pontos-facultativos` `{carnaval, cinzas, corpus_christi}` → `{ano, pontos: [{chave, rotulo, nao_util, datas}]}` |
+| Pontos facultativos (HU16, RN57) | `GET`/`PUT /configuracoes/pontos-facultativos` `{carnaval, cinzas, corpus_christi}` (incluir/excluir da lista) → `{ano, pontos: [{chave, rotulo, nome, justificativa, nao_util, datas, datas_calculadas, datas_editadas}]}` (datas em DD/MM/AAAA; `datas` = editadas para o ano ou calculadas). `PUT /configuracoes/pontos-facultativos/{chave}` `{nome, justificativa?, datas: ["AAAA-MM-DD"]}` edita o ponto: nome/justificativa valem todo ano, datas só no ano atual; erros 422 com `erros` ("Informe o nome do feriado", "Informe a data", "A data deve ser de <ano>", "Informe no máximo N data(s)"), 404 "Ponto facultativo não encontrado". Tudo é por conta (RN03) |
+| Outras datas não úteis (RN78) | `GET /configuracoes/datas-nao-uteis` → `{itens: [{id, conta_id, data, nome, justificativa}], mensagem}` (ordem de data; `mensagem` = "Nenhuma data cadastrada" se vazia); `POST` (201) e `PUT /{id}` com `{data: "AAAA-MM-DD", nome, justificativa?}` → o item; `DELETE /{id}` (204). Erros: 422 com `erros` (todos juntos), 409 "Essa data já está cadastrada", 404 "Data não encontrada". Permissões do módulo `pontos_facultativos`; aceita `?conta=` |
 | Contas (HU18, só Administrador) | `GET`/`POST /contas` `{email, username, senha, perfil}`; `GET`/`PATCH /contas/{id}` `{perfil?, ativa?, senha?}` |
 | Permissões (só Administrador, FORA DA ESPEC) | `GET /permissoes`; `GET`/`PUT /permissoes/{perfil}` com os 4 módulos (`objetos`, `contatos`, `emprestimos`, `pontos_facultativos`), cada um `{cadastrar, consultar, editar, excluir, exclusivo_dono}`. Tela com checkboxes e botão "Salvar perfil", que envia o perfil inteiro de uma vez |
 

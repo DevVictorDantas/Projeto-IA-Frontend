@@ -1,0 +1,132 @@
+import { useState } from 'react'
+import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
+import { ListaErros } from '../../componentes/Modal'
+import { useAviso } from '../../contexto/aviso'
+import { useDados } from '../../util/useDados'
+
+// Tela de permissões por perfil e módulo — FORA DA ESPEC (pedido do dono; substitui RN68–RN70).
+
+const MODULOS = [
+  { chave: 'objetos', rotulo: 'Objetos' },
+  { chave: 'contatos', rotulo: 'Contatos' },
+  { chave: 'emprestimos', rotulo: 'Empréstimos' },
+  { chave: 'pontos_facultativos', rotulo: 'Pontos facultativos' },
+] as const
+
+const OPERACOES = [
+  { chave: 'cadastrar', rotulo: 'Cadastrar' },
+  { chave: 'consultar', rotulo: 'Consultar' },
+  { chave: 'editar', rotulo: 'Editar' },
+  { chave: 'excluir', rotulo: 'Excluir' },
+  { chave: 'exclusivo_dono', rotulo: 'Exclusivo dono' },
+] as const
+
+const PERFIS = ['Administrador', 'Dono'] as const
+
+type Modulo = (typeof MODULOS)[number]['chave']
+type Operacao = (typeof OPERACOES)[number]['chave']
+type Marcas = Record<Operacao, boolean>
+type PermissoesPerfil = Record<Modulo, Marcas>
+type Todas = Record<(typeof PERFIS)[number], PermissoesPerfil>
+
+function iguais(a: PermissoesPerfil, b: PermissoesPerfil): boolean {
+  return MODULOS.every(m => OPERACOES.every(o => a[m.chave][o.chave] === b[m.chave][o.chave]))
+}
+
+/** Um cartão por perfil: as marcas só são gravadas no botão "Salvar perfil", todas de uma vez. */
+function CartaoPerfil({ perfil, salvo, aoSalvar }: { perfil: string; salvo: PermissoesPerfil; aoSalvar(p: PermissoesPerfil): void }) {
+  const avisar = useAviso()
+  const [marcas, setMarcas] = useState(salvo)
+  const [erros, setErros] = useState<string[]>([])
+  const [salvando, setSalvando] = useState(false)
+  const alterado = !iguais(marcas, salvo)
+  const idTitulo = `perfil-${perfil}`
+
+  function marcar(modulo: Modulo, operacao: Operacao, valor: boolean) {
+    setMarcas(atual => ({ ...atual, [modulo]: { ...atual[modulo], [operacao]: valor } }))
+  }
+
+  async function salvar() {
+    setSalvando(true)
+    setErros([])
+    try {
+      const gravado = await api<PermissoesPerfil>(`/permissoes/${perfil}`, { metodo: 'PUT', corpo: marcas })
+      setMarcas(gravado)
+      aoSalvar(gravado)
+      avisar(`Permissões do perfil ${perfil} salvas.`)
+    } catch (erro) {
+      setErros(erro instanceof ErroApi ? erro.mensagens : [MSG_SEM_SERVIDOR])
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <section className="cartao permissoes" aria-labelledby={idTitulo}>
+      <div className="linha entre">
+        <h2 id={idTitulo}>Perfil {perfil}</h2>
+        <div className="linha">
+          {alterado && <span className="tag tolerancia">Alterações não salvas</span>}
+          <button type="button" className="prim" onClick={() => void salvar()} disabled={salvando}>Salvar perfil</button>
+        </div>
+      </div>
+      <ListaErros erros={erros} />
+      <div className="rolagem-horizontal">
+        <table className="grade">
+          <thead>
+            <tr>
+              <th>Módulo</th>
+              {OPERACOES.map(o => <th key={o.chave} className="marca-col">{o.rotulo}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {MODULOS.map(m => (
+              <tr key={m.chave}>
+                <td>{m.rotulo}</td>
+                {OPERACOES.map(o => (
+                  <td key={o.chave} className="marca-col">
+                    <input
+                      type="checkbox"
+                      aria-label={`${m.rotulo}: ${o.rotulo.toLowerCase()}`}
+                      checked={marcas[m.chave][o.chave]}
+                      onChange={e => marcar(m.chave, o.chave, e.target.checked)}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )
+}
+
+export function Permissoes() {
+  const todas = useDados<Todas>('/permissoes')
+  // Guarda o que foi salvo por último em cada perfil, para saber o que ainda não foi salvo.
+  const [salvos, setSalvos] = useState<Partial<Todas>>({})
+
+  return (
+    <>
+      <div className="cabeca">
+        <h1>Permissões</h1>
+      </div>
+      <p className="nota permissoes-nota">
+        Marque o que cada perfil pode fazer em cada módulo. <strong>Exclusivo dono</strong> marcado: o perfil também vê e altera
+        os dados das outras contas; desmarcado: só os da própria conta. As mudanças valem na próxima ação de cada conta
+        e só são gravadas ao clicar em <strong>Salvar perfil</strong>. Gerenciar contas e permissões é sempre do administrador.
+      </p>
+      {todas.erro && <div className="aviso erro" role="alert">{todas.erro[0]}</div>}
+      {!todas.dados && !todas.erro && <p className="suave">Carregando…</p>}
+      {todas.dados && PERFIS.map(p => (
+        <CartaoPerfil
+          key={p}
+          perfil={p}
+          salvo={salvos[p] ?? todas.dados![p]}
+          aoSalvar={gravado => setSalvos(s => ({ ...s, [p]: gravado }))}
+        />
+      ))}
+    </>
+  )
+}
