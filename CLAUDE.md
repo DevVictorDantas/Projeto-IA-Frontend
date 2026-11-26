@@ -27,6 +27,7 @@ Este repositório (GitHub: Projeto-IA-Frontend) tem só a interface web. A API f
   - `estilos/global.css` — CSS do protótipo + acréscimos; CSS de uma área em `estilos/<area>.css`, importado pela tela. Sem `style=` no JSX.
 - Testes em arquivos `*.test.tsx` ao lado do código; setup em `src/test/setup.ts` (matchers do jest-dom e limpeza entre testes). Para telas, `src/test/apiFalsa.tsx`: `apiFalsa({"GET /objetos": {corpo}})` simula a API por rota e devolve os pedidos feitos; `montarLogado(caminho, conta?)` abre o sistema logado (Dono ou `CONTA_ADMIN`).
 - `docs/` — espec e protótipo (não entram no build).
+- `vercel.json` — deploy na Vercel: build `npm run build` (saída `dist/`) e reescrita de qualquer caminho para `index.html` (rotas do React Router). A API em produção vem de `VITE_API_URL` (variável da Vercel, lida no build); Node 24.x fixado em `package.json` (`engines`). Passo a passo no README.
 - `index.html` (raiz) — ponto de entrada do Vite. Não confundir com o protótipo.
 
 ## Ambiente e comandos (npm, Node 24)
