@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CONTA_ADMIN, apiFalsa, montarLogado, type Rotas } from '../../test/apiFalsa'
-import { ATRASADO, DEVOLVIDO, detalhe, item } from './exemplos'
+import { limparFotos } from '../../util/fotos'
+import { ATRASADO, COM_AVISO, DEVOLVIDO, detalhe, item } from './exemplos'
 import { hojeBrasilia } from './datas'
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -182,5 +183,88 @@ describe('detalhe do empréstimo', () => {
     await waitFor(() => expect(pedidos.some(p => p.caminho === '/emprestimos/e1' && p.query.get('conta') === 'c-admin')).toBe(true))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar observação' }))
     await waitFor(() => expect(pedidos.find(p => p.metodo === 'PATCH')?.query.get('conta')).toBe('c-admin'))
+  })
+})
+
+const webp = { imagem: 'webp' }
+const foto = () => new File([new Uint8Array(10)], 'devolvido.jpg', { type: 'image/jpeg' })
+
+describe('devolução informada por quem pegou emprestado e foto da devolução', () => {
+  afterEach(() => limparFotos())
+
+  it('faixa "Devolução informada por <username> em DD/MM/AAAA" com a data, o comentário e a foto', async () => {
+    const pedidos = await abrir({
+      'GET /emprestimos/e1': { corpo: detalhe(COM_AVISO) },
+      'GET /emprestimos/e1/foto-aviso': webp,
+    })
+    const faixa = screen.getByRole('region', { name: 'Devolução informada por ana.souza em 01/12/2026' })
+    expect(faixa).toHaveTextContent('Data da devolução: 30/11/2026')
+    expect(faixa).toHaveTextContent('Deixei na portaria')
+    expect(await within(faixa).findByRole('img', { name: 'Foto enviada por ana.souza' })).toBeInTheDocument()
+    expect(within(faixa).getByRole('button', { name: 'Confirmar devolução' })).toBeInTheDocument()
+    expect(within(faixa).getByRole('button', { name: 'Recusar aviso' })).toBeInTheDocument()
+    expect(screen.getByText('Devolução informada', { selector: '.tag' })).toBeInTheDocument()
+    expect(pedidos.map(p => p.caminho)).toContain('/emprestimos/e1/foto-aviso')
+  })
+
+  it('"Confirmar devolução" abre a devolução preenchida com a data informada e o estado de saída', async () => {
+    const pedidos = await abrir({
+      'GET /emprestimos/e1': { corpo: detalhe(COM_AVISO) },
+      'GET /emprestimos/e1/foto-aviso': webp,
+      'POST /emprestimos/e1/devolucao': { corpo: { ...DEVOLVIDO, id: 'e1', objeto: { id: 'o1', nome: 'Dom Casmurro' } } },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar devolução' }))
+    const janela = screen.getByRole('dialog', { name: 'Confirmar devolução — Dom Casmurro' })
+    expect(within(janela).getByLabelText('Data de devolução')).toHaveValue('2026-11-30')
+    expect(within(janela).getByLabelText('Estado de conservação no retorno')).toHaveValue('Bom')
+    expect(within(janela).getByLabelText('Solicitada pelo dono')).not.toBeChecked()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Confirmar devolução' }))
+    expect(await screen.findByText('Devolução de Dom Casmurro registrada.')).toBeInTheDocument()
+    expect(pedidos.find(p => p.metodo === 'POST')!.corpo).toEqual({
+      data_devolucao: '2026-11-30', estado_conservacao_retorno: 'Bom', solicitada_pelo_dono: false, justificativa: '',
+    })
+  })
+
+  it('"Recusar aviso" pede confirmação e apaga o aviso', async () => {
+    let atual = detalhe(COM_AVISO)
+    const pedidos = await abrir({
+      'GET /emprestimos/e1': () => ({ corpo: atual }),
+      'GET /emprestimos/e1/foto-aviso': webp,
+      'DELETE /emprestimos/e1/aviso-devolucao': () => { atual = detalhe(); return { status: 204 } },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Recusar aviso' }))
+    const janela = screen.getByRole('dialog', { name: 'Recusar aviso' })
+    await userEvent.click(within(janela).getByRole('button', { name: 'Recusar aviso' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Confirmar devolução' })).not.toBeInTheDocument())
+    expect(pedidos.some(p => p.metodo === 'DELETE' && p.caminho === '/emprestimos/e1/aviso-devolucao')).toBe(true)
+  })
+
+  it('foto opcional no registro da devolução vai em multipart com os mesmos campos', async () => {
+    const pedidos = await abrir({
+      'GET /emprestimos/e1': { corpo: detalhe() },
+      'POST /emprestimos/e1/devolucao': { corpo: { ...DEVOLVIDO, id: 'e1', objeto: { id: 'o1', nome: 'Dom Casmurro' } } },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar devolução' }))
+    const janela = screen.getByRole('dialog', { name: 'Registrar devolução — Dom Casmurro' })
+    await userEvent.selectOptions(within(janela).getByLabelText('Estado de conservação no retorno'), 'Regular')
+    await userEvent.upload(within(janela).getByLabelText(/^Foto da devolução/), foto())
+    await userEvent.click(within(janela).getByRole('button', { name: 'Registrar devolução' }))
+    expect(await screen.findByText('Devolução de Dom Casmurro registrada.')).toBeInTheDocument()
+    const envio = pedidos.find(p => p.metodo === 'POST')!.corpo as FormData
+    expect(envio).toBeInstanceOf(FormData)
+    expect((envio.get('foto') as File).name).toBe('devolvido.jpg')
+    expect(envio.get('data_devolucao')).toBe(hojeBrasilia())
+    expect(envio.get('estado_conservacao_retorno')).toBe('Regular')
+    expect(envio.get('solicitada_pelo_dono')).toBe('false')
+    expect(envio.get('justificativa')).toBe('')
+  })
+
+  it('devolvido com foto: a foto da devolução aparece ao lado da foto do objeto', async () => {
+    await abrir({
+      'GET /emprestimos/e3': { corpo: detalhe({ ...DEVOLVIDO, tem_foto_devolucao: true }) },
+      'GET /emprestimos/e3/foto-devolucao': webp,
+    }, '/emprestimos/e3')
+    expect(await screen.findByRole('img', { name: 'Foto da devolução de Abbey Road' })).toBeInTheDocument()
+    expect(screen.getByText('Foto do objeto')).toBeInTheDocument()
   })
 })

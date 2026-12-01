@@ -4,17 +4,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CONTA_ADMIN, apiFalsa, montarLogado } from '../../test/apiFalsa'
 
 const tudo = (exclusivo: boolean) => ({ cadastrar: true, consultar: true, editar: true, excluir: true, exclusivo_dono: exclusivo })
+const nada = { cadastrar: false, consultar: false, editar: false, excluir: false, exclusivo_dono: false }
+const pegar = { ...nada, cadastrar: true, consultar: true }
 const perfil = (exclusivo: boolean) => ({
   objetos: tudo(exclusivo), contatos: tudo(exclusivo), emprestimos: tudo(exclusivo), pontos_facultativos: tudo(exclusivo),
+  peguei_emprestado: exclusivo ? tudo(true) : pegar,
 })
-const PERMISSOES = { Administrador: perfil(true), Dono: perfil(false) }
+const CONTATO = { objetos: nada, contatos: nada, emprestimos: nada, pontos_facultativos: nada, peguei_emprestado: pegar }
+const PERMISSOES = { Administrador: perfil(true), Dono: perfil(false), Contato: CONTATO }
 
 const cartao = (nome: string) => screen.getByRole('region', { name: `Perfil ${nome}` })
 
 describe('Permissões por perfil (FORA DA ESPEC)', () => {
   afterEach(() => { vi.unstubAllGlobals() })
 
-  it('mostra as cinco marcas de cada módulo para os dois perfis', async () => {
+  it('mostra as cinco marcas de cada um dos cinco módulos para os três perfis', async () => {
     apiFalsa({ 'GET /permissoes': { corpo: PERMISSOES } })
     montarLogado('/permissoes', CONTA_ADMIN)
     await screen.findByRole('region', { name: 'Perfil Dono' })
@@ -22,7 +26,13 @@ describe('Permissões por perfil (FORA DA ESPEC)', () => {
     expect(within(dono).getByRole('checkbox', { name: 'Objetos: cadastrar' })).toBeChecked()
     expect(within(dono).getByRole('checkbox', { name: 'Pontos facultativos: exclusivo dono' })).not.toBeChecked()
     expect(within(cartao('Administrador')).getByRole('checkbox', { name: 'Empréstimos: exclusivo dono' })).toBeChecked()
-    expect(within(dono).getAllByRole('checkbox')).toHaveLength(20)
+    expect(within(dono).getAllByRole('checkbox')).toHaveLength(25)
+    expect(within(dono).getByRole('checkbox', { name: 'Peguei emprestado: consultar' })).toBeChecked()
+    const contato = cartao('Contato')
+    expect(within(contato).getAllByRole('checkbox')).toHaveLength(25)
+    expect(within(contato).getByRole('checkbox', { name: 'Objetos: consultar' })).not.toBeChecked()
+    expect(within(contato).getByRole('checkbox', { name: 'Peguei emprestado: cadastrar' })).toBeChecked()
+    expect(screen.getAllByRole('region', { name: /^Perfil / }).map(r => r.getAttribute('aria-labelledby'))).toHaveLength(3)
   })
 
   it('"Salvar perfil" envia o perfil inteiro de uma vez', async () => {

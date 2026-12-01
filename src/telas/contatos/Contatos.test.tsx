@@ -7,12 +7,14 @@ const ANA = {
   id: 'k1', conta_id: 'c-dono', nome: 'Ana Souza', telefone: '(11) 98888-7777', email: 'ana@ex.com', observacao: 'Vizinha',
   emprestimos_em_aberto: 1, emprestimos_em_aberto_texto: '1 empréstimo em aberto', emprestimos_encerrados: 0,
   tem_atraso: true, aviso_exclusao: 'Excluir o contato "Ana Souza"?',
+  usa_o_sistema: false, convite: null as { codigo: string; expira_em: string } | null,
 }
 const BRUNO = {
   id: 'k2', conta_id: 'c-dono', nome: 'Bruno Lima', telefone: null as string | null, email: null, observacao: null,
   emprestimos_em_aberto: 0, emprestimos_em_aberto_texto: 'Nenhum empréstimo em aberto', emprestimos_encerrados: 2,
   tem_atraso: false,
   aviso_exclusao: 'Excluir o contato "Bruno Lima"? Os empréstimos encerrados dele continuam no histórico dos objetos como "Contato removido", e as observações, justificativas e motivos desses empréstimos serão apagados.',
+  usa_o_sistema: false, convite: null as { codigo: string; expira_em: string } | null,
 }
 
 afterEach(() => { vi.unstubAllGlobals() })
@@ -134,6 +136,22 @@ describe('Contatos (HU06, HU07)', () => {
     expect(await within(janela).findByText('Este contato tem empréstimo em aberto e não pode ser excluído')).toBeInTheDocument()
   })
 
+  it('administrador vê o nome da conta ligada ao contato que usa o sistema', async () => {
+    apiFalsa({
+      'GET /contas': { corpo: [{ id: 'c-admin', email: 'admin@ex.com', username: 'admin', perfil: 'Administrador', ativa: true }] },
+      'GET /contatos': { corpo: { itens: [{ ...ANA, usa_o_sistema: true, conta_ligada: 'ana' }], mensagem: null } },
+    })
+    montarLogado('/contatos', CONTA_ADMIN)
+    expect(await within(await screen.findByRole('row', { name: /Ana Souza/ })).findByText('Usa o sistema como ana')).toBeInTheDocument()
+  })
+
+  it('o dono vê só "Usa o sistema", sem a conta', async () => {
+    apiFalsa({ 'GET /contatos': { corpo: { itens: [{ ...ANA, usa_o_sistema: true, conta_ligada: null }], mensagem: null } } })
+    montarLogado('/contatos')
+    const ana = await screen.findByRole('row', { name: /Ana Souza/ })
+    expect(within(ana).getByText('Usa o sistema')).toBeInTheDocument()
+  })
+
   it('administrador manda ?conta= da conta em que trabalha (RN72)', async () => {
     const pedidos = apiFalsa({
       'GET /contas': { corpo: [
@@ -154,5 +172,87 @@ describe('Contatos (HU06, HU07)', () => {
     await vi.waitFor(() => {
       expect(pedidos.find(p => p.metodo === 'POST')?.query.get('conta')).toBe('c-admin')
     })
+  })
+})
+
+const TEXTO_CONVITE = 'Use o código K7PM-29QX no Empresta Aí para ver o que você pegou emprestado de dono. Vale até 08/12/2026.'
+
+describe('Convite no contato', () => {
+  it('"Gerar convite" pede o código à API e mostra código e validade; "Copiar código" copia só o código', async () => {
+    const copiar = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: copiar }, configurable: true })
+    let convite: { codigo: string; expira_em: string } | null = null
+    const pedidos = apiFalsa({
+      'GET /contatos': () => ({ corpo: { itens: [{ ...BRUNO, convite }], mensagem: null } }),
+      'POST /contatos/k2/convite': () => {
+        convite = { codigo: 'K7PM-29QX', expira_em: '2026-12-09T01:30:00Z' }
+        return { corpo: { ...convite, texto: TEXTO_CONVITE } }
+      },
+    })
+    montarLogado('/contatos')
+    await userEvent.click(within(await screen.findByRole('row', { name: /Bruno Lima/ })).getByRole('button', { name: 'Gerar convite' }))
+    const janela = await screen.findByRole('dialog', { name: 'Convite para Bruno Lima' })
+    expect(within(janela).getByText('K7PM-29QX')).toBeInTheDocument()
+    expect(janela).toHaveTextContent('Vale até 08/12/2026')
+    expect(within(janela).queryByText(TEXTO_CONVITE)).not.toBeInTheDocument()  // só o código
+    expect(within(janela).queryByRole('button', { name: 'Copiar texto' })).not.toBeInTheDocument()
+    expect(pedidos.filter(p => p.metodo === 'POST' && p.caminho === '/contatos/k2/convite')).toHaveLength(1)
+    await userEvent.click(within(janela).getByRole('button', { name: 'Copiar código' }))
+    expect(copiar).toHaveBeenCalledWith('K7PM-29QX')
+    expect(await within(janela).findByText('Código copiado.')).toBeInTheDocument()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Fechar' }))
+    // o convite vigente aparece na lista e reabre sem gerar outro código
+    const bruno = await screen.findByRole('row', { name: /Bruno Lima/ })
+    expect(await within(bruno).findByText(/Convite K7PM-29QX/)).toBeInTheDocument()
+    await userEvent.click(within(bruno).getByRole('button', { name: 'Ver convite' }))
+    expect(within(screen.getByRole('dialog', { name: 'Convite para Bruno Lima' })).getByText('K7PM-29QX')).toBeInTheDocument()
+    expect(pedidos.filter(p => p.metodo === 'POST')).toHaveLength(1)
+  })
+
+  it('convite vigente: "Gerar outro código" troca o código', async () => {
+    const pedidos = apiFalsa({
+      'GET /contatos': { corpo: { itens: [{ ...BRUNO, convite: { codigo: 'AAAA-BBBB', expira_em: '2026-12-06T01:30:00Z' } }], mensagem: null } },
+      'POST /contatos/k2/convite': { corpo: { codigo: 'K7PM-29QX', expira_em: '2026-12-08', texto: TEXTO_CONVITE } },
+    })
+    montarLogado('/contatos')
+    const bruno = await screen.findByRole('row', { name: /Bruno Lima/ })
+    expect(within(bruno).getByText('Convite AAAA-BBBB — vale até 05/12/2026')).toBeInTheDocument()
+    expect(within(bruno).queryByRole('button', { name: 'Gerar convite' })).not.toBeInTheDocument()
+    await userEvent.click(within(bruno).getByRole('button', { name: 'Ver convite' }))
+    const janela = screen.getByRole('dialog', { name: 'Convite para Bruno Lima' })
+    expect(within(janela).getByText('AAAA-BBBB')).toBeInTheDocument()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Gerar outro código' }))
+    expect(await within(janela).findByText('K7PM-29QX')).toBeInTheDocument()
+    expect(pedidos.filter(p => p.metodo === 'POST')).toHaveLength(1)
+  })
+
+  it('erro ao gerar o convite aparece na faixa', async () => {
+    apiFalsa({
+      'GET /contatos': { corpo: { itens: [BRUNO], mensagem: null } },
+      'POST /contatos/k2/convite': { status: 409, corpo: { detail: 'Este contato já usa o sistema. Desfaça a ligação para gerar outro convite' } },
+    })
+    montarLogado('/contatos')
+    await userEvent.click(within(await screen.findByRole('row', { name: /Bruno Lima/ })).getByRole('button', { name: 'Gerar convite' }))
+    expect(await screen.findByText('Este contato já usa o sistema. Desfaça a ligação para gerar outro convite')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('contato que usa o sistema: tag "Usa o sistema" e "Desfazer ligação" com confirmação, sem "Gerar convite"', async () => {
+    let ligado = true
+    const pedidos = apiFalsa({
+      'GET /contatos': () => ({ corpo: { itens: [{ ...BRUNO, usa_o_sistema: ligado }], mensagem: null } }),
+      'DELETE /contatos/k2/ligacao': () => { ligado = false; return { status: 204 } },
+    })
+    montarLogado('/contatos')
+    const bruno = await screen.findByRole('row', { name: /Bruno Lima/ })
+    expect(within(bruno).getByText('Usa o sistema')).toBeInTheDocument()
+    expect(within(bruno).queryByRole('button', { name: 'Gerar convite' })).not.toBeInTheDocument()
+    await userEvent.click(within(bruno).getByRole('button', { name: 'Desfazer ligação' }))
+    const janela = screen.getByRole('dialog', { name: 'Desfazer ligação' })
+    expect(janela).toHaveTextContent('deixará de ver os empréstimos deste contato')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Desfazer ligação' }))
+    expect(await within(await screen.findByRole('row', { name: /Bruno Lima/ })).findByRole('button', { name: 'Gerar convite' })).toBeInTheDocument()
+    expect(pedidos.some(p => p.metodo === 'DELETE' && p.caminho === '/contatos/k2/ligacao')).toBe(true)
+    expect(screen.queryByText('Usa o sistema')).not.toBeInTheDocument()
   })
 })

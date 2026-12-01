@@ -1,6 +1,7 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useId, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api/cliente'
+import { FotoObjeto } from '../../componentes/FotoObjeto'
 import { Icone } from '../../componentes/Icone'
 import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
@@ -30,6 +31,8 @@ type ItemHistorico = {
   justificativa_devolucao: string | null
   motivo_nao_devolucao: string | null
   aberto: boolean
+  /** A devolução tem foto (GET /emprestimos/{id}/foto-devolucao). */
+  tem_foto_devolucao?: boolean
 }
 type Historico = { objeto: { id: string; nome: string }; itens: ItemHistorico[]; mensagem: string | null }
 
@@ -54,21 +57,44 @@ function textoEncerramento(item: ItemHistorico): string {
   return formatarData(item.data_encerramento)
 }
 
-/** RN51 — um empréstimo do histórico, do mais recente para o mais antigo (RN50, ordem da API). */
-function ItemDoHistorico({ item }: { item: ItemHistorico }) {
+/** Resumo do item compactado: do empréstimo ao encerramento (ou à data limite, se em aberto). */
+function periodo(item: ItemHistorico): string {
+  return `${formatarData(item.data_emprestimo)} a ${formatarData(item.data_encerramento ?? item.data_limite)}`
+}
+
+/**
+ * RN51 — um empréstimo do histórico, do mais recente para o mais antigo (RN50, ordem da API).
+ * Começa compactado (contato, período e situação); clicar no contato amplia e mostra tudo.
+ */
+function ItemDoHistorico({ item, objeto }: { item: ItemHistorico; objeto: ObjetoResumo }) {
+  const { comConta } = useContaTrabalho()
+  const [aberto, setAberto] = useState(false)
+  const idDetalhes = useId()
   const extras: [string, string][] = []
   if (item.observacao) extras.push(['Observações', item.observacao])
   if (item.solicitada_pelo_dono || item.justificativa_devolucao) extras.push(['Justificativa (solicitada pelo dono)', item.justificativa_devolucao ?? ''])
   if (item.situacao === 'Não devolvido') extras.push(['Motivo da não devolução', item.motivo_nao_devolucao ?? ''])
   return (
-    <li>
+    <li className={aberto ? 'ampliado' : 'compactado'}>
       <div className="linha entre cab-item">
-        <h3>{item.contato}</h3>
+        <div>
+          <h3>
+            <button
+              type="button" className="alternar-item" aria-expanded={aberto} aria-controls={idDetalhes}
+              onClick={() => setAberto(a => !a)}
+            >
+              <Icone nome="seta" />{item.contato}
+            </button>
+          </h3>
+          <span className="periodo-item">{periodo(item)}</span>
+        </div>
         <div className="linha">
           <TagSituacao situacao={item.situacao} />
           <Link className="link" to={`/emprestimos/${item.id}`}>Abrir empréstimo</Link>
         </div>
       </div>
+      <div id={idDetalhes} hidden={!aberto}>
+      {aberto && (<>
       <dl className="dados">
         <dt>Data do empréstimo</dt><dd>{formatarData(item.data_emprestimo)}</dd>
         <dt>Data limite final</dt><dd>{formatarData(item.data_limite)}</dd>
@@ -85,6 +111,25 @@ function ItemDoHistorico({ item }: { item: ItemHistorico }) {
           </Fragment>
         ))}
       </dl>
+      {item.tem_foto_devolucao && (
+        // Foto da devolução ao lado da foto do objeto (RN79), para comparar o estado.
+        <div className="fotos-emprestimo fotos-historico">
+          <figure>
+            <FotoObjeto objeto={objeto} />
+            <figcaption>Foto do objeto</figcaption>
+          </figure>
+          <figure>
+            <FotoObjeto
+              objeto={{ id: `dev:${item.id}`, nome: objeto.nome, categoria: objeto.categoria, foto_atualizada_em: item.data_encerramento ?? 'devolucao' }}
+              caminho={comConta(`/emprestimos/${item.id}/foto-devolucao`)}
+              alt={`Foto da devolução de ${objeto.nome}`}
+            />
+            <figcaption>Foto da devolução</figcaption>
+          </figure>
+        </div>
+      )}
+      </>)}
+      </div>
     </li>
   )
 }
@@ -132,11 +177,15 @@ export function Objeto() {
             <button type="button" className="perigo" onClick={() => setJanela('excluir')}>Excluir</button>
           </div>
         </div>
-        <dl className="dados">
-          <dt>Categoria</dt><dd>{o.categoria}</dd>
-          <dt>Estado de conservação</dt><dd>{o.estado_conservacao}</dd>
-          <dt>Status</dt><dd><TagStatus objeto={o} /></dd>
-        </dl>
+        <div className={o.foto_atualizada_em ? 'detalhe-objeto com-foto' : 'detalhe-objeto'}>
+          {o.foto_atualizada_em && <FotoObjeto objeto={o} classe="foto-detalhe" />}
+          <dl className="dados">
+            <dt>Categoria</dt><dd>{o.categoria}</dd>
+            <dt>Estado de conservação</dt><dd>{o.estado_conservacao}</dd>
+            <dt>Status</dt><dd><TagStatus objeto={o} /></dd>
+            <dt>Observação</dt><dd className="texto-livre">{o.observacao || '—'}</dd>
+          </dl>
+        </div>
       </div>
 
       <h2>Histórico</h2>
@@ -148,7 +197,7 @@ export function Objeto() {
         <p className="vazio">{historico.dados.mensagem}</p>
       ) : (
         <ul className="historico">
-          {historico.dados.itens.map(item => <ItemDoHistorico key={item.id} item={item} />)}
+          {historico.dados.itens.map(item => <ItemDoHistorico key={item.id} item={item} objeto={o} />)}
         </ul>
       )}
 

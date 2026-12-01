@@ -1,7 +1,9 @@
-import { useState } from 'react'
-import { api } from '../../api/cliente'
+import { useEffect, useId, useState } from 'react'
+import { ErroApi, api } from '../../api/cliente'
 import { ModalFormulario } from '../../componentes/Modal'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
+import '../../estilos/objetos.css'
+import { TIPOS_FOTO, errosDoArquivo } from '../../util/arquivoFoto'
 import { formatarData } from '../../util/datas'
 import { hojeBrasilia, somarDias } from './datas'
 import { ESTADOS, type ItemEmprestimo } from './tipos'
@@ -40,42 +42,70 @@ export function ModalRenovar({ emprestimo, aoFechar, aoSalvar }: Props) {
 }
 
 /**
- * HU10 — Registrar devolução (RN32–RN37).
+ * HU10 — Registrar devolução (RN32–RN37), com foto da devolução opcional (RN79).
  * Decisão: sem a prévia "Devolução com atraso de N dias" do protótipo — o atraso depende de feriados
  * e pontos facultativos calculados pela API, e não há rota de prévia para ele. O atraso aparece no detalhe.
+ * `confirmar`: confirma a devolução informada por quem pegou emprestado — a janela vem preenchida
+ * (data informada, estado no retorno = o de saída) e, sem foto nova, vale a foto do aviso.
  */
-export function ModalDevolucao({ emprestimo, aoFechar, aoSalvar }: Props) {
+export function ModalDevolucao({ emprestimo, confirmar = false, aoFechar, aoSalvar }: Props & { confirmar?: boolean }) {
   const { comConta } = useContaTrabalho()
+  const idDica = useId()
   const [solicitada, setSolicitada] = useState(false)
   const [hoje] = useState(hojeBrasilia)
+  const [arquivo, setArquivo] = useState<File | null>(null)
+  const [previa, setPrevia] = useState<string | null>(null)
+  const aviso = confirmar ? emprestimo.aviso_devolucao ?? null : null
 
-  async function enviar(dados: FormData) {
-    aoSalvar(await api<ItemEmprestimo>(comConta(`/emprestimos/${emprestimo.id}/devolucao`), {
-      metodo: 'POST',
-      corpo: {
-        data_devolucao: String(dados.get('data_devolucao') ?? ''),
-        estado_conservacao_retorno: String(dados.get('estado_conservacao_retorno') ?? ''),
-        solicitada_pelo_dono: solicitada,
-        justificativa: solicitada ? String(dados.get('justificativa') ?? '') : '',
-      },
-    }))
+  useEffect(() => () => { if (previa) URL.revokeObjectURL(previa) }, [previa])
+
+  function escolher(lista: FileList | null) {
+    const escolhido = lista?.[0] ?? null
+    setArquivo(escolhido)
+    setPrevia(escolhido ? URL.createObjectURL(escolhido) : null)
   }
 
+  async function enviar(dados: FormData) {
+    const campos = {
+      data_devolucao: String(dados.get('data_devolucao') ?? ''),
+      estado_conservacao_retorno: String(dados.get('estado_conservacao_retorno') ?? ''),
+      solicitada_pelo_dono: solicitada,
+      justificativa: solicitada ? String(dados.get('justificativa') ?? '') : '',
+    }
+    const errosFoto = errosDoArquivo(arquivo)
+    if (errosFoto.length) throw new ErroApi(422, errosFoto)
+    let corpo: unknown = campos
+    if (arquivo) {
+      // Com foto: multipart com os mesmos campos (booleano como "true"/"false").
+      const envio = new FormData()
+      Object.entries(campos).forEach(([chave, valor]) => envio.append(chave, String(valor)))
+      envio.append('foto', arquivo)
+      corpo = envio
+    }
+    aoSalvar(await api<ItemEmprestimo>(comConta(`/emprestimos/${emprestimo.id}/devolucao`), { metodo: 'POST', corpo }))
+  }
+
+  const acao = confirmar ? 'Confirmar devolução' : 'Registrar devolução'
   return (
     <ModalFormulario
-      titulo={`Registrar devolução — ${emprestimo.objeto.nome}`}
-      botao="Registrar devolução"
+      titulo={`${acao} — ${emprestimo.objeto.nome}`}
+      botao={acao}
       aoEnviar={enviar}
       aoFechar={aoFechar}
     >
+      {aviso && (
+        <p className="suave pequeno">
+          Preenchida com a devolução informada por {aviso.username}. Os dias de atraso são contados até a data informada.
+        </p>
+      )}
       <label>
         Data de devolução
-        {/* RN34: vem com a data de hoje; não pode ser futura nem anterior ao empréstimo (conferido pela API) */}
-        <input type="date" name="data_devolucao" defaultValue={hoje} min={emprestimo.data_emprestimo} max={hoje} />
+        {/* RN34: vem com a data de hoje (ou a informada); não pode ser futura nem anterior ao empréstimo (conferido pela API) */}
+        <input type="date" name="data_devolucao" defaultValue={aviso?.data_devolucao ?? hoje} min={emprestimo.data_emprestimo} max={hoje} />
       </label>
       <label>
         Estado de conservação no retorno
-        <select name="estado_conservacao_retorno" defaultValue="">
+        <select name="estado_conservacao_retorno" defaultValue={aviso ? emprestimo.estado_saida : ''}>
           <option value="">Selecione</option>
           {ESTADOS.map(e => <option key={e} value={e}>{e}</option>)}
         </select>
@@ -90,6 +120,20 @@ export function ModalDevolucao({ emprestimo, aoFechar, aoSalvar }: Props) {
           Justificativa
           <textarea name="justificativa" maxLength={500} />
         </label>
+      )}
+      <label>
+        Foto da devolução (opcional)
+        <input type="file" accept={TIPOS_FOTO.join(',')} aria-describedby={idDica} onChange={e => escolher(e.target.files)} />
+        <span className="dica-campo" id={idDica}>
+          {aviso
+            ? `Sem foto aqui, fica a foto enviada por ${aviso.username}. JPEG, PNG ou WebP, até 5 MB.`
+            : 'Mostra o estado em que o objeto voltou. JPEG, PNG ou WebP, até 5 MB.'}
+        </span>
+      </label>
+      {previa && (
+        <div className="campo-foto">
+          <img className="foto-objeto previa" src={previa} alt="Prévia da foto" />
+        </div>
       )}
     </ModalFormulario>
   )

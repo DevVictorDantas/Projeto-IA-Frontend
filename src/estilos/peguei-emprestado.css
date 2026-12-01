@@ -1,0 +1,11 @@
+/* Área "Peguei emprestado" (cartões reaproveitam estilos/inicio.css) */
+.acoes-cabeca { justify-content: flex-end; }
+.cartao.sem-ligacao { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.cartao.sem-ligacao p { margin: 0; }
+.historico-pegado { margin-top: 28px; }
+.sub-pegado { margin: 4px 0 16px; }
+@media (max-width: 760px) {
+  .acoes-cabeca { width: 100%; justify-content: stretch; }
+  .acoes-cabeca button { flex: 1 1 auto; justify-content: center; }
+  .historico-pegado { margin-top: 20px; }
+}

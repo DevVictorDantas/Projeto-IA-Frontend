@@ -3,6 +3,11 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
+// O jsdom não tem object URLs (usados para mostrar a foto do objeto, RN79).
+let urlsCriadas = 0
+if (!URL.createObjectURL) URL.createObjectURL = () => `blob:teste/${++urlsCriadas}`
+if (!URL.revokeObjectURL) URL.revokeObjectURL = () => {}
+
 // Sem `globals: true` no Vitest, a Testing Library não desmonta sozinha entre os testes.
 afterEach(() => {
   cleanup()

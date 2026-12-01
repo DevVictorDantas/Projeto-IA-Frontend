@@ -70,7 +70,7 @@ describe('Configurações — pontos facultativos na lista de datas não úteis 
     await userEvent.click(await screen.findByRole('button', { name: 'Cadastrar data' }))
     const janela = screen.getByRole('dialog', { name: 'Cadastrar data' })
     await userEvent.type(within(janela).getByLabelText('Nome do feriado'), 'quarta-feira de cinzas')
-    expect(within(janela).getByLabelText('Data')).toBeDisabled()
+    expect(within(janela).getByLabelText('Data inicial')).toBeDisabled()
     expect(janela).toHaveTextContent('o sistema calcula a data todo ano (em 18/02/2026)')
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('Quarta-feira de Cinzas incluído. Os empréstimos em aberto foram recalculados.')).toBeInTheDocument()

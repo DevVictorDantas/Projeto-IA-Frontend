@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ContextoAviso, type Avisar, type TipoAviso } from '../contexto/aviso'
 import { ContextoContaTrabalho, caminhoComConta, type ContaResumo, type ContaTrabalho } from '../contexto/contaTrabalho'
-import { useSessao } from '../sessao/contexto'
+import { podeConsultar, useSessao, type Modulo } from '../sessao/contexto'
 import { useDados } from '../util/useDados'
 import { Icone, Marca, type NomeIcone } from './Icone'
 
@@ -18,12 +18,14 @@ function lerMenuCompacto(): boolean {
 
 type Item = { para: string; rotulo: string; icone: NomeIcone }
 
-const ITENS: Item[] = [
-  { para: '/', rotulo: 'Início', icone: 'inicio' },
-  { para: '/objetos', rotulo: 'Objetos', icone: 'objetos' },
-  { para: '/contatos', rotulo: 'Contatos', icone: 'contatos' },
-  { para: '/emprestimos', rotulo: 'Empréstimos', icone: 'emprestimos' },
-  { para: '/configuracoes', rotulo: 'Configurações', icone: 'config' },
+// Cada item aparece se a conta pode consultar o módulo dele (vem em `conta.modulos`).
+const ITENS: (Item & { modulo: Modulo })[] = [
+  { para: '/', rotulo: 'Início', icone: 'inicio', modulo: 'emprestimos' },
+  { para: '/objetos', rotulo: 'Objetos', icone: 'objetos', modulo: 'objetos' },
+  { para: '/contatos', rotulo: 'Contatos', icone: 'contatos', modulo: 'contatos' },
+  { para: '/emprestimos', rotulo: 'Empréstimos', icone: 'emprestimos', modulo: 'emprestimos' },
+  { para: '/configuracoes', rotulo: 'Configurações', icone: 'config', modulo: 'pontos_facultativos' },
+  { para: '/peguei-emprestado', rotulo: 'Peguei emprestado', icone: 'pegueiEmprestado', modulo: 'peguei_emprestado' },
 ]
 
 // Só para o perfil Administrador (HU18 e tela de permissões, FORA DA ESPEC).
@@ -139,9 +141,23 @@ export function Casca() {
       </header>
       {menuAberto && <div className="fundo-menu" onClick={fecharMenu} aria-hidden="true" />}
       <aside className="lateral" id="menu-lateral">
-        <Marca />
+        {/* Como no Gmail: três traços à esquerda da marca; compactado, ficam só os traços */}
+        <div className="topo-lateral">
+          <button
+            type="button"
+            className="alternar"
+            onClick={alternar}
+            aria-controls="menu-lateral"
+            aria-expanded={!compacto}
+            aria-label={rotAlternar}
+            title={rotAlternar}
+          >
+            <Icone nome="menu" />
+          </button>
+          <Marca />
+        </div>
         <nav aria-label="Principal" onClick={e => { if ((e.target as HTMLElement).closest('a')) fecharMenu() }}>
-          {ITENS.map(link)}
+          {ITENS.filter(i => podeConsultar(conta, i.modulo)).map(link)}
           {admin && (
             <>
               <p className="grupo" aria-hidden="true">Administração</p>
@@ -149,17 +165,6 @@ export function Casca() {
             </>
           )}
         </nav>
-        <button
-          type="button"
-          className="alternar"
-          onClick={alternar}
-          aria-controls="menu-lateral"
-          aria-expanded={!compacto}
-          title={compacto ? rotAlternar : undefined}
-        >
-          <Icone nome={compacto ? 'ampliar' : 'compactar'} />
-          <span className="rot">{rotAlternar}</span>
-        </button>
         <div className="conta">
           <span className="email">{conta?.email}</span>
           {admin && <span className="perfil">Administrador</span>}

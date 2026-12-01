@@ -8,3 +8,25 @@ a.link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .historico dl.dados { margin-top: 8px; }
 .carregando { color: var(--suave); }
 th.acoes { text-align: right; }
+
+/* RN79 — foto na janela do objeto e no detalhe */
+.campo-foto { display: flex; align-items: flex-end; gap: 14px; margin: -4px 0 14px; flex-wrap: wrap; }
+.campo-foto .foto-objeto.previa { width: 160px; flex: none; }
+.detalhe-objeto.com-foto { display: grid; grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
+.detalhe-objeto .foto-detalhe { object-fit: contain; }
+@media (max-width: 760px) {
+  .detalhe-objeto.com-foto { grid-template-columns: 1fr; gap: 16px; }
+  .campo-foto .foto-objeto.previa { width: 100%; max-width: 240px; }
+}
+.fotos-historico { margin: 12px 0 0; }
+.fotos-historico figure { width: 160px; }
+
+/* Histórico do objeto: cada empréstimo começa compactado; clicar no contato amplia */
+.historico .alternar-item { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0;
+                            font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.historico .alternar-item:hover { color: var(--azul-acao); }
+.historico .alternar-item:focus-visible { outline: 3px solid rgba(0, 152, 252, .45); outline-offset: 2px; border-radius: 4px; }
+.historico .alternar-item .ic { width: 18px; height: 18px; flex: none; transition: transform .2s ease; }
+.historico .ampliado .alternar-item .ic { transform: rotate(90deg); }
+.historico .periodo-item { display: block; margin: 2px 0 0 24px; color: var(--suave); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .historico .alternar-item .ic { transition: none; } }

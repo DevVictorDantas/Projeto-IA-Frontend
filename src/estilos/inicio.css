@@ -1,0 +1,24 @@
+/* RN80 — Início: cartões dos empréstimos em aberto, com a foto do objeto (RN79). */
+.abertos { margin-top: 28px; }
+.cartoes-emprestimo { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px;
+                      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.cartao-emprestimo { display: flex; flex-direction: column; height: 100%; background: var(--sup); color: var(--texto);
+                     border: 1px solid var(--borda); border-radius: var(--raio-p); box-shadow: var(--sombra);
+                     text-decoration: none; overflow: hidden; transition: border-color .15s, box-shadow .15s; }
+.cartao-emprestimo:hover { border-color: var(--azul-acao); }
+.cartao-emprestimo:focus-visible { outline: 3px solid var(--azul-acao); outline-offset: 2px; }
+.cartao-emprestimo .foto-objeto { border: 0; border-bottom: 1px solid var(--borda); border-radius: 0; }
+.cartao-emprestimo .corpo { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px 14px; }
+.cartao-emprestimo .objeto { font-weight: 600; overflow-wrap: anywhere; }
+.cartao-emprestimo:hover .objeto { color: var(--azul-acao); }
+.cartao-emprestimo .contato, .cartao-emprestimo .prazo { color: var(--suave); font-size: 14px; }
+.cartao-emprestimo .tag { margin-top: 4px; }
+@media (max-width: 760px) {
+  .abertos { margin-top: 20px; }
+  .cartoes-emprestimo { grid-template-columns: 1fr; gap: 12px; }
+  /* uma coluna: foto pequena à esquerda e o texto ao lado, para a lista não ficar longa demais */
+  .cartao-emprestimo { flex-direction: row; align-items: stretch; }
+  .cartao-emprestimo .foto-objeto { width: 104px; flex: none; aspect-ratio: auto; min-height: 104px;
+                                    border-bottom: 0; border-right: 1px solid var(--borda); }
+  .cartao-emprestimo .corpo { min-width: 0; padding: 10px 12px; }
+}

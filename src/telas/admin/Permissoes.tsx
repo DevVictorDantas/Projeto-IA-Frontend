@@ -11,6 +11,8 @@ const MODULOS = [
   { chave: 'contatos', rotulo: 'Contatos' },
   { chave: 'emprestimos', rotulo: 'Empréstimos' },
   { chave: 'pontos_facultativos', rotulo: 'Pontos facultativos' },
+  // Consultar = ver a área; cadastrar = usar código de convite e informar devolução.
+  { chave: 'peguei_emprestado', rotulo: 'Peguei emprestado' },
 ] as const
 
 const OPERACOES = [
@@ -21,7 +23,7 @@ const OPERACOES = [
   { chave: 'exclusivo_dono', rotulo: 'Exclusivo dono' },
 ] as const
 
-const PERFIS = ['Administrador', 'Dono'] as const
+const PERFIS = ['Administrador', 'Dono', 'Contato'] as const
 
 type Modulo = (typeof MODULOS)[number]['chave']
 type Operacao = (typeof OPERACOES)[number]['chave']
@@ -119,7 +121,7 @@ export function Permissoes() {
       </p>
       {todas.erro && <div className="aviso erro" role="alert">{todas.erro[0]}</div>}
       {!todas.dados && !todas.erro && <p className="suave">Carregando…</p>}
-      {todas.dados && PERFIS.map(p => (
+      {todas.dados && PERFIS.filter(p => todas.dados![p]).map(p => (
         <CartaoPerfil
           key={p}
           perfil={p}

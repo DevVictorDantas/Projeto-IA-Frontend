@@ -85,4 +85,16 @@ describe('casca e rotas', () => {
     expect(screen.getByRole('button', { name: 'Ampliar menu' })).toHaveAttribute('aria-expanded', 'false')
     expect(localStorage.getItem('emprestaAi.menuCompacto')).toBe('1')
   })
+
+  it('o botão de compactar são os três traços no topo do menu, sem texto, como no Gmail', () => {
+    logado('Dono')
+    montar('/')
+    const lateral = document.getElementById('menu-lateral')!
+    const botao = within(lateral).getByRole('button', { name: 'Compactar menu' })
+    expect(botao).toHaveTextContent('')
+    expect(botao).toHaveAttribute('title', 'Compactar menu')
+    const nav = within(lateral).getByRole('navigation', { name: 'Principal' })
+    expect(botao.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(botao.closest('.topo-lateral')).not.toBeNull()
+  })
 })

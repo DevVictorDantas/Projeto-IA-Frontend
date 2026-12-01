@@ -6,3 +6,14 @@
 .cartao.tabela .cabeca-cartao p { margin-bottom: 0; }
 .cartao.tabela .cabeca-cartao button { flex-shrink: 0; }
 .cartao.tabela .nota-cartao { padding: 12px 20px 16px; margin: 0; border-top: 1px solid var(--borda); }
+/* Convite do contato (quem pegou emprestado passa a usar o sistema) */
+.tag.usa-sistema { background: var(--azul-claro); color: var(--azul-fundo); margin-top: 4px; }
+.convite .codigo-convite { font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.convite .linha { margin: 4px 0 0; }
+@media (max-width: 760px) {
+  .convite .linha button { flex: 1 1 auto; justify-content: center; }
+}
+
+/* Datas não úteis: data inicial e final lado a lado (um abaixo do outro no celular) */
+.modal .periodo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .modal .periodo { grid-template-columns: 1fr; gap: 0; } }

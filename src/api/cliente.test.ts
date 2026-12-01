@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ErroApi, aoExpirar, api, guardarSessao, lerSessao, limparSessao } from './cliente'
+import { ErroApi, aoExpirar, api, buscarImagem, guardarSessao, lerSessao, limparSessao } from './cliente'
 
 function resposta(status: number, corpo?: unknown, cabecalhos: Record<string, string> = {}) {
   const texto = corpo === undefined ? null : JSON.stringify(corpo)
@@ -107,6 +107,37 @@ describe('cliente da API', () => {
     expect(erro).toBeInstanceOf(ErroApi)
     expect(erro.status).toBe(0)
     expect(erro.message).toBe('Não foi possível falar com o servidor. Tente novamente')
+  })
+
+  it('envia FormData sem Content-Type JSON (o navegador define o boundary)', async () => {
+    fetchFalso.mockResolvedValue(resposta(200, { id: 'o1' }))
+    const dados = new FormData()
+    dados.append('foto', new Blob(['x'], { type: 'image/png' }), 'foto.png')
+    await api('/objetos/o1/foto', { metodo: 'PUT', corpo: dados })
+    const [, init] = fetchFalso.mock.calls[0]
+    expect(init?.body).toBe(dados)
+    expect(new Headers(init?.headers).get('Content-Type')).toBeNull()
+  })
+
+  it('buscarImagem devolve o Blob com o token e troca o token guardado', async () => {
+    guardarSessao('abc', futuro())
+    const expira = futuro()
+    fetchFalso.mockResolvedValue(new Response('webp', {
+      status: 200, headers: { 'Content-Type': 'image/webp', 'X-Token': 'novo', 'X-Token-Expira-Em': expira },
+    }))
+    const imagem = await buscarImagem('/objetos/o1/foto')
+    expect(imagem).toBeInstanceOf(Blob)
+    expect(await imagem?.text()).toBe('webp')
+    expect(new Headers(fetchFalso.mock.calls[0][1]?.headers).get('Authorization')).toBe('Bearer abc')
+    expect(lerSessao()?.token).toBe('novo')
+  })
+
+  it('buscarImagem devolve null no 404 e lança ErroApi nos outros erros', async () => {
+    fetchFalso.mockResolvedValueOnce(resposta(404, { detail: 'Foto não encontrada' }))
+    await expect(buscarImagem('/objetos/o1/foto')).resolves.toBeNull()
+    fetchFalso.mockResolvedValueOnce(resposta(403, { detail: 'Você não tem permissão para esta ação' }))
+    const erro = await falha(buscarImagem('/objetos/o1/foto'))
+    expect(erro.status).toBe(403)
   })
 
   it('limparSessao apaga o token', () => {

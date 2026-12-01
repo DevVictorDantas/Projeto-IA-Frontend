@@ -1,18 +1,19 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
+import { FotoObjeto } from '../../componentes/FotoObjeto'
 import { Icone } from '../../componentes/Icone'
 import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
-import { formatarData } from '../../util/datas'
+import { formatarData, formatarInstante } from '../../util/datas'
 import { useDados } from '../../util/useDados'
 import { ModalDevolucao, ModalNaoDevolucao, ModalRenovar } from './ModaisAcoes'
 import { TagSituacao } from './TagSituacao'
 import type { DetalheEmprestimo, ItemEmprestimo } from './tipos'
 import '../../estilos/emprestimos.css'
 
-type Janela = 'renovar' | 'devolucao' | 'nao-devolucao' | 'excluir' | null
+type Janela = 'renovar' | 'devolucao' | 'confirmar' | 'recusar' | 'nao-devolucao' | 'excluir' | null
 
 function dias(n: number): string {
   return n === 1 ? '1 dia' : `${n} dias`
@@ -41,6 +42,8 @@ export function Emprestimo() {
   if (!e) return voltar
 
   const aberto = e.acoes.registrar_devolucao
+  const aviso = e.aviso_devolucao ?? null
+  const tituloAviso = aviso ? `Devolução informada por ${aviso.username} em ${formatarInstante(aviso.informado_em)}` : ''
 
   function depoisDe(mensagem: (atualizado: ItemEmprestimo) => string) {
     return (atualizado: ItemEmprestimo) => {
@@ -87,6 +90,46 @@ export function Emprestimo() {
           <button type="button" className="perigo" onClick={() => setJanela('excluir')}>Excluir empréstimo</button>
         </div>
         {e.aviso_renovacao && <p className="aviso erro">{e.aviso_renovacao}</p>}
+        {aviso && (
+          // Devolução informada por quem pegou emprestado: o dono confirma (vira a devolução) ou recusa.
+          <section className="aviso informada aviso-devolucao" aria-label={tituloAviso}>
+            <div className="corpo-aviso">
+              <p>{tituloAviso}</p>
+              <p>Data da devolução: {formatarData(aviso.data_devolucao)}</p>
+              {aviso.comentario && <p className="texto-livre">{aviso.comentario}</p>}
+              <div className="linha">
+                {e.acoes.confirmar_devolucao && (
+                  <button type="button" className="prim" onClick={() => setJanela('confirmar')}>Confirmar devolução</button>
+                )}
+                {e.acoes.recusar_aviso && (
+                  <button type="button" className="sec" onClick={() => setJanela('recusar')}>Recusar aviso</button>
+                )}
+              </div>
+            </div>
+            <FotoObjeto
+              objeto={{ id: `aviso:${e.id}`, nome: e.objeto.nome, categoria: e.objeto.categoria, foto_atualizada_em: aviso.informado_em }}
+              caminho={comConta(`/emprestimos/${e.id}/foto-aviso`)}
+              alt={`Foto enviada por ${aviso.username}`}
+              classe="foto-aviso"
+            />
+          </section>
+        )}
+        {e.tem_foto_devolucao && (
+          <div className="fotos-emprestimo">
+            <figure>
+              <FotoObjeto objeto={e.objeto} />
+              <figcaption>Foto do objeto</figcaption>
+            </figure>
+            <figure>
+              <FotoObjeto
+                objeto={{ id: `dev:${e.id}`, nome: e.objeto.nome, categoria: e.objeto.categoria, foto_atualizada_em: e.data_devolucao ?? 'devolucao' }}
+                caminho={comConta(`/emprestimos/${e.id}/foto-devolucao`)}
+                alt={`Foto da devolução de ${e.objeto.nome}`}
+              />
+              <figcaption>Foto da devolução</figcaption>
+            </figure>
+          </div>
+        )}
         <dl className="dados">
           <dt>Objeto</dt>
           <dd><button type="button" className="link" onClick={() => navegar(`/objetos/${e.objeto.id}`)}>{e.objeto.nome}</button></dd>
@@ -172,6 +215,26 @@ export function Emprestimo() {
           emprestimo={e}
           aoFechar={() => setJanela(null)}
           aoSalvar={depoisDe(a => `Devolução de ${a.objeto.nome} registrada.`)}
+        />
+      )}
+      {janela === 'confirmar' && (
+        <ModalDevolucao
+          emprestimo={e}
+          confirmar
+          aoFechar={() => setJanela(null)}
+          aoSalvar={depoisDe(a => `Devolução de ${a.objeto.nome} registrada.`)}
+        />
+      )}
+      {janela === 'recusar' && aviso && (
+        <ModalConfirmar
+          titulo="Recusar aviso"
+          mensagem={`Recusar a devolução informada por ${aviso.username}? O empréstimo continua em aberto, e ${aviso.username} verá que você não confirmou e poderá informar de novo.`}
+          botao="Recusar aviso"
+          aoFechar={() => setJanela(null)}
+          aoConfirmar={async () => {
+            await api(comConta(`/emprestimos/${e.id}/aviso-devolucao`), { metodo: 'DELETE' })
+            recarregar()
+          }}
         />
       )}
       {janela === 'nao-devolucao' && (

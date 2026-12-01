@@ -1,2 +1,12 @@
 /* Detalhe do empréstimo: botões de ação (no protótipo, style="margin:16px 0 26px") */
 .acoes-emprestimo { margin: 16px 0 26px; }
+/* Devolução informada por quem pegou emprestado: texto e botões à esquerda, foto enviada à direita */
+.aviso-devolucao { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
+.aviso-devolucao .corpo-aviso { min-width: 0; }
+.aviso-devolucao .linha { margin-top: 10px; }
+.aviso-devolucao .foto-aviso { width: 160px; flex: none; object-fit: contain; }
+@media (max-width: 760px) {
+  .aviso-devolucao { flex-direction: column-reverse; }
+  .aviso-devolucao .foto-aviso { width: 100%; max-width: 240px; }
+  .aviso-devolucao .linha button { flex: 1 1 auto; justify-content: center; }
+}

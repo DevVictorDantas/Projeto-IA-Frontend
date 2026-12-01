@@ -39,7 +39,8 @@ table, .num { font-variant-numeric: tabular-nums; }
 svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Casca do sistema: menu lateral + conteúdo */
-.casca { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.casca { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh;
+         transition: grid-template-columns .25s cubic-bezier(.4, 0, .2, 1); }  /* compactar/ampliar o menu */
 .lateral { background: var(--sup); border-right: 1px solid var(--borda); padding: 20px 14px; display: flex; flex-direction: column;
            position: sticky; top: 0; height: 100vh; }
 .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.15rem; color: var(--texto); padding: 4px 10px 20px; }
@@ -55,21 +56,26 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .lateral .conta { margin-top: auto; border-top: 1px solid var(--borda); padding: 14px 10px 0; display: flex; flex-direction: column; gap: 10px; }
 .lateral .conta .email { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
 .lateral .conta button { align-self: flex-start; }
-.lateral .alternar { margin-top: auto; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; background: none; border: 0;
-                     padding: 10px 12px; border-radius: var(--raio-p); cursor: pointer; color: var(--suave); font-weight: 500; text-align: left; white-space: nowrap; }
+/* Três traços (compactar/ampliar) à esquerda da marca, como no Gmail */
+.topo-lateral { display: flex; align-items: center; gap: 4px; padding: 0 0 20px; }
+.topo-lateral .marca { padding: 0 6px; }
+.lateral .alternar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; background: none; border: 0;
+                     border-radius: 50%; cursor: pointer; color: var(--suave); }
 .lateral .alternar:hover { background: var(--sup-2); color: var(--texto); }
-.lateral .alternar + .conta { margin-top: 0; }
 .lateral nav a, .lateral .conta button, .marca { white-space: nowrap; }
 .lateral { overflow: hidden; }
 
-/* Menu compactado: só ícones */
+/* Menu compactado: só ícones. Os ícones ficam no mesmo lugar (sem centralizar), para não pularem
+   durante a animação; nomes e logo esmaecem e o que sobra é cortado pela largura do menu. */
 .casca.compacta { grid-template-columns: 76px 1fr; }
-.casca.compacta .lateral { padding: 20px 12px; }
-.casca.compacta .marca { padding: 4px 8px 20px; }
-.casca.compacta .lateral nav a, .casca.compacta .lateral .alternar { justify-content: center; padding: 10px; }
+.lateral nav a .rot, .topo-lateral .marca { transition: opacity .2s ease .08s; }
+.casca.compacta .lateral nav a .rot, .casca.compacta .topo-lateral .marca { opacity: 0; pointer-events: none; transition: opacity .1s ease; }
 .casca.compacta .lateral .conta { padding: 14px 0 0; align-items: center; }
 .casca.compacta .lateral .conta button { align-self: center; padding: 8px 10px; }
-.casca.compacta .rot, .casca.compacta .marca .nome, .casca.compacta .conta .email {
+@media (prefers-reduced-motion: reduce) {
+  .casca, .lateral nav a .rot, .topo-lateral .marca { transition: none; }
+}
+.casca.compacta .conta .rot, .casca.compacta .conta .email {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 
@@ -187,7 +193,7 @@ button:focus-visible { outline: 3px solid rgba(0, 152, 252, .45); outline-offset
 .filtro-situacao label.check { margin: 0; }
 
 .fundo { position: fixed; inset: 0; background: rgba(15, 23, 42, .42); display: flex; align-items: flex-start;
-         justify-content: center; padding: 64px 16px; overflow: auto; z-index: 10; }
+         justify-content: center; padding: 64px 16px; overflow: auto; z-index: 40; }  /* acima da barra e do menu do celular */
 .modal { background: var(--sup); border-radius: 24px; padding: 26px 28px; width: 540px; max-width: 100%; box-shadow: var(--sombra-modal); }
 .modal h2 { font-size: 1.25rem; margin-bottom: 18px; }
 .modal .botoes { display: flex; justify-content: flex-end; gap: 10px; margin-top: 10px; padding-top: 16px; border-top: 1px solid var(--borda); }
@@ -241,6 +247,15 @@ footer .falhou { color: var(--vermelho); font-weight: 600; }
 .auth-form .troca a:hover { text-decoration: underline; }
 .auth-form .aviso { margin-bottom: 16px; }
 
+/* Criar conta: escolha "Sou dono" / "Peguei emprestado" */
+.escolha-tipo { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.escolha-tipo legend { padding: 0; margin-bottom: 8px; font-weight: 500; font-size: 14px; }
+form .escolha-tipo label.opcao { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; cursor: pointer;
+                                 border: 1px solid var(--borda-forte); border-radius: var(--raio-p); font-weight: 400; }
+form .escolha-tipo label.opcao.marcada { border-color: var(--azul-acao); background: var(--azul-claro-2); }
+.escolha-tipo input { margin: 3px 0 0; accent-color: var(--azul-acao); flex: none; }
+.escolha-tipo .texto-opcao { display: flex; flex-direction: column; min-width: 0; }
+
 /* Administrador: conta em que está trabalhando (RN72), no topo das telas de dados */
 .conta-trabalho { display: flex; justify-content: flex-end; margin: -8px 0 16px; }
 .conta-trabalho label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--suave); margin: 0; }
@@ -259,6 +274,12 @@ footer .falhou { color: var(--vermelho); font-weight: 600; }
    as tabelas viram cartões, um por linha, com o nome de cada campo (data-rotulo). ---- */
 .topo-movel, .fundo-menu { display: none; }
 .rolagem-horizontal { overflow-x: auto; }
+
+/* RN79 — foto do objeto (componente FotoObjeto). Sem foto: quadro neutro com o ícone da categoria. */
+.foto-objeto { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--raio-p);
+               background: var(--sup-2); border: 1px solid var(--borda); }
+.foto-objeto.sem-foto { display: flex; align-items: center; justify-content: center; color: var(--suave); }
+.foto-objeto.sem-foto .ic { width: 40px; height: 40px; opacity: .7; }
 
 @media (max-width: 760px) {
   body { font-size: 15px; }
@@ -286,6 +307,7 @@ footer .falhou { color: var(--vermelho); font-weight: 600; }
     transform: translateX(-100%); visibility: hidden; transition: transform .2s, visibility .2s; overflow-y: auto; box-shadow: var(--sombra-modal); }
   .casca.menu-aberto .lateral { transform: none; visibility: visible; }
   .casca .lateral .alternar { display: none; }
+  .casca.compacta .lateral nav a .rot, .casca.compacta .topo-lateral .marca { opacity: 1; pointer-events: auto; }
   .casca.compacta .lateral nav a { justify-content: flex-start; padding: 10px 12px; }
   .casca.compacta .lateral .conta { padding: 14px 10px 0; align-items: stretch; }
   .casca.compacta .lateral .conta button { align-self: flex-start; padding: 8px 18px; }
@@ -339,4 +361,24 @@ footer .falhou { color: var(--vermelho); font-weight: 600; }
   .modal .botoes button { width: 100%; justify-content: center; }
   .filtro-situacao { gap: 10px 16px; }
   .filtro-situacao legend { float: none; width: 100%; margin-bottom: 4px; }
+}
+
+/* Textos livres digitados (observações, comentários): mantêm as quebras de linha */
+.texto-livre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Devolução informada por quem pegou emprestado (aguardando o dono) */
+.tags { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.tag.informada { background: var(--azul-claro); color: var(--azul-fundo); }
+.aviso.informada { background: var(--azul-claro-2); border: 1px solid #cfe5f7; color: var(--texto); }
+.aviso.informada p { margin: 0; }
+.aviso.informada p + p { margin-top: 4px; font-weight: 400; }
+
+/* Fotos do empréstimo lado a lado: do objeto (RN79), da devolução informada e da devolução */
+.fotos-emprestimo { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 20px; }
+.fotos-emprestimo figure { margin: 0; width: 220px; max-width: 100%; }
+.fotos-emprestimo .foto-objeto { width: 100%; object-fit: contain; }
+.fotos-emprestimo figcaption { margin-top: 6px; font-size: 13px; color: var(--suave); }
+@media (max-width: 760px) {
+  .fotos-emprestimo { gap: 12px; }
+  .fotos-emprestimo figure { width: calc(50% - 6px); }
 }

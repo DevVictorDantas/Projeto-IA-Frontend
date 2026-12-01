@@ -14,6 +14,15 @@ export type ContatoItem = {
   tem_atraso: boolean
   /** Texto da confirmação de exclusão (HU07, LGPD). */
   aviso_exclusao: string
+  /** A pessoa usou o convite: tem conta ligada a este contato. */
+  usa_o_sistema: boolean
+  /** Só para o administrador: nome de usuário da conta ligada ao contato (o dono recebe null). */
+  conta_ligada?: string | null
+  /** Convite vigente (ainda não usado nem vencido); null = nenhum. */
+  convite: { codigo: string; expira_em: string } | null
 }
+
+/** Resposta de `POST /contatos/{id}/convite`: o código novo e o texto pronto para mandar ao amigo. */
+export type Convite = { codigo: string; expira_em: string; texto?: string }
 
 export type ListaContatos = { itens: ContatoItem[]; mensagem: string | null }

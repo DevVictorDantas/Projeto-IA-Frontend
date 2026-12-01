@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CONTA_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
-import { ATRASADO, DEVOLVIDO, OPCOES, detalhe, item } from './exemplos'
+import { ATRASADO, COM_AVISO, DEVOLVIDO, OPCOES, detalhe, item } from './exemplos'
 
 const LISTA = { filtros: ['Vigente', 'Atrasado', 'Encerrado'], itens: [ATRASADO, item(), DEVOLVIDO], mensagem: null }
 
@@ -41,6 +41,14 @@ describe('lista de empréstimos (HU12)', () => {
     await screen.findByRole('button', { name: 'Zelda' })
     expect(screen.getByRole('checkbox', { name: 'Encerrado' })).not.toBeChecked()
     expect(situacoes(segunda.find(p => p.caminho === '/emprestimos')!)).toEqual(['Vigente', 'Atrasado'])
+  })
+
+  it('empréstimo com devolução informada mostra a tag na lista', async () => {
+    apiFalsa({ 'GET /emprestimos': { corpo: { ...LISTA, itens: [COM_AVISO] } } })
+    montarLogado('/emprestimos')
+    const linha = (await screen.findByRole('button', { name: 'Dom Casmurro' })).closest('tr')!
+    expect(within(linha).getByText('Vigente')).toBeInTheDocument()
+    expect(within(linha).getByText('Devolução informada')).toBeInTheDocument()
   })
 
   it('lista vazia mostra a mensagem da API no lugar da tabela', async () => {

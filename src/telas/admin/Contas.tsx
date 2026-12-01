@@ -15,7 +15,7 @@ type Janela =
   | { tipo: 'senha'; conta: Conta }
   | { tipo: 'desativar'; conta: Conta }
 
-const PERFIS = ['Dono', 'Administrador']
+const PERFIS = ['Dono', 'Contato', 'Administrador']
 
 function campo(dados: FormData, nome: string): string {
   return String(dados.get(nome) ?? '')

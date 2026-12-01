@@ -88,14 +88,33 @@ export function ModalFormulario({
   )
 }
 
+/** Janela só de leitura (ex.: o código do convite), com o botão "Fechar" e ações próprias em `children`. */
+export function ModalInfo({ titulo, aoFechar, children }: Base) {
+  return (
+    <Janela titulo={titulo} aoFechar={aoFechar}>
+      {children}
+      <div className="botoes">
+        <button type="button" className="sec" onClick={aoFechar}>Fechar</button>
+      </div>
+    </Janela>
+  )
+}
+
 /** Confirmação antes de excluir (ex.: RN60). Erro da API (ex.: 409 da RN09) aparece na própria janela. */
 export function ModalConfirmar({
   titulo,
   mensagem,
   botao = 'Excluir',
+  classeBotao = 'perigo',
   aoConfirmar,
   aoFechar,
-}: Base & { mensagem: string; botao?: string; aoConfirmar(): Promise<void> }) {
+}: Base & {
+  mensagem: string
+  botao?: string
+  /** "perigo" (padrão, para excluir) ou "prim" (confirmação que não apaga nada). */
+  classeBotao?: 'perigo' | 'prim'
+  aoConfirmar(): Promise<void>
+}) {
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
 
@@ -116,7 +135,7 @@ export function ModalConfirmar({
       <p>{mensagem}</p>
       <div className="botoes">
         <button type="button" className="sec" onClick={aoFechar}>Cancelar</button>
-        <button type="button" className="perigo" onClick={() => void confirmar()} disabled={enviando}>{botao}</button>
+        <button type="button" className={classeBotao} onClick={() => void confirmar()} disabled={enviando}>{botao}</button>
       </div>
     </Janela>
   )

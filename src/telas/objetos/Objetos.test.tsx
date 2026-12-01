@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CONTA_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
 
-const CATEGORIAS = ['CD', 'DVD/Blu-ray', 'Video game', 'Livro', 'Jogo de tabuleiro', 'Outros']
+const CATEGORIAS = ['CD', 'DVD/Blu-ray', 'Video game', 'Livro', 'Jogo de tabuleiro', 'Ferramentas', 'Outros']
 
 const obj = (id: string, nome: string, categoria: string, status: string, status_texto: string, atrasado = false) => ({
   id, nome, categoria, estado_conservacao: 'Bom', status, status_texto, atrasado, conta_id: 'c-dono', emprestimo_aberto_id: null,
@@ -79,7 +79,7 @@ describe('Objetos (HU02–HU05)', () => {
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const post = pedidos.find(p => p.metodo === 'POST')!
-    expect(post.corpo).toEqual({ nome: 'The Last of Us Part II', categoria: 'Video game', estado_conservacao: 'Ótimo' })
+    expect(post.corpo).toEqual({ nome: 'The Last of Us Part II', categoria: 'Video game', estado_conservacao: 'Ótimo', observacao: '' })
     expect(pedidos.filter(p => p.metodo === 'GET' && p.caminho === '/objetos')).toHaveLength(2)
   })
 
@@ -106,7 +106,33 @@ describe('Objetos (HU02–HU05)', () => {
     await userEvent.type(nome, 'Abbey Road (remaster)')
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(pedidos.some(p => p.metodo === 'PUT')).toBe(true))
-    expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).toEqual({ nome: 'Abbey Road (remaster)', categoria: 'CD', estado_conservacao: 'Bom' })
+    expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).toEqual({ nome: 'Abbey Road (remaster)', categoria: 'CD', estado_conservacao: 'Bom', observacao: '' })
+  })
+
+  it('observação do objeto: campo com a dica, enviada no cadastro', async () => {
+    const pedidos = apiFalsa(rotas({ 'POST /objetos': { status: 201, corpo: obj('o9', 'Furadeira', 'Ferramentas', 'Disponível', 'Disponível') } }))
+    montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Novo objeto' }))
+    const janela = screen.getByRole('dialog', { name: 'Novo objeto' })
+    expect(within(janela).getByText('Detalhes técnicos: modelo, voltagem, acessórios, defeitos conhecidos…')).toBeInTheDocument()
+    await userEvent.type(within(janela).getByLabelText(/^Observação/), 'Bivolt, com maleta')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(pedidos.some(p => p.metodo === 'POST')).toBe(true))
+    expect(pedidos.find(p => p.metodo === 'POST')?.corpo).toMatchObject({ observacao: 'Bivolt, com maleta' })
+  })
+
+  it('editar traz a observação gravada; erro 422 da observação aparece na janela', async () => {
+    const comObs = { ...LISTA.itens[0], observacao: 'Edição japonesa' }
+    apiFalsa(rotas({
+      'GET /objetos': { corpo: { ...LISTA, itens: [comObs] } },
+      'PUT /objetos/o1': { status: 422, corpo: { detail: 'A observação deve ter até 500 caracteres', erros: ['A observação deve ter até 500 caracteres'] } },
+    }))
+    montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar Abbey Road' }))
+    const janela = screen.getByRole('dialog', { name: 'Editar objeto' })
+    expect(within(janela).getByLabelText(/^Observação/)).toHaveValue('Edição japonesa')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    expect(await within(janela).findByText('A observação deve ter até 500 caracteres')).toBeInTheDocument()
   })
 
   it('excluir pede confirmação e envia DELETE (HU05)', async () => {

@@ -32,6 +32,7 @@ describe('Contas (HU18)', () => {
     await userEvent.type(within(janela).getByLabelText(/^Nome de usuário/), 'victor')
     await userEvent.type(within(janela).getByLabelText(/^Senha inicial/), 'senha-forte-10')
     expect(within(janela).getByLabelText('Perfil')).toHaveValue('Dono')
+    expect(within(janela).getByRole('option', { name: 'Contato' })).toBeInTheDocument()
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByRole('row', { name: /victor@exemplo\.com/ })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

@@ -5,7 +5,7 @@ import { CONTA_ADMIN, apiFalsa, montarLogado } from '../../test/apiFalsa'
 
 const PONTOS = { ano: 2026, pontos: [] }
 const URL = '/configuracoes/datas-nao-uteis'
-const CONCEICAO = { id: 'd1', conta_id: 'c-dono', data: '2026-12-08', nome: 'Nossa Senhora da Conceição', justificativa: 'Feriado municipal' }
+const CONCEICAO = { id: 'd1', conta_id: 'c-dono', data: '2026-12-08', data_fim: null, nome: 'Nossa Senhora da Conceição', justificativa: 'Feriado municipal' }
 
 function rotas(extra = {}, itens: object[] = [CONCEICAO]) {
   return apiFalsa({
@@ -44,13 +44,29 @@ describe('Configurações — outras datas não úteis (RN78)', () => {
     const nome = within(janela).getByLabelText('Nome do feriado')
     const sugestoes = document.getElementById(nome.getAttribute('list')!)!
     expect([...sugestoes.querySelectorAll('option')].map(o => o.value)).toContain('Aniversário da cidade')
-    await userEvent.type(within(janela).getByLabelText('Data'), '2026-11-11')
+    await userEvent.type(within(janela).getByLabelText('Data inicial'), '2026-11-11')
     await userEvent.type(nome, '  Aniversário da cidade ')
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('Data 11/11/2026 cadastrada. Os empréstimos em aberto foram recalculados.')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(pedidos.find(p => p.metodo === 'POST')!.corpo).toEqual({ data: '2026-11-11', nome: 'Aniversário da cidade', justificativa: '' })
+    expect(pedidos.find(p => p.metodo === 'POST')!.corpo).toEqual({ data: '2026-11-11', data_fim: '', nome: 'Aniversário da cidade', justificativa: '' })
     expect(pedidos.filter(p => p.metodo === 'GET' && p.caminho === URL)).toHaveLength(2) // recarregou a lista
+  })
+
+  it('cadastra um período (data inicial e final) e mostra numa linha só', async () => {
+    const RECESSO = { ...CONCEICAO, id: 'd7', data: '2026-12-28', data_fim: '2026-12-31', nome: 'Recesso', justificativa: null }
+    const pedidos = rotas({ [`POST ${URL}`]: { status: 201, corpo: RECESSO } }, [CONCEICAO, RECESSO])
+    montarLogado('/configuracoes')
+    expect((await screen.findByText('28/12/2026 a 31/12/2026')).closest('tr')).toHaveTextContent('Recesso')
+    await userEvent.click(screen.getByRole('button', { name: 'Cadastrar data' }))
+    const janela = screen.getByRole('dialog', { name: 'Cadastrar data' })
+    await userEvent.type(within(janela).getByLabelText('Nome do feriado'), 'Recesso')
+    await userEvent.type(within(janela).getByLabelText('Data inicial'), '2026-12-28')
+    await userEvent.type(within(janela).getByLabelText('Data final (opcional)'), '2026-12-31')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('Período 28/12/2026 a 31/12/2026 cadastrado. Os empréstimos em aberto foram recalculados.')).toBeInTheDocument()
+    expect(pedidos.find(p => p.metodo === 'POST')!.corpo).toEqual({ data: '2026-12-28', data_fim: '2026-12-31', nome: 'Recesso', justificativa: '' })
+    expect(screen.getByRole('button', { name: 'Editar 28/12/2026 a 31/12/2026' })).toBeInTheDocument()
   })
 
   it('mostra todos os erros da API na janela e não fecha', async () => {
@@ -68,7 +84,7 @@ describe('Configurações — outras datas não úteis (RN78)', () => {
     montarLogado('/configuracoes')
     await userEvent.click(await screen.findByRole('button', { name: 'Cadastrar data' }))
     const janela = screen.getByRole('dialog', { name: 'Cadastrar data' })
-    await userEvent.type(within(janela).getByLabelText('Data'), '2026-12-08')
+    await userEvent.type(within(janela).getByLabelText('Data inicial'), '2026-12-08')
     await userEvent.type(within(janela).getByLabelText('Nome do feriado'), 'Outro')
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     expect(await within(janela).findByText('Essa data já está cadastrada')).toBeInTheDocument()
@@ -79,12 +95,12 @@ describe('Configurações — outras datas não úteis (RN78)', () => {
     montarLogado('/configuracoes')
     await userEvent.click(await screen.findByRole('button', { name: 'Editar 08/12/2026' }))
     const janela = screen.getByRole('dialog', { name: 'Editar data' })
-    expect(within(janela).getByLabelText('Data')).toHaveValue('2026-12-08')
+    expect(within(janela).getByLabelText('Data inicial')).toHaveValue('2026-12-08')
     expect(within(janela).getByLabelText('Nome do feriado')).toHaveValue('Nossa Senhora da Conceição')
     await userEvent.clear(within(janela).getByLabelText('Justificativa (opcional)'))
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     expect(await screen.findByText('Data 08/12/2026 alterada. Os empréstimos em aberto foram recalculados.')).toBeInTheDocument()
-    expect(pedidos.find(p => p.metodo === 'PUT')!.corpo).toEqual({ data: '2026-12-08', nome: 'Nossa Senhora da Conceição', justificativa: '' })
+    expect(pedidos.find(p => p.metodo === 'PUT')!.corpo).toEqual({ data: '2026-12-08', data_fim: '', nome: 'Nossa Senhora da Conceição', justificativa: '' })
   })
 
   it('excluir pede confirmação e apaga', async () => {
@@ -108,7 +124,7 @@ describe('Configurações — outras datas não úteis (RN78)', () => {
     await waitFor(() => expect(pedidos.filter(p => p.caminho === URL).at(-1)?.query.get('conta')).toBe('c-admin'))
     await userEvent.click(screen.getByRole('button', { name: 'Cadastrar data' }))
     const janela = screen.getByRole('dialog', { name: 'Cadastrar data' })
-    await userEvent.type(within(janela).getByLabelText('Data'), '2026-12-08')
+    await userEvent.type(within(janela).getByLabelText('Data inicial'), '2026-12-08')
     await userEvent.type(within(janela).getByLabelText('Nome do feriado'), 'Conceição')
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(pedidos.find(p => p.metodo === 'POST')?.query.get('conta')).toBe('c-admin'))

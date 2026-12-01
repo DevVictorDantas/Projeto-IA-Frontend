@@ -9,6 +9,7 @@ import {
   limparSessao,
   sessaoVencida,
 } from '../api/cliente'
+import { limparFotos } from '../util/fotos'
 import { ContextoSessao, guardarConta, lerConta, limparConta, type Conta, type Sessao } from './contexto'
 
 type RespostaEntrar = { access_token: string; expira_em: string; conta: Conta }
@@ -36,6 +37,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     () =>
       aoExpirar(mensagem => {
         limparConta()
+        limparFotos()
         setEstado({ conta: null, aviso: mensagem })
       }),
     [],
@@ -64,10 +66,16 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     } finally {
       limparSessao()
       limparConta()
+      limparFotos()  // as fotos (RN79) não ficam na memória para a próxima conta
       setEstado({ conta: null, aviso: null })
     }
   }, [])
 
-  const valor = useMemo<Sessao>(() => ({ ...estado, entrar, sair }), [estado, entrar, sair])
+  const atualizarConta = useCallback((conta: Conta) => {
+    guardarConta(conta)
+    setEstado(atual => ({ ...atual, conta }))
+  }, [])
+
+  const valor = useMemo<Sessao>(() => ({ ...estado, entrar, sair, atualizarConta }), [estado, entrar, sair, atualizarConta])
   return <ContextoSessao value={valor}>{children}</ContextoSessao>
 }

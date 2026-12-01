@@ -93,25 +93,29 @@ function mensagensDoErro(corpo: unknown): string[] {
   return ['Erro inesperado']
 }
 
+/** Corpo JSON (objeto qualquer) ou FormData (envio de arquivo, ex.: a foto do objeto, RN79). */
 export type OpcoesPedido = { metodo?: string; corpo?: unknown }
 
-export async function api<T>(caminho: string, opcoes: OpcoesPedido = {}): Promise<T> {
+/** Faz o pedido com o token e guarda o token renovado (RN76). Erros de rede viram ErroApi(0). */
+async function pedir(caminho: string, opcoes: OpcoesPedido): Promise<{ resposta: Response; comSessao: boolean }> {
   const sessao = lerSessao()
   if (sessao && sessaoVencida(sessao)) {
     encerrar(MSG_SESSAO_EXPIRADA)
     throw new ErroApi(401, [MSG_SESSAO_EXPIRADA])
   }
 
+  const formulario = opcoes.corpo instanceof FormData
   const cabecalhos = new Headers()
   if (sessao) cabecalhos.set('Authorization', `Bearer ${sessao.token}`)
-  if (opcoes.corpo !== undefined) cabecalhos.set('Content-Type', 'application/json')
+  // FormData: sem Content-Type, para o navegador definir o multipart com o boundary.
+  if (opcoes.corpo !== undefined && !formulario) cabecalhos.set('Content-Type', 'application/json')
 
   let resposta: Response
   try {
     resposta = await fetch(BASE + caminho, {
       method: opcoes.metodo ?? 'GET',
       headers: cabecalhos,
-      body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
+      body: opcoes.corpo === undefined ? undefined : formulario ? (opcoes.corpo as FormData) : JSON.stringify(opcoes.corpo),
     })
   } catch {
     throw new ErroApi(0, [MSG_SEM_SERVIDOR])
@@ -120,12 +124,26 @@ export async function api<T>(caminho: string, opcoes: OpcoesPedido = {}): Promis
   const tokenNovo = resposta.headers.get('X-Token')
   const expiraNovo = resposta.headers.get('X-Token-Expira-Em')
   if (tokenNovo && expiraNovo) guardarSessao(tokenNovo, expiraNovo)
+  return { resposta, comSessao: sessao !== null }
+}
 
-  const corpo = await lerCorpo(resposta)
-  if (resposta.ok) return corpo as T
-
-  const mensagens = mensagensDoErro(corpo)
+async function erroDa(resposta: Response, comSessao: boolean): Promise<ErroApi> {
+  const mensagens = mensagensDoErro(await lerCorpo(resposta))
   // 401 fora do login = sessão inválida. No login, 401 é só "Usuário ou senha incorretos".
-  if (resposta.status === 401 && sessao) encerrar(mensagens[0])
-  throw new ErroApi(resposta.status, mensagens)
+  if (resposta.status === 401 && comSessao) encerrar(mensagens[0])
+  return new ErroApi(resposta.status, mensagens)
+}
+
+export async function api<T>(caminho: string, opcoes: OpcoesPedido = {}): Promise<T> {
+  const { resposta, comSessao } = await pedir(caminho, opcoes)
+  if (resposta.ok) return (await lerCorpo(resposta)) as T
+  throw await erroDa(resposta, comSessao)
+}
+
+/** GET de uma imagem protegida por login (ex.: foto do objeto). 404 = sem imagem → null. */
+export async function buscarImagem(caminho: string): Promise<Blob | null> {
+  const { resposta, comSessao } = await pedir(caminho, {})
+  if (resposta.ok) return resposta.blob()
+  if (resposta.status === 404) return null
+  throw await erroDa(resposta, comSessao)
 }

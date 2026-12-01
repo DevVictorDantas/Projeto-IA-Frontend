@@ -5,10 +5,19 @@ export const SITUACOES: SituacaoFiltro[] = ['Vigente', 'Atrasado', 'Encerrado']
 
 export const ESTADOS = ['Novo', 'Ótimo', 'Bom', 'Regular', 'Danificado'] // RN08
 
+export type AvisoDevolucaoDono = {
+  data_devolucao: string
+  comentario: string | null
+  informado_em: string
+  /** Nome de usuário da conta que informou. */
+  username: string
+}
+
 export type ItemEmprestimo = {
   id: string
   conta_id: string
-  objeto: { id: string; nome: string }
+  /** RN79/RN80 — categoria e versão da foto para os cartões do Início. */
+  objeto: { id: string; nome: string; categoria?: string; foto_atualizada_em?: string | null }
   contato: { id: string | null; nome: string }
   data_emprestimo: string
   prazo_dias: number
@@ -28,8 +37,20 @@ export type ItemEmprestimo = {
   observacao: string | null
   justificativa_devolucao: string | null
   motivo_nao_devolucao: string | null
-  acoes: { renovar: boolean; registrar_devolucao: boolean; registrar_nao_devolucao: boolean; editar_observacao: boolean }
+  acoes: {
+    renovar: boolean
+    registrar_devolucao: boolean
+    registrar_nao_devolucao: boolean
+    editar_observacao: boolean
+    /** Há devolução informada por quem pegou emprestado: confirmar (abre a devolução preenchida) ou recusar. */
+    confirmar_devolucao?: boolean
+    recusar_aviso?: boolean
+  }
   aviso_renovacao: string | null
+  /** Devolução informada por quem pegou emprestado (conta ligada ao contato), aguardando confirmação. */
+  aviso_devolucao?: AvisoDevolucaoDono | null
+  /** A devolução registrada tem foto (GET /emprestimos/{id}/foto-devolucao). */
+  tem_foto_devolucao?: boolean
   confirmacao_exclusao: string
 }
 

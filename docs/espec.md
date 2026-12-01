@@ -4,7 +4,7 @@ Aluno: Victor de Sá Dantas | Data: 10/11/2026
 
 ## Resumo para avaliação
 
-**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta. Tem 20 histórias de usuário (HU01–HU20), 78 regras de negócio (RN01–RN78), 42 decisões (D01–D42) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
+**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta e para quem pegou emprestado acompanhar o que está com ele. Tem 26 histórias de usuário (HU01–HU26), 95 regras de negócio (RN01–RN95), 47 decisões (D01–D47) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
 
 **Como foi construída:** as funcionalidades vieram dos Prompts 02 a 04. Depois vieram os dois feedbacks (Prompts 05 e 07), o corte para MVP (Prompt 08) e os ajustes finais do dono (Prompts 09 a 12).
 
@@ -18,7 +18,7 @@ Aluno: Victor de Sá Dantas | Data: 10/11/2026
 | 4. Empréstimo retroativo sobreposto | A data do empréstimo não pode ser anterior à última devolução do objeto (RN16, D24) |
 | 5. 23:59 x 23:59:59 e "hoje" sem fuso | Tudo em 23:59, atraso a partir das 00:00 (RN24); "hoje" no horário de Brasília (RN22) |
 
-**Segundo feedback (sugestão de MVP):** adotados o corte de imagem, reserva e notificação (D14, D28, D29), o painel na tela inicial, o login (HU01, RN01–RN04, D27), os feriados calculados automaticamente (RN25), o objeto "Extraviado" definitivo (D30), o requisito de testabilidade (seção 10) e o roadmap (seção 2.3). Pontos em que o dono decidiu diferente:
+**Segundo feedback (sugestão de MVP):** adotados o corte de imagem, reserva e notificação (D14, D28, D29; a imagem do objeto voltou depois ao MVP por decisão do dono, D43), o painel na tela inicial, o login (HU01, RN01–RN04, D27), os feriados calculados automaticamente (RN25), o objeto "Extraviado" definitivo (D30), o requisito de testabilidade (seção 10) e o roadmap (seção 2.3). Pontos em que o dono decidiu diferente:
 
 - Uso principal no computador, em vez de web responsiva (D26).
 - Textos livres apagados na exclusão do contato, em vez de só avisar (D15).
@@ -29,15 +29,20 @@ Aluno: Victor de Sá Dantas | Data: 10/11/2026
 - Só o empréstimo atrasado não pode ser renovado (RN29, D08).
 - O dono pode excluir qualquer empréstimo registrado por engano (RN60–RN62, HU17, D32).
 - A lista de objetos mostra com quem cada objeto está (RN10, D33).
-- Dois perfis de acesso: o administrador cadastra contas, define o perfil de cada uma e o que o perfil Dono pode fazer, e pode ver e alterar os dados de qualquer conta (RN63–RN73, HU18–HU20, D34–D38).
-- O visitante pode criar a própria conta, sempre com perfil Dono, e depois entra pela tela de entrar (RN77, D41).
+- Três perfis de acesso, Administrador, Dono e Contato: o administrador cadastra contas, define o perfil de cada uma e o que o perfil Dono pode fazer, e pode ver e alterar os dados de qualquer conta (RN63–RN73, HU18–HU20, D34–D38, D45).
+- O visitante pode criar a própria conta, escolhendo "Sou dono" (perfil Dono) ou "Peguei emprestado" (perfil Contato), e depois entra pela tela de entrar (RN77, D41, D45).
 - Entrada com e-mail ou nome de usuário, e sessão que termina após 60 minutos sem uso (RN74–RN76, D39, D40).
+- Foto opcional do objeto, para mostrar o estado dele, e cartões dos empréstimos em aberto na tela inicial (RN79, RN80, D43).
+- Quem pegou emprestado também usa o sistema: o dono gera um código de convite no contato, a pessoa liga a conta dela a esse contato e vê, na área "Peguei emprestado", o que está com ela e o histórico, com os prazos do calendário do dono. Ela informa a devolução com uma foto obrigatória, e o dono confirma ou recusa (RN81–RN94, HU21–HU26, D44–D46).
+- Observação do objeto, para detalhes técnicos (RN95), e datas não úteis em período, para feriados e recessos de vários dias (RN78, D47).
 
 **Onde olhar primeiro:** o risco principal está na lógica de datas. Ela está nas RN22–RN28 e na RN59, nos exemplos de vencimento efetivo da seção 7 e nos casos de borda da seção 9. Todos os exemplos com datas foram conferidos por script contra o calendário de 2026.
 
 ## 1. Visão
 
 Quem empresta CDs, video games, livros e outros objetos para amigos costuma perder o controle de quem está com o quê e de quando o item deveria voltar. O Empresta Aí é um sistema web pessoal, usado principalmente no computador e inspirado no Anota Aí, para o dono dos objetos registrar o seu acervo, os seus contatos e cada empréstimo feito, da saída até a devolução ou perda. Para cada empréstimo, o sistema mostra a data limite e os dias que faltam e considera fins de semana e feriados antes de marcar atraso.
+
+Quem pegou emprestado também pode entrar no sistema, com uma conta própria ligada ao contato que o dono cadastrou, para ver o que está com ele, de quem é e até quando, e para informar a devolução.
 
 Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto, quem está atrasado e o que vence nos próximos dias. O que não serve a isso fica para as próximas versões (seção 2.3).
 
@@ -46,37 +51,43 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 ### 2.1 Dentro do escopo do MVP
 
 - Entrada com e-mail ou nome de usuário e senha, saída, e fim automático da sessão após 60 minutos sem uso.
-- Dois perfis de acesso, Administrador e Dono. O administrador cadastra as contas, define o perfil de cada uma, desativa e reativa contas, escolhe o que o perfil Dono pode fazer e pode ver e alterar os dados de qualquer conta.
-- Cadastro, consulta, edição e exclusão (CRUD) de objetos: nome, categoria e estado de conservação. Objeto emprestado mostra com quem está e até quando.
+- Três perfis de acesso, Administrador, Dono e Contato. O administrador cadastra as contas, define o perfil de cada uma, desativa e reativa contas, escolhe o que o perfil Dono pode fazer e pode ver e alterar os dados de qualquer conta. O visitante cria a própria conta como dono ou como quem pegou emprestado (RN77).
+- Cadastro, consulta, edição e exclusão (CRUD) de objetos: nome, categoria, estado de conservação, observação opcional (RN95) e foto opcional (RN79). Objeto emprestado mostra com quem está e até quando.
 - Cadastro, consulta, edição e exclusão de contatos (amigos para quem os objetos são emprestados).
+- Convite do contato por código, para a pessoa ligar a conta dela ao contato, e desfazer a ligação (RN81–RN85).
+- Área "Peguei emprestado", só de leitura, com os empréstimos em aberto e o histórico dos contatos ligados à conta, de um ou mais donos (RN86–RN88).
+- Devolução informada por quem pegou emprestado, com foto obrigatória, que o dono confirma ou recusa; foto opcional da devolução registrada pelo dono (RN89–RN93).
+- Passagem da conta de perfil Contato para Dono ("Quero emprestar meus objetos", RN94).
 - Registro de empréstimo: objeto, contato, data do empréstimo, prazo em dias e observação opcional, com a data limite exibida junto com os dias faltantes.
 - Vencimento às 23:59 do horário de Brasília, com tolerância de fim de semana, feriado nacional e pontos facultativos escolhidos pelo dono antes de considerar atraso.
-- Configuração, pelo dono, de quais pontos facultativos (Carnaval, Quarta-feira de Cinzas e Corpus Christi) contam como dias não úteis, a partir de uma sugestão do sistema, e cadastro de outras datas não úteis da conta, como feriados estaduais e municipais (RN78).
+- Configuração, pelo dono, de quais pontos facultativos (Carnaval, Quarta-feira de Cinzas e Corpus Christi) contam como dias não úteis, a partir de uma sugestão do sistema, e cadastro de outras datas não úteis da conta, como feriados estaduais e municipais, de um dia ou em período (RN78).
 - Renovação de empréstimo vigente.
 - Bloqueio da renovação do empréstimo atrasado e de novos empréstimos para o contato que tem empréstimo atrasado; os outros empréstimos em dia desse contato continuam renováveis.
 - Exclusão, com confirmação, de empréstimo registrado por engano, em aberto ou encerrado.
 - Registro de devolução, com data e estado de conservação no retorno, inclusive devolução antecipada por necessidade do dono.
 - Registro de perda ou não devolução, com a data em que o objeto deveria ter sido devolvido e o motivo.
 - Lista de empréstimos com filtro por situação: vigente, atrasado e encerrado.
-- Painel na tela inicial com os empréstimos que vencem em breve (até 2 dias antes da data limite) e os atrasados.
+- Painel na tela inicial com os empréstimos que vencem em breve (até 2 dias antes da data limite) e os atrasados, e cartões dos empréstimos em aberto com a foto do objeto (RN80).
 - Histórico de cada objeto: empréstimos, contatos, datas, tempo emprestado e atrasos.
 
 ### 2.2 Fora do escopo
 
-- Acesso dos contatos ao sistema (o contato não tem conta; é apenas um registro do dono).
+- Para quem pegou emprestado: pedir renovação, conversar com o dono pelo sistema ou alterar qualquer dado além de informar a devolução (RN89). A ligação da conta ao contato é só por convite (RN81, D44), nunca pelo e-mail.
+- Confirmação do e-mail das contas.
 - Avisos ou alertas enviados aos contatos.
 - Cobrança, multa ou qualquer transação financeira, inclusive por perda ou atraso.
 - Limite máximo de prazo ou de quantidade de renovações.
 - Empréstimo de um mesmo objeto para mais de uma pessoa ao mesmo tempo.
 - Compartilhamento de acervo entre contas.
-- Escolha do perfil pelo visitante (a conta que ele cria é sempre Dono, RN77).
-- Permissões diferentes para contas do mesmo perfil e perfis além de Administrador e Dono.
+- Escolha do perfil Administrador pelo visitante (ele escolhe só entre "Sou dono" e "Peguei emprestado", RN77).
+- O dono ver dados da conta de quem pegou emprestado, além de saber que o contato "Usa o sistema" (RN82).
+- Permissões diferentes para contas do mesmo perfil e perfis além de Administrador, Dono e Contato.
 - Exclusão de conta (a conta é desativada, e os dados ficam guardados).
 - Aplicativo nativo para celular. No celular, o sistema pode ser aberto pelo navegador, mas sem layout próprio para tela pequena.
 
 ### 2.3 Próximas versões (fora do MVP)
 
-- **v1.1:** imagem do objeto; notificação do navegador às 20:00 para empréstimos atrasados; recuperação de senha por e-mail; objeto extraviado que reaparece e volta a ficar disponível.
+- **v1.1:** outras fotos do objeto (a foto da devolução já está no MVP, RN89–RN93); notificação do navegador às 20:00 para empréstimos atrasados; recuperação de senha por e-mail; objeto extraviado que reaparece e volta a ficar disponível.
 - **v2.0:** reserva de objeto para um contato, com a renovação condicionada à ausência de reserva no período (regra pedida no Prompt 02); feriados estaduais e municipais, se forem necessários.
 
 ## 3. Glossário
@@ -86,19 +97,26 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 - **Conta:** acesso ao sistema, identificado por e-mail ou nome de usuário e senha, com um perfil. Cada conta tem o próprio acervo.
 - **Nome de usuário:** identificação curta e única da conta, aceita na entrada no lugar do e-mail (RN74, RN75).
 - **Sessão:** período em que a pessoa fica conectada depois de entrar. Termina após 60 minutos sem nenhuma ação (RN76).
-- **Perfil:** tipo de acesso da conta: Administrador ou Dono (RN63).
+- **Perfil:** tipo de acesso da conta: Administrador, Dono ou Contato (RN63).
+- **Conta de perfil Contato:** conta de quem pegou emprestado. Só usa a área "Peguei emprestado" (RN86); não tem objetos, contatos nem empréstimos próprios.
 - **Permissão:** ação que o perfil Dono pode ou não fazer, escolhida pelo administrador em uma lista fixa (RN68).
 - **Conta ativa / desativada:** conta desativada não consegue entrar no sistema, mas os dados dela ficam guardados (RN66).
 - **Objeto:** item do dono que pode ser emprestado (CD, video game, livro etc.).
+- **Observação do objeto:** texto opcional com detalhes técnicos do objeto, como modelo, voltagem, acessórios e defeitos conhecidos (RN95).
 - **Categoria:** classificação do objeto, escolhida de uma lista (ver RN07).
 - **Estado de conservação:** condição física do objeto, escolhida de uma escala fixa (ver RN08).
-- **Contato:** pessoa para quem o dono empresta objetos. Não usa o sistema.
+- **Contato:** pessoa para quem o dono empresta objetos, cadastrada por ele. Pode usar o sistema com uma conta própria, ligada ao contato por convite (RN81, RN82); sem ligação, é só um registro do dono.
+- **Convite:** código de 8 caracteres que o dono gera no contato e manda à pessoa, para ela ligar a conta dela a esse contato. Vale 7 dias e uma única vez (RN81).
+- **Ligação:** vínculo entre um contato de um dono e a conta de quem pegou emprestado, feito pelo uso do convite. Com ela, a conta vê os empréstimos daquele contato (RN82, RN86).
+- **Peguei emprestado:** área do sistema em que a conta vê os empréstimos dos contatos ligados a ela, de um ou mais donos (RN86).
+- **Devolução informada:** aviso de quem pegou emprestado de que devolveu o objeto, com foto. Não encerra o empréstimo: o dono confirma ou recusa (RN89–RN92).
 - **Empréstimo:** registro de que um objeto foi entregue a um contato em uma data, com um prazo de devolução.
 - **Prazo:** quantidade de dias corridos que o contato tem para devolver o objeto, contados a partir da data do empréstimo.
 - **Hoje:** a data atual no horário de Brasília (America/Sao_Paulo), qualquer que seja o fuso do computador (ver RN22).
 - **Data limite:** último dia do prazo. É a data do empréstimo somada ao prazo, mais os dias de eventuais renovações. Vence às 23:59 do horário de Brasília.
 - **Dias faltantes:** diferença em dias entre a data limite e hoje, exibida junto com a data limite.
-- **Dia útil:** segunda a sexta-feira, exceto feriados nacionais, os pontos facultativos que o dono marcou como não úteis e as outras datas não úteis que ele cadastrou (RN78).
+- **Dia útil:** segunda a sexta-feira, exceto feriados nacionais, os pontos facultativos que o dono marcou como não úteis e as outras datas não úteis que ele cadastrou, inclusive os dias dos períodos (RN78).
+- **Período (de datas não úteis):** data não útil cadastrada com data inicial e data final; todos os dias entre as duas, inclusive, deixam de ser úteis (RN78).
 - **Ponto facultativo:** data que não é feriado nacional, mas em que muita gente não trabalha. No sistema são três: Carnaval (segunda e terça), Quarta-feira de Cinzas e Corpus Christi.
 - **Vencimento efetivo:** momento a partir do qual o empréstimo passa a ser atrasado. É a data limite às 23:59 ou, quando a data limite ou o dia seguinte a ela não forem dias úteis, as 23:59 do primeiro dia útil posterior à data limite (ver RN26).
 - **Tolerância:** período entre o fim da data limite e o vencimento efetivo, em que a devolução ainda não é atraso.
@@ -122,10 +140,11 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 
 | Ator | Pode fazer | Não pode fazer |
 | --- | --- | --- |
-| Visitante (sem login) | Entrar; criar a própria conta, com perfil Dono (RN77) | Escolher o perfil da conta que cria (RN77); ver ou alterar qualquer dado (RN01) |
-| Administrador (com login) | Tudo o que o dono pode fazer, sempre, sem depender de permissões (RN70); cadastrar contas e definir o perfil de cada uma; alterar perfil, redefinir senha, desativar e reativar contas (RN64–RN66); escolher as permissões do perfil Dono (RN68); ver e alterar objetos, contatos e empréstimos de qualquer conta (RN72); sair | Excluir conta; desativar ou tirar o perfil do último administrador ativo (RN67); emprestar objeto de uma conta para contato de outra (RN73); as mesmas restrições de negócio do dono (RN05–RN62) |
-| Dono (com login) | Gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria conta; ver o painel e os históricos; escolher os pontos facultativos (RN57); excluir empréstimo registrado por engano (RN60); sair. As ações de cadastro, alteração e exclusão dependem das permissões do perfil Dono (RN68) | Ver dados de outra conta (RN03); fazer ação que o administrador não permitiu (RN71); cadastrar contas para outras pessoas ou gerenciar contas e permissões (RN64); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16) |
-| Contato | Nada no sistema; aparece apenas como dado cadastrado pelo dono | Acessar, visualizar ou alterar qualquer informação; receber avisos |
+| Visitante (sem login) | Entrar; criar a própria conta, como dono (perfil Dono) ou como quem pegou emprestado (perfil Contato), com código de convite opcional (RN77) | Criar conta de perfil Administrador (RN77); ver ou alterar qualquer dado (RN01) |
+| Administrador (com login) | Tudo o que o dono pode fazer, sempre, sem depender de permissões (RN70); cadastrar contas e definir o perfil de cada uma; alterar perfil, redefinir senha, desativar e reativar contas (RN64–RN66); escolher as permissões do perfil Dono (RN68); ver e alterar objetos, contatos e empréstimos de qualquer conta (RN72); ver a área "Peguei emprestado" da conta escolhida, uma conta por vez (RN86); sair | Excluir conta; desativar ou tirar o perfil do último administrador ativo (RN67); emprestar objeto de uma conta para contato de outra (RN73); as mesmas restrições de negócio do dono (RN05–RN62) |
+| Dono (com login) | Gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria conta; ver o painel e os históricos; escolher os pontos facultativos (RN57); excluir empréstimo registrado por engano (RN60); gerar convite e desfazer a ligação de um contato (RN81, RN83); confirmar ou recusar a devolução informada (RN91, RN92); usar a área "Peguei emprestado" para o que ele mesmo pegou de outros donos (RN84, RN86, RN89); sair. As ações de cadastro, alteração e exclusão dependem das permissões do perfil Dono (RN68) | Ver dados de outra conta (RN03); fazer ação que o administrador não permitiu (RN71); cadastrar contas para outras pessoas ou gerenciar contas e permissões (RN64); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16) |
+| Contato (com login, perfil Contato) | Usar o código de convite (RN84); ver, na área "Peguei emprestado", os empréstimos em aberto e o histórico dos contatos ligados à conta, de um ou mais donos, com o dono de cada um (RN86, RN87); informar a devolução com foto (RN89); passar a Dono (RN94); sair | Ver objetos, contatos, empréstimos, painel ou configurações de qualquer dono (RN88); ver o nome, telefone, e-mail ou observação que o dono cadastrou para o contato (RN88); ver empréstimo de contato não ligado à conta (RN88); renovar, registrar devolução ou não devolução, excluir ou alterar empréstimo (RN89) |
+| Contato sem conta ligada | Nada no sistema; aparece apenas como dado cadastrado pelo dono | Acessar, visualizar ou alterar qualquer informação; receber avisos |
 
 ## 5. Regras de negócio
 
@@ -135,17 +154,19 @@ Cada regra numerada, atômica e testável.
 
 - RN01 — Todo acesso ao sistema exige login, exceto a tela de entrar e, a partir dela, a de criar a própria conta (RN77). Sem login, o sistema mostra apenas a tela de entrar; qualquer outro endereço leva para ela, e o servidor recusa todo pedido de dados sem login.
 - RN02 — Para cadastrar uma conta, são obrigatórios um e-mail válido, ainda não usado por outra conta, um nome de usuário (RN74), uma senha inicial com pelo menos 8 caracteres e o perfil (RN63).
-- RN03 — Cada conta de perfil Dono vê e altera apenas os próprios objetos, contatos e empréstimos. O administrador vê e altera os de qualquer conta (RN72).
+- RN03 — Cada conta de perfil Dono vê e altera apenas os próprios objetos, contatos e empréstimos. O administrador vê e altera os de qualquer conta (RN72). A conta de perfil Contato não tem objetos, contatos nem empréstimos próprios: vê só os empréstimos dos contatos ligados a ela, na área "Peguei emprestado" (RN86–RN88).
 - RN04 — Se o e-mail ou nome de usuário ou a senha estiverem errados, o sistema exibe "Usuário ou senha incorretos", sem indicar qual dos dois está errado.
 
 **Objetos**
 
 - RN05 — Um objeto pode ter no máximo um empréstimo em aberto por vez.
 - RN06 — O nome do objeto é obrigatório e tem de 1 a 100 caracteres, desconsiderando espaços nas pontas.
-- RN07 — A categoria é obrigatória e deve ser uma das opções: CD, DVD/Blu-ray, Video game, Livro, Jogo de tabuleiro, Outros.
+- RN07 — A categoria é obrigatória e deve ser uma das opções: CD, DVD/Blu-ray, Video game, Livro, Jogo de tabuleiro, Ferramentas, Outros.
 - RN08 — O estado de conservação é obrigatório e deve ser um dos valores: Novo, Ótimo, Bom, Regular, Danificado.
 - RN09 — Um objeto com empréstimo em aberto não pode ser excluído.
 - RN10 — O status exibido do objeto é calculado: "Emprestado" se houver empréstimo em aberto; "Extraviado" se o último empréstimo foi encerrado como não devolvido; "Disponível" nos demais casos. Para objeto emprestado, a lista de objetos e o detalhe do objeto mostram com quem ele está e a data limite, no formato "Emprestado — com Ana Souza até 17/11/2026". Se o empréstimo estiver atrasado, o texto termina com "(atrasado)".
+- RN79 — O objeto pode ter uma foto, opcional, cadastrada pelo dono no cadastro ou na edição do objeto, para mostrar o estado de conservação dele. A foto deve ser JPEG, PNG ou WebP, de até 5 MB; o sistema a reduz para no máximo 1024 pixels no lado maior, gira conforme a orientação gravada pela câmera e remove os dados guardados no arquivo, como a localização (GPS). O dono troca ou remove a foto quando quiser; ao excluir o objeto, a foto é excluída junto. A foto aparece no detalhe do objeto e nos cartões da tela inicial (RN80), e só quem vê o objeto vê a foto (RN03); quem pegou emprestado vê a foto atual do objeto no empréstimo ligado à conta dele (RN87). Mensagens: "A foto deve ser uma imagem JPEG, PNG ou WebP" e "A foto deve ter até 5 MB"; com erro, a foto anterior continua. Enviar e remover a foto segue a permissão de editar objeto.
+- RN95 — O objeto tem um campo "Observação" opcional, de até 500 caracteres, no cadastro e na edição, com a dica "Detalhes técnicos: modelo, voltagem, acessórios, defeitos conhecidos…". Espaços nas pontas são desconsiderados, e observação vazia fica sem valor. A observação aparece no detalhe do objeto e, para quem pegou emprestado, no detalhe do empréstimo (RN87). Mensagem: "A observação deve ter até 500 caracteres", junto com os outros erros do formulário (RN06–RN08); nada é salvo.
 
 **Contatos**
 
@@ -209,6 +230,7 @@ Cada regra numerada, atômica e testável.
 - RN47 — O aviso de prazo próximo deixa de ser exibido quando o empréstimo é encerrado, quando passa a atrasado ou quando é renovado para uma data limite fora da janela da RN45.
 - RN48 — Cada empréstimo atrasado aparece em "Atrasados" com objeto, contato e o texto "atrasado há N dias" (RN28), do mais atrasado para o menos atrasado.
 - RN49 — O alerta de atraso de um empréstimo sai do painel apenas quando ele é encerrado pelo registro da devolução ou da não devolução.
+- RN80 — Abaixo do painel, a tela inicial mostra a seção "Empréstimos em aberto": um cartão por empréstimo vigente ou atrasado, com a foto do objeto (RN79; sem foto, um quadro com o ícone da categoria), o nome do objeto, "com <contato>", a data limite com o prazo (como na lista de empréstimos) e a situação. Os cartões seguem a ordem da data limite, da mais próxima para a mais distante; clicar no cartão abre o detalhe do empréstimo. Sem empréstimos em aberto, a seção mostra "Nenhum empréstimo em aberto". Em telas pequenas, os cartões ficam um abaixo do outro.
 
 **Histórico do objeto**
 
@@ -225,7 +247,7 @@ Cada regra numerada, atômica e testável.
 - RN57 — Nas configurações da conta, a lista de datas não úteis (RN78) mostra, junto com as outras datas, os pontos facultativos que contam como dia não útil: "Carnaval (segunda e terça)", "Quarta-feira de Cinzas" e "Corpus Christi", com as datas do ano atual e a indicação "Ponto facultativo, calculado todo ano". O dono exclui um ponto da lista (ele volta a ser dia útil) e o inclui de novo pelo botão "Cadastrar data", escolhendo o nome do ponto: a data é a calculada pelo sistema. O dono também edita um ponto da lista, conforme a realidade dele: nome, justificativa (opcional) e as datas do ano atual (no Carnaval, um ou os dois dias). Nome e justificativa valem todo ano; as datas editadas valem só no ano atual, e nos anos seguintes o sistema volta a calculá-las; datas iguais às calculadas desfazem a edição. Mensagens: as da RN78 para o nome e a justificativa, "Informe a data", "A data deve ser de <ano>" e "Informe no máximo 2 datas" (Carnaval) ou "Informe no máximo 1 data". Feriados nacionais não aparecem na lista e não podem ser excluídos.
 - RN58 — Toda conta nova começa com a sugestão do sistema: Carnaval e Corpus Christi na lista de datas não úteis; Quarta-feira de Cinzas fora da lista (útil).
 - RN59 — Uma alteração nos pontos facultativos (incluir, excluir ou editar) ou nas outras datas não úteis (RN78) vale imediatamente para todos os empréstimos em aberto, cujo vencimento efetivo é recalculado. Devoluções já registradas mantêm os dias de atraso gravados (RN36).
-- RN78 — Nas configurações, a conta tem uma lista de datas não úteis, em ordem de data, com os pontos facultativos (RN57) e outras datas que o dono cadastra (por exemplo, feriados estaduais e municipais), pelo botão "Cadastrar data". Cada data tem: data (obrigatória), nome do feriado (obrigatório, texto livre de até 60 caracteres, com sugestões ao digitar) e justificativa (opcional, até 200 caracteres). A data vale só para o dia informado, sem se repetir nos anos seguintes. As datas aparecem em lista, em ordem de data, e podem ser editadas e excluídas. A mesma data não pode ser cadastrada duas vezes na conta. Mensagens: "Informe a data", "Informe o nome do feriado", "O nome do feriado deve ter até 60 caracteres", "A justificativa deve ter até 200 caracteres" e "Essa data já está cadastrada"; os erros aparecem juntos, e nada é salvo. Sem datas cadastradas, a lista mostra "Nenhuma data cadastrada". Cadastrar, editar e excluir datas segue as permissões de pontos facultativos. A lista e as edições são de cada conta: o que um dono configura não muda a configuração nem os vencimentos de outra conta (RN03).
+- RN78 — Nas configurações, a conta tem uma lista de datas não úteis, em ordem de data, com os pontos facultativos (RN57) e outras datas que o dono cadastra (por exemplo, feriados estaduais e municipais), pelo botão "Cadastrar data". Cada data tem: data inicial (obrigatória), data final (opcional), nome do feriado (obrigatório, texto livre de até 60 caracteres, com sugestões ao digitar) e justificativa (opcional, até 200 caracteres). Sem data final, ou com data final igual à inicial, a data vale para um dia só. Com data final posterior à inicial, é um período: todos os dias da data inicial à final, inclusive, deixam de ser úteis, e o período tem no máximo 60 dias, contando os dois extremos. A data ou o período vale só para os dias informados, sem se repetir nos anos seguintes. As datas aparecem em lista, em ordem de data inicial, e podem ser editadas e excluídas; o período aparece em uma linha só, "DD/MM/AAAA a DD/MM/AAAA". Nenhum dia pode estar em duas datas ou períodos da conta. Mensagens: "Informe a data", "Data final inválida", "A data final não pode ser anterior à data inicial", "O período deve ter no máximo 60 dias", "Informe o nome do feriado", "O nome do feriado deve ter até 60 caracteres" e "A justificativa deve ter até 200 caracteres", que aparecem juntas; depois delas, "Essa data já está cadastrada" (data de um dia já incluída em outra data ou período da conta) ou "O período inclui uma data já cadastrada" (período com algum dia já cadastrado). Com erro, nada é salvo. Sem datas cadastradas, a lista mostra "Nenhuma data cadastrada". Cadastrar, editar e excluir datas segue as permissões de pontos facultativos. A lista e as edições são de cada conta: o que um dono configura não muda a configuração nem os vencimentos de outra conta (RN03).
 
 **Exclusão de empréstimo**
 
@@ -235,24 +257,47 @@ Cada regra numerada, atômica e testável.
 
 **Perfis, contas e permissões**
 
-- RN63 — Toda conta tem um perfil: Administrador ou Dono. O administrador escolhe o perfil ao cadastrar a conta e pode alterá-lo depois. A conta criada pelo próprio visitante é sempre Dono (RN77).
-- RN64 — Só o administrador cadastra contas para outras pessoas e escolhe o perfil delas, altera o perfil, redefine a senha (mínimo de 8 caracteres, RN02), desativa e reativa contas. O visitante só cria a própria conta, com perfil Dono (RN77).
+- RN63 — Toda conta tem um perfil: Administrador, Dono ou Contato. O perfil Contato é o de quem pegou emprestado: a conta usa só a área "Peguei emprestado" (RN86) e não vê objetos, contatos, empréstimos, painel nem configurações de nenhum dono; pedidos a essas telas são recusados com "Você não tem permissão para esta ação". As contas de perfil Dono e Administrador também têm a área "Peguei emprestado", para o que pegaram de outros donos. O administrador escolhe o perfil ao cadastrar a conta e pode alterá-lo depois. A conta criada pelo próprio visitante é Dono ou Contato, conforme a escolha dele (RN77). Depois de entrar, a conta de perfil Contato vai direto para "Peguei emprestado", e o menu mostra só essa área; Dono e Administrador vão para a tela inicial, e o menu mostra também "Peguei emprestado".
+- RN64 — Só o administrador cadastra contas para outras pessoas e escolhe o perfil delas, altera o perfil, redefine a senha (mínimo de 8 caracteres, RN02), desativa e reativa contas. O visitante só cria a própria conta, com perfil Dono ou Contato (RN77). A própria conta de perfil Contato passa a Dono pela RN94; o sentido contrário (Dono para Contato) só o administrador faz.
 - RN65 — A primeira conta de perfil Administrador é criada na instalação do sistema, fora das telas, com e-mail e senha definidos na configuração do servidor.
 - RN66 — Conta desativada não entra no sistema: com e-mail e senha corretos, o sistema exibe "Conta desativada. Fale com o administrador do sistema"; com e-mail ou senha errados, vale a RN04. Quem estava conectado com a conta perde o acesso na próxima ação. Os objetos, contatos e empréstimos da conta desativada ficam guardados e voltam com a reativação.
-- RN67 — O sistema não permite desativar a última conta de perfil Administrador ativa nem trocar o perfil dela para Dono. A tentativa é recusada com "É preciso manter pelo menos um administrador ativo".
+- RN67 — O sistema não permite desativar a última conta de perfil Administrador ativa nem trocar o perfil dela para Dono ou Contato. A tentativa é recusada com "É preciso manter pelo menos um administrador ativo".
 - RN68 — O administrador escolhe, em uma lista fixa, quais ações o perfil Dono pode fazer: cadastrar objeto (HU02), editar objeto (HU04), excluir objeto (HU05), cadastrar contato (HU06), editar contato e excluir contato (HU07), registrar empréstimo (HU08), renovar empréstimo (HU09), registrar devolução (HU10), registrar não devolução (HU11), escolher os pontos facultativos (HU16) e excluir empréstimo (HU17). A escolha vale para todas as contas de perfil Dono.
 - RN69 — Todas as permissões da RN68 começam permitidas. Uma mudança vale imediatamente para todas as contas de perfil Dono, inclusive as que estão conectadas.
 - RN70 — Consultar objetos, contatos, empréstimos, painel e histórico é sempre permitido ao dono, na própria conta. O perfil Administrador tem sempre todas as permissões e não pode ser restringido.
 - RN71 — Quando uma ação não é permitida, a opção não aparece na tela. Se o pedido chegar mesmo assim, é recusado com "Você não tem permissão para esta ação" e nada é salvo.
 - RN72 — O administrador escolhe em qual conta vai trabalhar, inclusive a própria. O sistema mostra o e-mail da conta escolhida em todas as telas de dados. Todas as regras de objetos, contatos e empréstimos (RN05–RN62) valem para a conta escolhida, inclusive os pontos facultativos dela (RN57).
 - RN73 — Um empréstimo liga sempre um objeto e um contato da mesma conta.
+- RN94 — A conta de perfil Contato vê, na área "Peguei emprestado", o botão "Quero emprestar meus objetos". Com a confirmação ("Sua conta passará a ter objetos, contatos e empréstimos. Continuar?"), o perfil passa a Dono na hora: as ligações continuam (a conta segue vendo o que pegou emprestado) e o menu passa a ter também Início, Objetos, Contatos, Empréstimos e Configurações. Só a conta de perfil Contato usa esse botão; pedido de outro perfil é recusado com "Você não tem permissão para esta ação".
 
 **Entrada e sessão**
 
 - RN74 — Toda conta tem um nome de usuário, escolhido no cadastro: pelo administrador (RN64) ou pelo visitante que cria a própria conta (RN77). É obrigatório, único sem diferenciar maiúsculas de minúsculas e tem de 3 a 30 caracteres, só com letras sem acento, números, ponto, hífen ou sublinhado. Erros: "Já existe uma conta com este nome de usuário" e "O nome de usuário deve ter de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado".
 - RN75 — Para entrar, a pessoa informa o e-mail ou o nome de usuário da conta, mais a senha. Maiúsculas e minúsculas no e-mail e no nome de usuário não fazem diferença.
 - RN76 — A sessão termina após 60 minutos sem nenhuma ação no sistema. Cada ação que consulta ou altera dados (abrir uma lista, salvar, excluir etc.) recomeça a contagem de 60 minutos. Ao fim desse tempo, o sistema volta sozinho para a tela de entrar com a mensagem "Sua sessão expirou. Entre novamente", e qualquer pedido feito com a sessão vencida é recusado sem salvar nada.
-- RN77 — Na tela de entrar, o visitante pode criar a própria conta informando e-mail, nome de usuário (RN74), senha e a confirmação da senha. E-mail e senha seguem a RN02. A conta nasce ativa e sempre com perfil Dono: o visitante não escolhe o perfil. Se a confirmação for diferente da senha, o sistema exibe "As senhas não conferem". Todos os erros do formulário aparecem juntos, e nada é salvo. Depois de criar a conta, o sistema volta para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário", sem entrar automaticamente.
+- RN77 — Na tela de entrar, o visitante pode criar a própria conta. Primeiro ele escolhe entre "Sou dono" ("Quero controlar o que eu empresto"), que vem marcada, e "Peguei emprestado" ("Quero ver o que peguei emprestado e os prazos"); depois informa e-mail, nome de usuário (RN74), senha e a confirmação da senha. E-mail e senha seguem a RN02. Em "Peguei emprestado" aparece também o campo opcional "Código do convite" (RN84). A conta nasce ativa, com perfil Dono ("Sou dono") ou Contato ("Peguei emprestado"); o visitante não cria conta de perfil Administrador, e o código do convite não é aceito com "Sou dono". Se a confirmação for diferente da senha, o sistema exibe "As senhas não conferem". Os erros de preenchimento aparecem juntos, inclusive o do código ("Código de convite inválido ou expirado"), e nada é salvo; só sem eles o sistema confere e-mail e nome de usuário já usados (RN02, RN74). Com código válido, a conta é criada já ligada ao contato do convite (RN82); se a ligação não puder ser feita, a conta também não é criada. Depois de criar a conta, o sistema volta para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário", sem entrar automaticamente.
+
+**Convite e ligação do contato**
+
+- RN81 — Na lista de contatos, o dono clica em "Gerar convite" e vê o código e a validade ("Vale até DD/MM/AAAA, para uma única vez."); o botão "Copiar código" copia só o código, para o dono mandar ao amigo. O código tem 8 caracteres, só letras maiúsculas e números, sem os que se confundem (0, O, 1, I e L), e é exibido no formato XXXX-XXXX. Vale por 7 dias a partir da geração e uma única vez. Enquanto vale, o convite aparece de novo ao abrir o contato ("Ver convite"). Gerar de novo troca o código: o anterior deixa de valer. Gerar convite e desfazer a ligação (RN83) seguem a permissão de editar contato.
+- RN82 — Quando a pessoa usa o código (RN84), o contato do convite fica ligado à conta dela, e o convite deixa de valer. O contato ligado mostra a indicação "Usa o sistema" e o botão "Desfazer ligação", e não tem "Gerar convite": o pedido é recusado com "Este contato já usa o sistema. Desfaça a ligação para gerar outro convite". Um contato liga a no máximo uma conta; uma conta pode estar ligada a contatos de vários donos, mas a no máximo um contato de cada dono. A ligação vale para todo o histórico do contato, inclusive os empréstimos anteriores a ela.
+- RN83 — O dono desfaz a ligação pelo botão "Desfazer ligação", com confirmação ("Desfazer a ligação de "<contato>" com a conta que usa o sistema? Essa conta deixará de ver os empréstimos deste contato, inclusive o histórico. Para ligar de novo, gere outro convite."). Desfeita a ligação, a conta deixa de ver todos os empréstimos daquele contato, em aberto e encerrados, e o convite pendente, se houver, é apagado. Excluir o contato (RN54) também desfaz a ligação, e os empréstimos dele somem da área "Peguei emprestado".
+- RN84 — Quem pegou emprestado informa o código na área "Peguei emprestado", pelo botão "Tenho um código", ou na criação de conta (RN77). O código é aceito com letras minúsculas, espaços e com ou sem o hífen. Ligada a conta, aparece "Agora você vê o que pegou emprestado de <nome de usuário do dono>." Mensagens: "Informe o código do convite" (vazio); "Código de convite inválido ou expirado" (mesma mensagem para código inexistente, vencido, já usado, trocado ou de contato com ligação desfeita, para não dar pistas); "Você não pode usar o convite de um contato seu"; "Sua conta já está ligada a um contato deste dono". Usar o código segue a permissão de cadastrar do módulo "Peguei emprestado".
+- RN85 — Depois de 10 códigos inválidos em 1 hora, a conta (ou, na criação de conta, o endereço de rede do visitante) recebe "Muitas tentativas. Tente novamente mais tarde" a cada novo código, mesmo correto, até que a mais antiga dessas tentativas tenha mais de 1 hora. Só o código inválido ou expirado conta como tentativa.
+
+**Área "Peguei emprestado"**
+
+- RN86 — A área "Peguei emprestado" mostra os empréstimos dos contatos ligados à conta, de todos os donos, em duas seções: "Em aberto", com um cartão por empréstimo vigente ou atrasado no estilo dos cartões da tela inicial (RN80) — foto do objeto (ou o ícone da categoria), nome do objeto, "de <nome de usuário do dono>", data limite com o prazo e a situação —, em ordem de data limite; e "Histórico", com os empréstimos encerrados (devolvidos e não devolvidos), do mais recente para o mais antigo. Sem nenhuma ligação, a área mostra "Você ainda não tem empréstimos ligados à sua conta. Peça ao dono o código do convite." e o botão "Tenho um código"; seção sem itens mostra "Nenhum empréstimo em aberto" ou "Nenhum empréstimo encerrado". O administrador vê sempre a área da conta escolhida (RN72), a própria por padrão; a área nunca junta contas.
+- RN87 — Clicar num empréstimo abre o detalhe, só de leitura: objeto (com a foto atual e a observação do objeto, RN95), dono (nome de usuário e e-mail, para contato), data do empréstimo, data limite, renovações, situação e prazo, estados de conservação na saída e no retorno, data da devolução e dias de atraso, observação do empréstimo, justificativa da devolução solicitada pelo dono, motivo da não devolução e a foto da devolução (RN93), ao lado da foto do objeto. A única ação é "Informar devolução" (RN89). Prazos, situação e atraso usam o calendário de dias não úteis da conta do dono (RN25, RN57, RN78), igual ao que o dono vê.
+- RN88 — Quem pegou emprestado não vê o nome que o dono deu ao contato, o telefone, o e-mail e a observação do contato, nem os outros objetos, contatos e empréstimos do dono. Empréstimo de contato não ligado à conta (de outra pessoa, com a ligação desfeita ou com o endereço digitado à mão) é tratado como inexistente, inclusive as fotos. Os empréstimos de dono com a conta desativada (RN66) continuam aparecendo, só para leitura.
+
+**Devolução informada**
+
+- RN89 — Em empréstimo em aberto (Vigente ou Atrasado) sem devolução informada pendente, quem pegou emprestado vê o botão "Informar devolução", que abre uma janela com: foto do objeto (obrigatória, com as regras e mensagens da RN79), data da devolução (vem com a data de hoje, RN22, e segue a RN34) e comentário (opcional, até 500 caracteres). Mensagens: "Anexe uma foto do objeto", "A data de devolução não pode ser futura", "A devolução não pode ser anterior ao empréstimo" e "O comentário deve ter até 500 caracteres", juntas, e, com os outros campos certos, as da foto (RN79); com erro, nada é salvo. Pedido para empréstimo encerrado é recusado com "Este empréstimo já foi encerrado"; com aviso pendente, com "A devolução deste empréstimo já foi informada". Depois de informar, o detalhe mostra "Devolução informada em DD/MM/AAAA — aguardando o dono", sem o botão. Informar a devolução segue a permissão de cadastrar do módulo "Peguei emprestado".
+- RN90 — A devolução informada é um aviso e não encerra o empréstimo: a situação continua calculada como antes (Vigente ou Atrasado, RN27), com painel, filtros e bloqueios iguais, até o dono confirmar ou recusar. O dono vê o aviso no detalhe do empréstimo, na faixa "Devolução informada por <nome de usuário> em DD/MM/AAAA", com a data informada, o comentário e a foto, e a tag "Devolução informada" nos cartões da tela inicial e na lista de empréstimos. Com o aviso pendente, o dono ainda pode registrar a não devolução, renovar (se o empréstimo estiver ativo) ou excluir o empréstimo; o encerramento ou a exclusão descarta o aviso.
+- RN91 — O botão "Confirmar devolução" abre a janela de registro da devolução (RN32–RN37) já preenchida: data da devolução = a informada, estado de conservação no retorno = o da saída, "Solicitada pelo dono" desmarcado. O dono pode mudar os campos; ao confirmar, valem as mesmas regras e mensagens da devolução, e a foto do aviso passa a ser a foto da devolução (se o dono anexar outra, vale a dele). Confirmação enviada sem data usa a data informada. Os dias de atraso (RN36) são contados até a data da devolução, e não até o dia da confirmação: a demora do dono em confirmar não gera atraso para quem devolveu.
+- RN92 — O botão "Recusar aviso", com confirmação, descarta o aviso e a foto dele: o empréstimo continua em aberto, sem mudança. Quem pegou emprestado vê no detalhe "O dono não confirmou a devolução informada em DD/MM/AAAA" e pode informar a devolução de novo (RN89). Confirmar e recusar seguem a permissão de registrar devolução (RN68).
+- RN93 — Ao registrar a devolução (RN32–RN37), mesmo sem aviso — por exemplo, de contato que não usa o sistema —, o dono pode anexar uma foto da devolução, opcional, com as regras e mensagens da RN79. A foto da devolução aparece, ao lado da foto do objeto, no detalhe do empréstimo e no histórico do objeto (RN51), para o dono, e no detalhe do empréstimo, para quem pegou emprestado (RN87). Ela é excluída junto com o empréstimo (RN60) ou o objeto (RN56).
 
 ## 6. Histórias de usuário
 
@@ -261,7 +306,7 @@ Datas dos exemplos no calendário de 2026: 02/11 (segunda, feriado de Finados), 
 ### HU01 — Acessar o sistema
 
 Como dono, quero entrar com o e-mail ou o nome de usuário da minha conta, criada por mim ou pelo administrador, para que só eu veja meus objetos e os dados dos meus contatos.
-Regras relacionadas: RN01, RN02, RN03, RN04, RN64, RN66, RN74, RN75, RN76, RN77
+Regras relacionadas: RN01, RN02, RN03, RN04, RN63, RN64, RN66, RN74, RN75, RN76, RN77
 Critérios de aceite:
 
 - Cenário: entrar
@@ -282,9 +327,17 @@ Critérios de aceite:
   Então volto sozinho para a tela de entrar com a mensagem "Sua sessão expirou. Entre novamente"
 - Cenário: criar a própria conta
   Dado que estou na tela de entrar
-  Quando escolho "Criar conta" e informo "ana@exemplo.com", o nome de usuário "ana", a senha "senha-da-ana" e a mesma senha na confirmação
+  Quando escolho "Criar conta", mantenho marcada a opção "Sou dono" e informo "ana@exemplo.com", o nome de usuário "ana", a senha "senha-da-ana" e a mesma senha na confirmação
   Então volto para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário"
-  E, ao entrar com "ana" e "senha-da-ana", vejo a tela inicial vazia, com perfil Dono
+  E, ao entrar com "ana" e "senha-da-ana", vejo a tela inicial vazia, com perfil Dono, e o menu tem também "Peguei emprestado"
+- Cenário: "Sou dono" não aceita código de convite
+  Dado que estou criando uma conta com a opção "Sou dono"
+  Então o campo "Código do convite" não aparece
+- Cenário: entrar com conta de perfil Contato
+  Dado que tenho uma conta de perfil Contato
+  Quando entro com o meu nome de usuário e a senha
+  Então vou direto para "Peguei emprestado", e o menu mostra só essa área
+  E, se peço a lista de objetos pelo endereço, o pedido é recusado com "Você não tem permissão para esta ação"
 - Cenário: confirmação diferente da senha
   Dado que estou criando uma conta
   Quando informo a senha "senha-da-ana" e a confirmação "senha-da-anna"
@@ -313,7 +366,7 @@ Critérios de aceite:
 ### HU02 — Cadastrar objeto
 
 Como dono, quero cadastrar um objeto, para poder emprestá-lo depois.
-Regras relacionadas: RN06, RN07, RN08, RN10
+Regras relacionadas: RN06, RN07, RN08, RN10, RN79, RN95
 Critérios de aceite:
 
 - Cenário: cadastro válido
@@ -328,6 +381,26 @@ Critérios de aceite:
   Dado que estou na tela de novo objeto
   Quando tento salvar sem escolher o estado de conservação
   Então vejo a mensagem "Informe o estado de conservação" e nada é salvo
+- Cenário: cadastro com foto
+  Dado que estou na tela de novo objeto
+  Quando informo os dados válidos, escolho uma foto JPEG de 3 MB tirada com o celular em pé e salvo
+  Então o objeto é salvo e o detalhe dele mostra a foto em pé, com no máximo 1024 pixels no lado maior
+- Cenário: arquivo que não é imagem
+  Dado que estou na tela de novo objeto
+  Quando escolho como foto um arquivo de texto renomeado para "foto.jpg"
+  Então vejo a mensagem "A foto deve ser uma imagem JPEG, PNG ou WebP"
+- Cenário: foto grande demais
+  Dado que estou na tela de novo objeto
+  Quando escolho uma foto de 8 MB
+  Então vejo a mensagem "A foto deve ter até 5 MB"
+- Cenário: cadastro com observação
+  Dado que estou na tela de novo objeto
+  Quando informo o nome "Furadeira Bosch", a categoria "Ferramentas", o estado "Bom" e a observação "220 V; acompanha maleta e 3 brocas"
+  Então o detalhe do objeto mostra a observação "220 V; acompanha maleta e 3 brocas"
+- Cenário: observação longa demais
+  Dado que estou na tela de novo objeto
+  Quando tento salvar sem nome e com uma observação de 501 caracteres
+  Então vejo as mensagens "Informe o nome do objeto" e "A observação deve ter até 500 caracteres", e nada é salvo
 
 ### HU03 — Consultar objetos
 
@@ -355,7 +428,7 @@ Critérios de aceite:
 ### HU04 — Editar objeto
 
 Como dono, quero editar os dados de um objeto, para mantê-los corretos, por exemplo quando o estado de conservação muda.
-Regras relacionadas: RN06, RN07, RN08, RN19
+Regras relacionadas: RN06, RN07, RN08, RN19, RN79, RN95
 Critérios de aceite:
 
 - Cenário: alterar estado de conservação
@@ -366,6 +439,18 @@ Critérios de aceite:
   Dado que "Dom Casmurro" foi emprestado com estado "Ótimo"
   Quando altero o estado do objeto para "Danificado"
   Então o empréstimo continua mostrando o estado de saída "Ótimo"
+- Cenário: trocar a foto
+  Dado que o objeto "Abbey Road" tem foto
+  Quando escolho outra foto e salvo
+  Então o detalhe do objeto e os cartões da tela inicial mostram a foto nova
+- Cenário: remover a foto
+  Dado que o objeto "Abbey Road" tem foto
+  Quando clico em "Remover foto" e salvo
+  Então o objeto fica sem foto, e os cartões mostram o ícone da categoria
+- Cenário: editar e apagar a observação
+  Dado que o objeto "Furadeira Bosch" tem a observação "220 V; acompanha maleta e 3 brocas"
+  Quando apago a observação e salvo
+  Então o detalhe do objeto fica sem observação
 
 ### HU05 — Excluir objeto
 
@@ -389,7 +474,7 @@ Critérios de aceite:
 ### HU06 — Cadastrar contato
 
 Como dono, quero cadastrar meus amigos como contatos, para registrar para quem empresto.
-Regras relacionadas: RN12
+Regras relacionadas: RN12, RN81, RN82
 Critérios de aceite:
 
 - Cenário: cadastro válido
@@ -404,11 +489,19 @@ Critérios de aceite:
   Dado que estou na tela de novo contato
   Quando informo o e-mail "ana@"
   Então vejo a mensagem "E-mail inválido" e nada é salvo
+- Cenário: contato novo pode ser convidado
+  Dado que acabei de cadastrar "Ana Souza"
+  Quando abro a lista de contatos
+  Então "Ana Souza" aparece sem a indicação "Usa o sistema" e com o botão "Gerar convite"
+- Cenário: contato que usa o sistema
+  Dado que "Ana Souza" usou o código do convite que gerei para ela
+  Quando abro a lista de contatos
+  Então "Ana Souza" aparece com a indicação "Usa o sistema" e o botão "Desfazer ligação", sem "Gerar convite"
 
 ### HU07 — Editar e excluir contato
 
 Como dono, quero editar ou excluir um contato, para manter minha lista correta.
-Regras relacionadas: RN11, RN12, RN54, RN55
+Regras relacionadas: RN11, RN12, RN54, RN55, RN82, RN83
 Critérios de aceite:
 
 - Cenário: editar telefone
@@ -433,6 +526,15 @@ Critérios de aceite:
   Dado que "Bruno Lima" tem empréstimos encerrados
   Quando escolho excluir "Bruno Lima"
   Então a confirmação informa que observações, justificativas e motivos dos empréstimos dele serão apagados
+- Cenário: editar contato ligado
+  Dado que "Ana Souza" usa o sistema
+  Quando altero o telefone dela e salvo
+  Então ela continua com a indicação "Usa o sistema" e a conta dela continua vendo os empréstimos
+- Cenário: excluir contato ligado
+  Dado que "Ana Souza" usa o sistema, não tem empréstimo em aberto e já devolveu "Abbey Road"
+  Quando excluo "Ana Souza" e confirmo
+  Então a ligação é desfeita, e "Abbey Road" some do histórico na área "Peguei emprestado" da conta dela
+  E o histórico de "Abbey Road" mostra esse empréstimo com o contato "Contato removido"
 
 ### HU08 — Registrar empréstimo
 
@@ -524,7 +626,7 @@ Critérios de aceite:
 ### HU10 — Registrar devolução
 
 Como dono, quero registrar a devolução de um objeto com a data e o estado em que ele voltou, para encerrar o empréstimo e saber se o objeto voltou bem.
-Regras relacionadas: RN26, RN32, RN33, RN34, RN35, RN36, RN37
+Regras relacionadas: RN26, RN32, RN33, RN34, RN35, RN36, RN37, RN91, RN93
 Critérios de aceite:
 
 - Cenário: devolução no prazo
@@ -560,6 +662,19 @@ Critérios de aceite:
   Dado que o empréstimo foi feito em 02/11/2026
   Quando informo a data de devolução 01/11/2026
   Então vejo a mensagem "A devolução não pode ser anterior ao empréstimo" e nada é salvo
+- Cenário: devolução com foto, de contato que não usa o sistema
+  Dado que "Bruno Lima" não usa o sistema e devolveu "Abbey Road"
+  Quando registro a devolução e anexo uma foto JPEG do disco
+  Então o empréstimo fica "Devolvido", e o detalhe do empréstimo e o histórico de "Abbey Road" mostram a foto da devolução ao lado da foto do objeto
+- Cenário: devolução sem foto
+  Dado que estou na tela de devolução
+  Quando salvo sem anexar foto
+  Então a devolução é registrada normalmente, sem foto da devolução
+- Cenário: confirmar a devolução informada
+  Dado que "Ana Souza", que usa o sistema, informou a devolução de "Dom Casmurro" em 16/11/2026, com foto
+  Quando clico em "Confirmar devolução"
+  Então a janela de devolução abre com a data 16/11/2026, o estado no retorno igual ao da saída e "Solicitada pelo dono" desmarcado
+  E, ao confirmar, o empréstimo fica "Devolvido" em 16/11/2026, e a foto informada passa a ser a foto da devolução
 
 ### HU11 — Registrar perda ou não devolução
 
@@ -607,7 +722,7 @@ Critérios de aceite:
 ### HU13 — Ver o que vence em breve
 
 Como dono, quero ver na tela inicial os empréstimos que estão perto de vencer, para lembrar o contato antes que atrase.
-Regras relacionadas: RN44, RN45, RN46, RN47
+Regras relacionadas: RN44, RN45, RN46, RN47, RN80
 Critérios de aceite:
 
 - Cenário: vence em 2 dias
@@ -630,6 +745,14 @@ Critérios de aceite:
   Dado que hoje é 15/11/2026 e o empréstimo com data limite 17/11/2026 aparece em "Vencem em breve"
   Quando renovo o empréstimo por 10 dias e volto à tela inicial
   Então ele não aparece mais em "Vencem em breve"
+- Cenário: cartões dos empréstimos em aberto
+  Dado que "Dom Casmurro", com foto, está emprestado a "Ana Souza" com data limite 17/11/2026, e "Abbey Road", sem foto, está emprestado a "Bruno Lima" com data limite 20/11/2026
+  Quando abro a tela inicial
+  Então vejo em "Empréstimos em aberto" o cartão de "Dom Casmurro", com a foto e "com Ana Souza", antes do cartão de "Abbey Road", com o ícone de CD
+- Cenário: nenhum empréstimo em aberto
+  Dado que não tenho empréstimos vigentes nem atrasados
+  Quando abro a tela inicial
+  Então vejo em "Empréstimos em aberto" a mensagem "Nenhum empréstimo em aberto"
 
 ### HU14 — Consultar histórico do objeto
 
@@ -728,6 +851,27 @@ Critérios de aceite:
   Dado que estou cadastrando uma data
   Quando salvo sem informar o nome do feriado
   Então vejo "Informe o nome do feriado" e nada é salvo
+- Cenário: cadastrar um período
+  Dado que hoje é quinta 24/12/2026 e um empréstimo em aberto tem data limite quarta 23/12/2026, que sem outras datas estaria "Atrasado há 1 dia"
+  Quando clico em "Cadastrar data", informo a data inicial 24/12/2026, a data final 31/12/2026 e o nome "Recesso de fim de ano", e salvo
+  Então a lista mostra uma linha só, "24/12/2026 a 31/12/2026", com o nome "Recesso de fim de ano"
+  E o empréstimo passa a mostrar "Prazo venceu em 23/12/2026; devolução sem atraso até 04/01/2027" (01/01/2027 é feriado, seguido de fim de semana)
+- Cenário: data final anterior à inicial
+  Dado que estou cadastrando uma data
+  Quando informo a data inicial 10/12/2026 e a data final 05/12/2026
+  Então vejo "A data final não pode ser anterior à data inicial" e nada é salvo
+- Cenário: período longo demais
+  Dado que estou cadastrando uma data
+  Quando informo a data inicial 01/01/2027 e a data final 15/03/2027
+  Então vejo "O período deve ter no máximo 60 dias" e nada é salvo
+- Cenário: período sobreposto a uma data cadastrada
+  Dado que 08/12/2026 já está cadastrada
+  Quando cadastro o período de 07/12/2026 a 09/12/2026
+  Então vejo "O período inclui uma data já cadastrada" e nada é salvo
+- Cenário: data dentro de um período cadastrado
+  Dado que o período de 24/12/2026 a 31/12/2026 está cadastrado
+  Quando cadastro a data 28/12/2026, sem data final
+  Então vejo "Essa data já está cadastrada" e nada é salvo
 
 ### HU17 — Excluir empréstimo registrado por engano
 
@@ -847,6 +991,185 @@ Critérios de aceite:
   Dado que escolhi a conta "victor@exemplo.com"
   Então só posso escolher objetos e contatos dessa conta ao registrar um empréstimo
 
+### HU21 — Criar conta como quem pegou emprestado
+
+Como quem pegou um objeto emprestado, quero criar a minha conta, para ver o que está comigo e os prazos.
+Regras relacionadas: RN63, RN77, RN82, RN84, RN85, RN86
+Critérios de aceite:
+
+- Cenário: criar conta sem código
+  Dado que estou na tela de criar conta
+  Quando escolho "Peguei emprestado", informo "ana.souza@exemplo.com", o nome de usuário "ana.souza", a senha "senha-da-ana" e a mesma senha na confirmação, sem código
+  Então volto para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário"
+  E, ao entrar, vejo "Peguei emprestado" com a mensagem "Você ainda não tem empréstimos ligados à sua conta. Peça ao dono o código do convite." e o botão "Tenho um código"
+- Cenário: criar conta com código válido
+  Dado que "victor" gerou um convite para o contato "Ana Souza", ainda válido, com o código "K7PM-29QX"
+  Quando crio a conta com "Peguei emprestado" e o código "k7pm 29qx"
+  Então a conta é criada já ligada ao contato "Ana Souza" de "victor"
+  E, ao entrar, vejo em "Peguei emprestado" os empréstimos de "Ana Souza", com "de victor"
+- Cenário: código inválido junto com outro erro
+  Dado que estou criando uma conta com "Peguei emprestado"
+  Quando informo a senha "curta" e o código "AAAA-BBBB", que não existe
+  Então vejo as mensagens "A senha deve ter pelo menos 8 caracteres" e "Código de convite inválido ou expirado", e nada é salvo
+- Cenário: muitas tentativas
+  Dado que, do mesmo computador, foram informados 10 códigos inválidos na última hora
+  Quando tento criar uma conta com outro código
+  Então vejo "Muitas tentativas. Tente novamente mais tarde" e nada é salvo
+
+### HU22 — Convidar o contato
+
+Como dono, quero mandar um código ao amigo que pegou emprestado, para que ele acompanhe pelo sistema o que está com ele.
+Regras relacionadas: RN81, RN82, RN83, RN84, RN85
+Critérios de aceite:
+
+- Cenário: gerar o convite
+  Dado que hoje é 10/11/2026 e "Ana Souza" é meu contato, sem ligação
+  Quando clico em "Gerar convite"
+  Então vejo um código no formato XXXX-XXXX, por exemplo "K7PM-29QX", e "Vale até 17/11/2026, para uma única vez."
+  E o botão "Copiar código" copia só "K7PM-29QX"
+- Cenário: usar o código
+  Dado que a conta "ana.souza" recebeu o código "K7PM-29QX"
+  Quando ela clica em "Tenho um código", informa "K7PM29QX" e confirma
+  Então ela vê "Agora você vê o que pegou emprestado de victor."
+  E, na minha lista de contatos, "Ana Souza" passa a mostrar "Usa o sistema"
+- Cenário: código vencido
+  Dado que o convite "K7PM-29QX" foi gerado em 10/11/2026
+  Quando a conta "ana.souza" o informa em 18/11/2026
+  Então ela vê "Código de convite inválido ou expirado" e nada é ligado
+- Cenário: código já usado
+  Dado que a conta "ana.souza" já usou o código "K7PM-29QX"
+  Quando a conta "bruno" informa o mesmo código
+  Então ela vê "Código de convite inválido ou expirado"
+- Cenário: código trocado
+  Dado que gerei o convite "K7PM-29QX" para "Ana Souza" e depois cliquei em "Gerar convite" de novo
+  Quando a conta "ana.souza" informa "K7PM-29QX"
+  Então ela vê "Código de convite inválido ou expirado", e só o código novo vale
+- Cenário: contato que já usa o sistema
+  Dado que "Ana Souza" está ligada à conta "ana.souza"
+  Quando o pedido de gerar convite para ela chega ao servidor
+  Então é recusado com "Este contato já usa o sistema. Desfaça a ligação para gerar outro convite"
+- Cenário: desfazer a ligação
+  Dado que "Ana Souza" está ligada à conta "ana.souza"
+  Quando clico em "Desfazer ligação" e confirmo
+  Então "Ana Souza" deixa de mostrar "Usa o sistema" e volta a ter "Gerar convite"
+  E a conta "ana.souza" deixa de ver os empréstimos de "Ana Souza", inclusive o histórico
+- Cenário: convite de um contato meu
+  Dado que gerei o convite "K7PM-29QX" para o meu contato "Ana Souza"
+  Quando eu mesmo informo "K7PM-29QX" na minha área "Peguei emprestado"
+  Então vejo "Você não pode usar o convite de um contato seu"
+- Cenário: segundo contato do mesmo dono
+  Dado que a conta "ana.souza" já está ligada ao contato "Ana Souza" de "victor"
+  Quando ela informa um convite do contato "Ana S." de "victor"
+  Então ela vê "Sua conta já está ligada a um contato deste dono"
+- Cenário: limite de tentativas
+  Dado que a conta "ana.souza" informou 10 códigos inválidos na última hora
+  Quando ela informa outro código
+  Então vê "Muitas tentativas. Tente novamente mais tarde" até passar 1 hora da primeira dessas tentativas
+
+### HU23 — Ver o que peguei emprestado
+
+Como quem pegou emprestado, quero ver o que está comigo, de quem é e até quando, e o histórico do que já devolvi, para não perder prazos.
+Regras relacionadas: RN25, RN57, RN78, RN86, RN87, RN88, RN95
+Critérios de aceite:
+
+- Cenário: em aberto e histórico
+  Dado que hoje é 15/11/2026 e a conta "ana.souza" está ligada ao contato "Ana Souza" de "victor", que tem "Dom Casmurro" em aberto com data limite 17/11/2026 e "Abbey Road" devolvido em 10/09/2026
+  Quando ela abre "Peguei emprestado"
+  Então vê em "Em aberto" o cartão de "Dom Casmurro", "de victor", com "17/11/2026 — faltam 2 dias"
+  E vê "Abbey Road" em "Histórico", com a situação "Devolvido"
+- Cenário: empréstimos de dois donos
+  Dado que a conta "ana.souza" está ligada a contatos de "victor" e de "carla"
+  Quando ela abre "Peguei emprestado"
+  Então vê os empréstimos dos dois, cada um com "de victor" ou "de carla", em ordem de data limite
+- Cenário: calendário do dono
+  Dado que hoje é quarta 11/11/2026, "Dom Casmurro" tem data limite terça 10/11/2026 e "victor" cadastrou 11/11/2026 como data não útil
+  Quando a conta "ana.souza" abre o detalhe de "Dom Casmurro"
+  Então vê "Prazo venceu em 10/11/2026; devolução sem atraso até 12/11/2026", como "victor" vê
+- Cenário: detalhe do empréstimo
+  Dado que "Furadeira Bosch" tem a observação "220 V; acompanha maleta e 3 brocas" e está emprestada a "Ana Souza"
+  Quando a conta "ana.souza" abre o empréstimo
+  Então vê a foto e a observação do objeto, o dono "victor" com o e-mail dele, as datas, a situação e o estado de saída
+  E não vê o nome, o telefone, o e-mail nem a observação que "victor" cadastrou para o contato "Ana Souza"
+- Cenário: empréstimo de outra pessoa
+  Dado que "Bruno Lima" tem um empréstimo de "victor"
+  Quando a conta "ana.souza" abre o endereço desse empréstimo
+  Então o empréstimo é tratado como inexistente
+- Cenário: sem empréstimos
+  Dado que a conta "ana.souza" está ligada a um contato sem empréstimos
+  Quando ela abre "Peguei emprestado"
+  Então vê "Nenhum empréstimo em aberto" e "Nenhum empréstimo encerrado"
+
+### HU24 — Informar a devolução com foto
+
+Como quem pegou emprestado, quero avisar o dono que devolvi o objeto, com uma foto, para registrar o estado em que ele voltou.
+Regras relacionadas: RN34, RN79, RN89, RN90, RN92
+Critérios de aceite:
+
+- Cenário: informar com foto
+  Dado que hoje é 16/11/2026 e "Dom Casmurro" está com a conta "ana.souza", com data limite 17/11/2026
+  Quando ela clica em "Informar devolução", anexa uma foto do livro, mantém a data 16/11/2026, escreve "Deixei com o porteiro" e confirma
+  Então o detalhe mostra "Devolução informada em 16/11/2026 — aguardando o dono", sem o botão "Informar devolução"
+  E o empréstimo continua "Vigente"
+- Cenário: sem foto
+  Dado que estou informando a devolução
+  Quando confirmo sem anexar foto
+  Então vejo "Anexe uma foto do objeto" e nada é salvo
+- Cenário: data futura
+  Dado que hoje é 16/11/2026
+  Quando informo a devolução com a data 18/11/2026
+  Então vejo "A data de devolução não pode ser futura" e nada é salvo
+- Cenário: aviso recusado
+  Dado que o dono recusou a devolução que informei
+  Quando abro o empréstimo
+  Então vejo "O dono não confirmou a devolução informada em DD/MM/AAAA" e o botão "Informar devolução" de novo
+- Cenário: empréstimo encerrado
+  Dado que "Abbey Road" já foi devolvido
+  Quando abro esse empréstimo no histórico
+  Então não vejo o botão "Informar devolução"
+
+### HU25 — Confirmar ou recusar a devolução informada
+
+Como dono, quero confirmar ou recusar a devolução que o amigo informou, para que o empréstimo só seja encerrado quando o objeto voltar de fato.
+Regras relacionadas: RN36, RN90, RN91, RN92, RN93
+Critérios de aceite:
+
+- Cenário: ver o aviso
+  Dado que a conta "ana.souza" informou a devolução de "Dom Casmurro" em 16/11/2026 com o comentário "Deixei com o porteiro"
+  Quando abro a tela inicial e o empréstimo
+  Então o cartão mostra a tag "Devolução informada", e o detalhe mostra a faixa "Devolução informada por ana.souza em 16/11/2026" com o comentário e a foto, e os botões "Confirmar devolução" e "Recusar aviso"
+- Cenário: confirmação tardia sem atraso
+  Dado que "Dom Casmurro" tem data limite terça 17/11/2026 e a conta "ana.souza" informou a devolução em 17/11/2026
+  Quando confirmo a devolução na segunda 23/11/2026, sem mudar a data
+  Então o empréstimo fica "Devolvido" em 17/11/2026, sem atraso
+- Cenário: recusar
+  Dado que a conta "ana.souza" informou a devolução de "Dom Casmurro", mas o livro não chegou
+  Quando clico em "Recusar aviso" e confirmo
+  Então o aviso some, o empréstimo continua em aberto, e "ana.souza" vê que não confirmei
+- Cenário: não devolução com aviso pendente
+  Dado que há devolução informada pendente para "Dom Casmurro"
+  Quando registro a não devolução
+  Então o empréstimo fica "Não devolvido" e o aviso é descartado
+
+### HU26 — Passar a emprestar
+
+Como quem pegou emprestado, quero também emprestar os meus objetos, sem criar outra conta.
+Regras relacionadas: RN64, RN94
+Critérios de aceite:
+
+- Cenário: passar a Dono
+  Dado que a conta "ana.souza" tem perfil Contato e está ligada ao contato "Ana Souza" de "victor"
+  Quando ela clica em "Quero emprestar meus objetos" e confirma "Sua conta passará a ter objetos, contatos e empréstimos. Continuar?"
+  Então a conta passa a Dono, o menu mostra Início, Objetos, Contatos, Empréstimos, Configurações e "Peguei emprestado"
+  E ela continua vendo o que pegou emprestado de "victor"
+- Cenário: desistir
+  Dado que a conta "ana.souza" tem perfil Contato
+  Quando ela clica em "Quero emprestar meus objetos" e cancela
+  Então nada muda
+- Cenário: conta de dono
+  Dado que estou com uma conta de perfil Dono
+  Quando abro "Peguei emprestado"
+  Então não vejo o botão "Quero emprestar meus objetos"
+
 ## 7. Estados do empréstimo
 
 Os estados Ativo e Atrasado são calculados a partir do momento atual (horário de Brasília) e do vencimento efetivo. Devolvido e Não devolvido são estados finais gravados pelo dono.
@@ -862,11 +1185,16 @@ Os estados Ativo e Atrasado são calculados a partir do momento atual (horário 
 | Atrasado | Renovar | Sem mudança (renovação recusada) | RN29 |
 | Ativo | Registrar devolução | Devolvido | RN32–RN35 |
 | Atrasado | Registrar devolução | Devolvido (com atraso) | RN32–RN36 |
+| Ativo / Atrasado | Quem pegou emprestado informa a devolução, com foto | Sem mudança (aviso pendente; a situação continua calculada) | RN89, RN90 |
+| Ativo / Atrasado com aviso pendente | Dono confirma a devolução informada | Devolvido (atraso contado até a data informada) | RN91, RN36 |
+| Ativo / Atrasado com aviso pendente | Dono recusa o aviso | Sem mudança (o aviso é descartado) | RN92 |
 | Ativo / Atrasado | Registrar perda ou não devolução | Não devolvido | RN38–RN41 |
 | Ativo / Atrasado / Devolvido / Não devolvido | Dono exclui o empréstimo e confirma | Empréstimo removido | RN60, RN61 |
 | Devolvido / Não devolvido | Qualquer evento, exceto a exclusão | Sem mudança (estado final) | RN29, RN32, RN38 |
 
 Correspondência com o filtro da lista (RN42): Ativo → Vigente; Atrasado → Atrasado; Devolvido e Não devolvido → Encerrado.
+
+A devolução informada (RN89, RN90) não é um estado: é um aviso que fica junto do empréstimo em aberto até o dono confirmar ou recusar. Enquanto ele está pendente, o empréstimo pode passar de Ativo a Atrasado como qualquer outro; na confirmação, porém, os dias de atraso são contados até a data informada (RN91). O registro de não devolução e a exclusão descartam o aviso pendente.
 
 Exemplos de vencimento efetivo (RN26):
 
@@ -892,7 +1220,7 @@ Os dois últimos exemplos usam a sugestão inicial da RN58; se o dono mudar a co
 | email | texto | sim | único, RN02 |
 | username | texto (3–30) | sim | nome de usuário; único sem diferenciar maiúsculas (RN74) |
 | senha | texto | sim | mínimo de 8 caracteres (RN02); guardada de forma cifrada, nunca em texto puro |
-| perfil | enumeração | sim | Administrador ou Dono (RN63) |
+| perfil | enumeração | sim | Administrador, Dono ou Contato (RN63) |
 | ativa | booleano | sim | começa ativa; conta desativada não entra (RN66) |
 | carnaval_nao_util | booleano | sim | RN57; começa marcado (RN58) |
 | cinzas_nao_util | booleano | sim | RN57; começa desmarcado (RN58) |
@@ -908,10 +1236,21 @@ Os dois últimos exemplos usam a sugestão inicial da RN58; se o dono mudar a co
 | nome | texto (1–100) | sim | RN06 |
 | categoria | enumeração | sim | RN07 |
 | estado_conservacao | enumeração | sim | RN08; atualizado na devolução (RN35) |
+| observacao | texto (até 500) | não | detalhes técnicos, RN95 |
 | criado_em | data e hora | sim | gerado pelo sistema |
 | atualizado_em | data e hora | sim | gerado pelo sistema |
 
 O status (Disponível/Emprestado/Extraviado) não é gravado: é calculado pela RN10.
+
+**Foto do objeto** (RN79)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| objeto_id | referência a Objeto | sim | uma foto por objeto; excluída junto com o objeto |
+| conteudo | imagem (WebP) | sim | já reduzida e sem metadados |
+| largura | inteiro | sim | em pixels, até 1024 |
+| altura | inteiro | sim | em pixels, até 1024 |
+| atualizada_em | data e hora | sim | muda a cada troca da foto |
 
 **Contato**
 
@@ -923,6 +1262,27 @@ O status (Disponível/Emprestado/Extraviado) não é gravado: é calculado pela 
 | telefone | texto | não | formato validado se informado |
 | email | texto | não | formato validado se informado |
 | observacao | texto (até 500) | não | |
+| conta_ligada_id | referência a Conta | não | conta de quem pegou emprestado, ligada pelo convite (RN82); vazia sem ligação ou depois de desfeita (RN83). Na mesma conta de dono, cada conta ligada aparece em no máximo um contato |
+
+**Convite do contato** (RN81)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| contato_id | referência a Contato | sim | um convite por contato; gerar de novo troca o código; excluído junto com o contato |
+| codigo | texto (8) | sim | único; sem hífen (exibido XXXX-XXXX) |
+| expira_em | data e hora | sim | 7 dias depois da geração |
+| criado_em | data e hora | sim | gerado pelo sistema |
+
+O convite é apagado quando é usado (RN82) ou quando a ligação é desfeita (RN83).
+
+**Tentativa de código inválido** (RN85)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | identificador | sim | |
+| conta_id | referência a Conta | não | conta que informou o código |
+| ip | texto | não | endereço de rede do visitante, na criação de conta |
+| em | data e hora | sim | tentativas com mais de 1 hora são apagadas |
 
 **Empréstimo**
 
@@ -959,6 +1319,28 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | data_limite_anterior | data | sim | RN31 |
 | data_limite_nova | data | sim | RN31 |
 
+**Aviso de devolução** (RN89–RN92)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| emprestimo_id | referência a Empréstimo | sim | no máximo um aviso por empréstimo; excluído junto com o empréstimo |
+| data_devolucao | data | sim | data informada (RN89); usada na confirmação (RN91) |
+| comentario | texto (até 500) | não | |
+| foto | imagem (WebP) | não | obrigatória ao informar, tratada como na RN79; apagada na recusa |
+| informado_por | referência a Conta | não | conta de quem informou |
+| informado_em | data e hora | sim | |
+| recusado_em | data e hora | não | preenchido na recusa (RN92), para avisar quem informou; um novo aviso o limpa |
+
+O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou não devolução).
+
+**Foto da devolução** (RN91, RN93)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| emprestimo_id | referência a Empréstimo | sim | uma foto por empréstimo; excluída junto com o empréstimo |
+| conteudo | imagem (WebP) | sim | a do aviso, na confirmação, ou a anexada pelo dono; tratada como na RN79 |
+| atualizada_em | data e hora | sim | |
+
 **Permissão do perfil Dono**
 
 | Atributo | Tipo | Obrigatório | Observação |
@@ -972,7 +1354,8 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | --- | --- | --- | --- |
 | id | identificador | sim | |
 | conta_id | referência a Conta | sim | RN03 |
-| data | data | sim | única na conta |
+| data | data | sim | data inicial (ou a única) |
+| data_fim | data | não | data final do período, posterior à data; vazia = um dia só. Período de até 60 dias; nenhum dia em duas datas ou períodos da conta (RN78) |
 | nome | texto (até 60) | sim | nome do feriado |
 | justificativa | texto (até 200) | não | |
 
@@ -998,12 +1381,16 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 
 **Relacionamentos**
 
+- Objeto 1 — 0..1 Foto do objeto (RN79)
 - Conta 1 — N Objeto; Conta 1 — N Contato; Conta 1 — N Outra data não útil (RN78); Conta 1 — N Ajuste e Datas editadas de ponto facultativo (RN57)
 - Empréstimo: objeto e contato sempre da mesma conta (RN73)
 - Permissão do perfil Dono: tabela única do sistema, sem ligação com uma conta (RN68)
 - Objeto 1 — N Empréstimo (no máximo 1 em aberto, RN05)
 - Contato 1 — N Empréstimo
+- Contato 1 — 0..1 Convite do contato (RN81)
+- Conta (de quem pegou emprestado) 0..1 — N Contato ligado (RN82): um contato liga a no máximo uma conta; uma conta liga a contatos de vários donos, no máximo um de cada
 - Empréstimo 1 — N Renovação (as renovações são excluídas junto com o empréstimo, RN60)
+- Empréstimo 1 — 0..1 Aviso de devolução (RN89) e 1 — 0..1 Foto da devolução (RN93), excluídos junto com o empréstimo
 
 ## 9. Casos de borda e erros
 
@@ -1015,7 +1402,9 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | Entrar com e-mail ou nome de usuário inexistente, ou senha errada | "Usuário ou senha incorretos" | RN04 |
 | 60 minutos sem nenhuma ação, com a tela aberta | Volta para a tela de entrar: "Sua sessão expirou. Entre novamente" | RN76 |
 | Pedido enviado com sessão vencida (ex.: tela aberta em outra aba) | Recusado, nada é salvo, e a tela volta para a de entrar | RN76 |
-| Visitante tenta criar conta de outro perfil (ex.: chamando o servidor direto com o perfil Administrador) | Recusado; a conta criada pelo visitante é sempre Dono | RN77 |
+| Visitante tenta criar conta de outro perfil (ex.: chamando o servidor direto com o perfil Administrador) | Recusado; a conta criada pelo visitante é Dono ou Contato, conforme a escolha "Sou dono" ou "Peguei emprestado" | RN77 |
+| Criar conta com "Sou dono" e código de convite (ex.: pedido enviado direto ao servidor) | Recusado; o código só vale com "Peguei emprestado" | RN77 |
+| Criar conta com código inválido e e-mail já usado | Primeiro aparece só "Código de convite inválido ou expirado" (com os outros erros de preenchimento); o e-mail já usado é conferido depois | RN77 |
 | Criar conta com a confirmação diferente da senha | "As senhas não conferem" | RN77 |
 | Entrar com conta desativada e senha correta | "Conta desativada. Fale com o administrador do sistema" | RN66 |
 | Conta desativada enquanto estava conectada | Perde o acesso na próxima ação e volta para a tela de entrar | RN66 |
@@ -1048,6 +1437,11 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | Dono exclui da lista (ou edita a data de) um ponto facultativo com empréstimo em tolerância por causa dele | O vencimento efetivo é recalculado na hora; o empréstimo pode passar a atrasado imediatamente | RN59 |
 | Data limite na véspera de uma data não útil cadastrada pelo dono (ex.: terça 10/11/2026, com 11/11/2026 cadastrada) | Sem atraso até quinta 12/11/2026 23:59 | RN26, RN78 |
 | Cadastrar a mesma data duas vezes na conta | "Essa data já está cadastrada" | RN78 |
+| Cadastrar período que inclui uma data ou parte de outro período da conta | "O período inclui uma data já cadastrada" | RN78 |
+| Cadastrar data de um dia que cai dentro de um período da conta | "Essa data já está cadastrada" | RN78 |
+| Período com data final igual à inicial | Salvo como data de um dia só | RN78 |
+| Período de exatamente 60 dias, contando o primeiro e o último | Aceito; com 61 dias, "O período deve ter no máximo 60 dias" | RN78 |
+| Data limite na véspera de um período cadastrado | Sem atraso até o primeiro dia útil depois do fim do período | RN26, RN78 |
 | Dono altera a configuração depois de devoluções já registradas | Os dias de atraso dessas devoluções não mudam | RN36, RN59 |
 | Renovar durante a tolerância | Permitido; a nova data limite parte da data limite atual | RN29, RN30 |
 | Renovar empréstimo atrasado | Recusado: "Empréstimos atrasados não podem ser renovados" | RN29 |
@@ -1075,13 +1469,41 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | Excluir empréstimo atrasado | Sai de "Atrasados" e, se era o único atraso do contato, libera novos empréstimos para ele | RN20, RN61 |
 | Objeto emprestado na lista de objetos | Mostra com quem está e a data limite; se atrasado, termina com "(atrasado)" | RN10 |
 | Nenhum empréstimo para os filtros escolhidos | "Nenhum empréstimo encontrado para os filtros selecionados" | RN43 |
+| Foto tirada com o celular em pé | Aparece em pé (o sistema aplica a orientação gravada pela câmera) | RN79 |
+| Arquivo de outro tipo com nome de imagem (ex.: texto renomeado para "foto.jpg") | "A foto deve ser uma imagem JPEG, PNG ou WebP"; a foto anterior continua | RN79 |
+| Foto com a localização (GPS) gravada | A localização é removida; nenhum dado do arquivo original é guardado | RN79 |
+| PNG com fundo transparente | Aceito; a transparência é mantida | RN79 |
+| Excluir objeto com foto | A foto é excluída junto | RN56, RN79 |
+| Observação do objeto com 501 caracteres | "A observação deve ter até 500 caracteres"; nada é salvo | RN95 |
+| Código de convite vencido (mais de 7 dias depois da geração) | "Código de convite inválido ou expirado" | RN81, RN84 |
+| Código de convite já usado, inclusive por outra conta | "Código de convite inválido ou expirado" | RN82, RN84 |
+| Código antigo depois de o dono gerar outro convite | "Código de convite inválido ou expirado"; só o novo vale | RN81, RN84 |
+| Código de convite de contato cuja ligação foi desfeita | "Código de convite inválido ou expirado" (o convite foi apagado) | RN83, RN84 |
+| Código digitado em minúsculas, com espaços ou sem o hífen | Aceito | RN84 |
+| 11º código inválido na mesma hora | "Muitas tentativas. Tente novamente mais tarde" (429), mesmo que o código seja válido, até a primeira das 10 tentativas ter mais de 1 hora | RN85 |
+| Dono gera convite para contato que já usa o sistema (ex.: pedido enviado direto ao servidor) | "Este contato já usa o sistema. Desfaça a ligação para gerar outro convite" | RN82 |
+| Dono usa o convite de um contato dele mesmo | "Você não pode usar o convite de um contato seu" | RN84 |
+| Conta já ligada a um contato do dono usa convite de outro contato do mesmo dono | "Sua conta já está ligada a um contato deste dono" | RN82, RN84 |
+| Contato ligado é excluído pelo dono | A ligação é desfeita; os empréstimos dele somem da área "Peguei emprestado" e ficam no histórico do dono como "Contato removido" | RN54, RN83 |
+| Ligação desfeita com a tela do empréstimo aberta na conta de quem pegou | O próximo pedido trata o empréstimo como inexistente | RN83, RN88 |
+| Quem pegou emprestado abre (ou pede a foto de) um empréstimo de outra pessoa pelo endereço | Tratado como inexistente | RN88 |
+| Quem pegou emprestado pede a lista de objetos, contatos ou empréstimos do dono | "Você não tem permissão para esta ação" | RN63, RN88 |
+| Conta do dono desativada | Os empréstimos dela continuam aparecendo, só para leitura, para quem pegou emprestado | RN66, RN88 |
+| Informar devolução sem foto | "Anexe uma foto do objeto"; nada é salvo | RN89 |
+| Informar devolução de novo com aviso pendente | "A devolução deste empréstimo já foi informada" | RN89 |
+| Informar devolução de empréstimo encerrado | "Este empréstimo já foi encerrado" | RN89 |
+| Devolução informada no prazo e confirmada pelo dono dias depois | Devolvido na data informada, sem atraso | RN36, RN91 |
+| Devolução informada já com atraso | Na confirmação, os dias de atraso vão até a data informada, não até a confirmação | RN36, RN91 |
+| Empréstimo passa a atrasado com o aviso pendente | Aparece em "Atrasados" como qualquer outro; o aviso não muda a situação | RN90 |
+| Dono registra a não devolução ou exclui o empréstimo com o aviso pendente | O aviso é descartado | RN90 |
+| Dono confirma a devolução informada anexando outra foto | Vale a foto anexada pelo dono | RN91 |
 
 ## 10. Requisitos não funcionais
 
 - **Desempenho:** a lista de objetos, a de empréstimos, a tela inicial e o histórico de um objeto abrem em até 2 segundos com até 1.000 objetos e 5.000 empréstimos cadastrados na conta.
 - **Usabilidade:** a data limite e os dias faltantes aparecem juntos e na hora, enquanto o dono digita o prazo (RN23). Datas no formato DD/MM/AAAA. O painel fica no topo da tela inicial, sem precisar abrir outra tela.
 - **Acessibilidade:** campos com rótulos legíveis por leitor de tela, contraste mínimo WCAG 2.1 AA, e situações (Vigente/Atrasado/Encerrado) e itens do painel indicados por texto, não só por cor ou ícone.
-- **Privacidade (LGPD):** os contatos são dados pessoais de terceiros. O sistema guarda apenas o necessário (nome e, se o dono quiser, telefone e e-mail), não compartilha esses dados, exige login para qualquer acesso (RN01) e separa os dados por conta (RN03). Além do dono, só as contas de perfil Administrador acessam esses dados, para dar suporte (RN72). Ao excluir um contato, saem do sistema o cadastro, o vínculo com os empréstimos (RN54) e os textos livres dos empréstimos dele (RN55), porque podem conter informação pessoal ("Bruno perdeu o jogo na mudança"). Antes da exclusão, o sistema informa ao dono o que será apagado.
+- **Privacidade (LGPD):** os contatos são dados pessoais de terceiros. O sistema guarda apenas o necessário (nome e, se o dono quiser, telefone e e-mail), não compartilha esses dados, exige login para qualquer acesso (RN01) e separa os dados por conta (RN03). Além do dono, só as contas de perfil Administrador acessam esses dados, para dar suporte (RN72). Quem pegou emprestado vê só os empréstimos do contato ligado à conta dele, com o nome de usuário e o e-mail do dono, e nunca o que o dono cadastrou sobre o contato (RN88); a ligação só acontece por um código gerado pelo dono (RN81, D44), porque o sistema não confirma e-mails. Ao excluir um contato, saem do sistema o cadastro, o vínculo com os empréstimos (RN54) e os textos livres dos empréstimos dele (RN55), porque podem conter informação pessoal ("Bruno perdeu o jogo na mudança"). Antes da exclusão, o sistema informa ao dono o que será apagado.
 - **Segurança:** senhas guardadas de forma cifrada; acesso apenas por conexão segura (HTTPS).
 - **Horário de referência:** todos os cálculos de vencimento, atraso e prazo próximo e o "hoje" das validações de data usam o horário de Brasília (America/Sao_Paulo), independentemente do fuso do computador (RN22, RN24).
 - **Calendário de feriados:** os feriados nacionais e as datas dos pontos facultativos, fixos e móveis, são calculados pelo sistema para qualquer ano, sem tabela mantida à mão (RN25). Só a escolha e os ajustes do dono sobre os pontos facultativos (RN57) e as outras datas não úteis que ele cadastra (RN78) são gravados, separados por conta.
@@ -1092,7 +1514,7 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 
 | ID | Decisão | Alternativas consideradas | Justificativa |
 | --- | --- | --- | --- |
-| D01 | Cada conta pertence a um único dono; contatos não acessam o sistema | Contatos com login próprio; acervo compartilhado | Mantém o escopo de um app pessoal, como o Anota Aí |
+| D01 | Cada conta pertence a um único dono; contatos não acessam o sistema (revista pela D44: quem pegou emprestado pode ver, com uma conta própria, os empréstimos ligados a ela) | Contatos com login próprio; acervo compartilhado | Mantém o escopo de um app pessoal, como o Anota Aí |
 | D02 | Categorias vêm de uma lista fixa | Categorias livres criadas pelo dono | Evita duplicidade ("Livro" x "Livros") e facilita o filtro |
 | D03 | Estado de conservação em escala fixa de 5 níveis | Texto livre | Permite comparar o estado na saída e na volta |
 | D04 | Prazo em dias corridos; a data limite é calculada e exibida junto com os dias faltantes | Mostrar só um dos dois; dono escolhe a data limite | Definição do dono: os dois formatos ao mesmo tempo |
@@ -1119,21 +1541,26 @@ Valores calculados, não gravados: vencimento efetivo (RN26), situação (se `en
 | D25 | O "hoje" das validações também usa o horário de Brasília | Usar a data do computador | Mesma razão da D18: as regras dão o mesmo resultado em qualquer computador |
 | D26 | Sistema web, pensado para o computador; no celular funciona pelo navegador, sem layout dedicado | App nativo para celular; web responsiva com o mesmo peso | Definição do dono: uso principal no PC |
 | D27 | Login com e-mail e senha desde o MVP, com dados separados por conta | Sistema sem login | Um sistema web publicado exporia dados pessoais de terceiros (LGPD) |
-| D28 | O MVP não tem imagem do objeto | Imagem opcional desde o início | Imagem exige armazenamento, validação e redimensionamento e não muda nenhuma decisão do dono; fica para a v1.1 |
+| D28 | O MVP não tem imagem do objeto (revista pela D43) | Imagem opcional desde o início | Imagem exige armazenamento, validação e redimensionamento e não muda nenhuma decisão do dono; ficava para a v1.1 |
 | D29 | O MVP não tem reserva; a renovação depende apenas de o empréstimo estar ativo | Especificar a reserva já no MVP | A reserva é a maior fonte de complexidade (conflitos de período, cancelamento, expiração); fica para a v2.0, quando a renovação passa a exigir período livre |
 | D30 | No MVP, "Extraviado" é definitivo | Permitir que o objeto volte a "Disponível" | Evita regras de histórico para o reaparecimento; fica para a v1.1 |
 | D31 | Mudar os pontos facultativos recalcula os empréstimos em aberto, mas não as devoluções já registradas, cujos dias de atraso ficam gravados | Recalcular também o histórico; aplicar a mudança só a empréstimos novos | O dono vê o efeito da escolha na hora nos empréstimos em andamento, e o histórico não muda depois de fechado. É a única exceção à D05 |
 | D32 | O dono pode excluir qualquer empréstimo, em aberto ou encerrado, com confirmação; não há função de desfazer devolução | Excluir só empréstimos em aberto; função "desfazer devolução" que reabre o empréstimo | Definição do dono: ele tem controle total do acervo. Um único mecanismo corrige qualquer registro errado; uma devolução indevida é corrigida excluindo o empréstimo e registrando-o de novo com a data original |
 | D33 | A lista de objetos mostra com quem está cada objeto emprestado e até quando | Mostrar só o status "Emprestado" | Atende diretamente à proposta de valor ("saber onde está cada objeto") sem abrir outra tela |
-| D34 | Dois perfis, Administrador e Dono; o administrador cadastra contas e define o perfil de cada uma (o visitante cria só conta de Dono, D41) | Um perfil só; perfil escolhido por quem cria a conta | Definição do dono: o administrador controla quem tem acesso a tudo |
+| D34 | Dois perfis, Administrador e Dono; o administrador cadastra contas e define o perfil de cada uma (o visitante cria só conta de Dono, D41). Revista pela D45, que acrescenta o perfil Contato | Um perfil só; perfil escolhido por quem cria a conta | Definição do dono: o administrador controla quem tem acesso a tudo |
 | D35 | O administrador vê e altera os dados de qualquer conta, escolhendo a conta em que vai trabalhar | Administrador só gerencia contas, sem ver os dados; administrador só consulta | Definição do dono: controle geral do sistema. O acesso a dados pessoais de contatos passa a incluir os administradores, e a seção 10 (LGPD) registra isso |
 | D36 | As permissões são por perfil, em uma lista fixa de ações; o perfil Administrador tem sempre todas, e a consulta é sempre liberada ao dono | Permissões por conta; permissões também para o administrador; consulta configurável | Definição do dono ("o administrador determina o que cada perfil pode fazer"). Fixar o administrador evita que o sistema fique sem ninguém capaz de gerenciá-lo; sem consulta, a conta de dono não teria uso |
-| D37 | A primeira conta administradora é criada na instalação, pela configuração do servidor | Primeira conta criada vira administradora; tela de instalação | A conta criada pelo visitante é sempre Dono (RN77), então o primeiro administrador precisa existir antes; a configuração do servidor não fica exposta na internet |
+| D37 | A primeira conta administradora é criada na instalação, pela configuração do servidor | Primeira conta criada vira administradora; tela de instalação | A conta criada pelo visitante nunca é Administrador (RN77), então o primeiro administrador precisa existir antes; a configuração do servidor não fica exposta na internet |
 | D38 | Conta é desativada, não excluída; sempre há pelo menos um administrador ativo | Excluir a conta e os dados; permitir ficar sem administrador | Desativar é reversível e não apaga histórico; sem administrador ninguém cadastraria contas |
 | D39 | A entrada aceita o e-mail ou o nome de usuário da conta | Só e-mail; só nome de usuário | Definição do dono: nome de usuário é mais curto de digitar, e o e-mail continua valendo |
 | D40 | A sessão termina após 60 minutos sem uso; cada ação recomeça a contagem | Prazo fixo de 60 minutos a partir da entrada; sessão sem prazo | Definição do dono: quem está usando não é desconectado no meio do trabalho, e o computador esquecido aberto se desconecta sozinho |
-| D41 | O visitante cria a própria conta (e-mail, nome de usuário, senha e confirmação), sempre com perfil Dono, e depois entra pela tela de entrar | Só o administrador cadastra contas; entrar automaticamente depois de criar; visitante escolhe o perfil | Definição do dono: qualquer pessoa começa a usar sem depender do administrador; o perfil fixo impede que um visitante vire administrador |
+| D41 | O visitante cria a própria conta (e-mail, nome de usuário, senha e confirmação), sempre com perfil Dono, e depois entra pela tela de entrar (revista pela D45: ele escolhe entre "Sou dono" e "Peguei emprestado") | Só o administrador cadastra contas; entrar automaticamente depois de criar; visitante escolhe o perfil | Definição do dono: qualquer pessoa começa a usar sem depender do administrador; o perfil fixo impede que um visitante vire administrador |
 | D42 | Uma lista só de datas não úteis por conta: os pontos facultativos (calculados todo ano, que o dono exclui, inclui e edita — datas editadas valem só no ano) e as outras datas que o dono cadastra (data, nome e justificativa opcional, válidas só no dia informado). A configuração de uma conta não interfere em outra | Manter as 3 marcas separadas da lista; transformar os pontos em datas comuns, recadastradas todo ano; incluir feriados estaduais e municipais calculados pelo sistema | Definição do dono: tudo num lugar só, ajustável à realidade de cada dono, sem precisar recadastrar os pontos todo ano |
+| D43 | A foto do objeto entra no MVP: uma foto opcional por objeto, cadastrada pelo dono para mostrar o estado dele, guardada pelo próprio sistema (reduzida, em WebP e sem metadados) e vista só com login; a tela inicial ganha cartões dos empréstimos em aberto com a foto (RN79, RN80) | Manter a imagem na v1.1 (D28); guardar as fotos num serviço externo de imagens; várias fotos por objeto | Pedido do dono: a foto mostra o estado do objeto ao emprestar. Guardar no próprio sistema mantém a separação por conta (RN03) sem serviço novo; outras fotos (ex.: na devolução) podem vir depois |
+| D44 | Quem pegou emprestado liga a conta dele ao contato do dono por um código de convite, gerado pelo dono no contato, de uso único e válido por 7 dias. A ligação vale para todo o histórico do contato, e o dono pode desfazê-la (RN81–RN85) | Ligar pelo e-mail do contato igual ao da conta; o dono informar o nome de usuário do amigo | O sistema não confirma e-mails: ligar pelo e-mail deixaria qualquer um ver os empréstimos de outra pessoa, e um erro de digitação no nome de usuário mostraria o empréstimo a um estranho. Com o código, só vê quem o recebeu do dono, e o mesmo mecanismo serve para vários donos. A mesma mensagem para todo código recusado e o limite de tentativas impedem descobrir códigos por tentativa e erro |
+| D45 | Uma conta por pessoa: o perfil Contato é escolhido na criação de conta ("Peguei emprestado") e pode passar a Dono ("Quero emprestar meus objetos"); contas de perfil Dono e Administrador também têm a área "Peguei emprestado" (RN63, RN77, RN94) | Perfis separados, com duas contas para quem empresta e também pega emprestado | Um login só para cada pessoa, com os mesmos dados; quem começou só pegando emprestado passa a emprestar sem perder as ligações |
+| D46 | Quem pegou emprestado vê os empréstimos em aberto e o histórico dos contatos ligados a ele, com o dono de cada um e os prazos do calendário do dono, mas nada mais do dono nem o que o dono cadastrou sobre o contato. A única ação é informar a devolução, com foto obrigatória; a devolução só é registrada quando o dono confirma, com a data informada, e o dono também pode recusar (RN86–RN93) | Só os empréstimos em aberto; quem pegou emprestado registrar a devolução sozinho; devolução informada sem foto | Pedido do dono: todos os envolvidos usam o sistema, sem acesso ao resto dos dados do dono. A foto garante o estado do objeto na devolução, e a confirmação mantém o dono no controle do acervo. Contar o atraso até a data informada evita que a demora do dono em confirmar prejudique quem devolveu |
+| D47 | Uma data não útil pode ser um período (data inicial e data final opcional, de até 60 dias), exibido em uma linha; nenhum dia pode estar em duas datas ou períodos da conta (RN78) | Cadastrar os dias um a um; período sem limite de tamanho | Feriados e recessos de vários dias seguidos são cadastrados de uma vez. O limite evita que um engano na data final (por exemplo, no ano) torne meses inteiros não úteis, e a regra sem sobreposição mantém a lista sem repetições |
 
 ## 12. Questões em aberto
 

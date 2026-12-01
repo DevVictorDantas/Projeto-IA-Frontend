@@ -7,7 +7,16 @@ import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { formatarData } from '../../util/datas'
 import { useDados } from '../../util/useDados'
 
-type DataNaoUtil = { id: string; conta_id: string; data: string; nome: string; justificativa: string | null }
+/** `data_fim` preenchida = período (vários dias de feriado); null = um dia só. */
+type DataNaoUtil = { id: string; conta_id: string; data: string; data_fim?: string | null; nome: string; justificativa: string | null }
+
+/** "08/12/2026" ou, para período, "28/12/2026 a 31/12/2026". */
+const textoDaData = (d: Pick<DataNaoUtil, 'data' | 'data_fim'>) =>
+  d.data_fim ? `${formatarData(d.data)} a ${formatarData(d.data_fim)}` : formatarData(d.data)
+const avisoSalvo = (d: DataNaoUtil, editar: boolean) =>
+  d.data_fim
+    ? `Período ${textoDaData(d)} ${editar ? 'alterado' : 'cadastrado'}.`
+    : `Data ${textoDaData(d)} ${editar ? 'alterada' : 'cadastrada'}.`
 type ListaDatas = { itens: DataNaoUtil[]; mensagem: string | null }
 type ChavePonto = 'carnaval' | 'cinzas' | 'corpus_christi'
 type Ponto = {
@@ -135,12 +144,12 @@ export function DatasNaoUteis() {
               </tr>
             ) : (
               <tr key={l.item.id}>
-                <td className="num titulo-linha">{formatarData(l.item.data)}</td>
+                <td className="num titulo-linha">{textoDaData(l.item)}</td>
                 <td data-rotulo="Nome"><strong>{l.item.nome}</strong></td>
                 <td data-rotulo="Justificativa">{l.item.justificativa || '—'}</td>
                 <td className="acoes">
-                  <button type="button" className="sec" onClick={() => setJanela({ tipo: 'editar', item: l.item })} aria-label={`Editar ${formatarData(l.item.data)}`}>Editar</button>
-                  <button type="button" className="perigo" onClick={() => setJanela({ tipo: 'excluir-data', item: l.item })} aria-label={`Excluir ${formatarData(l.item.data)}`}>Excluir</button>
+                  <button type="button" className="sec" onClick={() => setJanela({ tipo: 'editar', item: l.item })} aria-label={`Editar ${textoDaData(l.item)}`}>Editar</button>
+                  <button type="button" className="perigo" onClick={() => setJanela({ tipo: 'excluir-data', item: l.item })} aria-label={`Excluir ${textoDaData(l.item)}`}>Excluir</button>
                 </td>
               </tr>
             ))}
@@ -164,19 +173,21 @@ export function DatasNaoUteis() {
           }}
           aoSalvar={salva => {
             datas.recarregar()
-            avisar(`Data ${formatarData(salva.data)} ${janela.tipo === 'editar' ? 'alterada' : 'cadastrada'}. ${RECALCULADOS}`, 'ok')
+            avisar(`${avisoSalvo(salva, janela.tipo === 'editar')} ${RECALCULADOS}`, 'ok')
           }}
         />
       )}
       {janela?.tipo === 'excluir-data' && (
         <ModalConfirmar
           titulo="Excluir data"
-          mensagem={`Excluir a data ${formatarData(janela.item.data)} (${janela.item.nome})? Ela volta a contar como dia útil, se cair de segunda a sexta.`}
+          mensagem={janela.item.data_fim
+            ? `Excluir o período ${textoDaData(janela.item)} (${janela.item.nome})? Os dias dele voltam a contar como dias úteis, se caírem de segunda a sexta.`
+            : `Excluir a data ${textoDaData(janela.item)} (${janela.item.nome})? Ela volta a contar como dia útil, se cair de segunda a sexta.`}
           aoFechar={() => setJanela(null)}
           aoConfirmar={async () => {
             await api(comConta(`${CAMINHO_DATAS}/${janela.item.id}`), { metodo: 'DELETE' })
             datas.recarregar()
-            avisar(`Data ${formatarData(janela.item.data)} excluída. ${RECALCULADOS}`, 'ok')
+            avisar(`${janela.item.data_fim ? `Período ${textoDaData(janela.item)} excluído` : `Data ${textoDaData(janela.item)} excluída`}. ${RECALCULADOS}`, 'ok')
           }}
         />
       )}
@@ -230,7 +241,7 @@ function ModalDataNaoUtil({ item, pontos, aoFechar, aoSalvar, aoIncluirPonto }: 
       return
     }
     const campo = (n: string) => String(dados.get(n) ?? '').trim()
-    const corpo = { data: campo('data'), nome: nome.trim(), justificativa: campo('justificativa') }
+    const corpo = { data: campo('data'), data_fim: campo('data_fim'), nome: nome.trim(), justificativa: campo('justificativa') }
     const salva = item
       ? await api<DataNaoUtil>(comConta(`${CAMINHO_DATAS}/${item.id}`), { metodo: 'PUT', corpo })
       : await api<DataNaoUtil>(comConta(CAMINHO_DATAS), { metodo: 'POST', corpo })
@@ -249,10 +260,19 @@ function ModalDataNaoUtil({ item, pontos, aoFechar, aoSalvar, aoIncluirPonto }: 
       <datalist id={idSugestoes}>
         {[...(item ? [] : pontos.map(p => p.nome)), ...SUGESTOES_EXTRAS].map(s => <option key={s} value={s} />)}
       </datalist>
-      <label>
-        Data
-        <input type="date" name="data" defaultValue={item?.data ?? ''} disabled={!!ponto} />
-      </label>
+      <div className="periodo">
+        <label>
+          Data inicial
+          <input type="date" name="data" defaultValue={item?.data ?? ''} disabled={!!ponto} />
+        </label>
+        {!ponto && (
+          <label>
+            Data final (opcional)
+            <input type="date" name="data_fim" defaultValue={item?.data_fim ?? ''} />
+          </label>
+        )}
+      </div>
+      {!ponto && <p className="dica-campo">Para vários dias seguidos (ex.: recesso), informe também a data final.</p>}
       {ponto ? (
         <p className="dica-campo">
           Ponto facultativo: o sistema calcula a data todo ano (em {datasDoPonto(ponto)}).

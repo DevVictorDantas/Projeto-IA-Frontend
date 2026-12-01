@@ -5,7 +5,7 @@ export function item(mudancas: Partial<ItemEmprestimo> = {}): ItemEmprestimo {
   return {
     id: 'e1',
     conta_id: 'c-dono',
-    objeto: { id: 'o1', nome: 'Dom Casmurro' },
+    objeto: { id: 'o1', nome: 'Dom Casmurro', categoria: 'Livro', foto_atualizada_em: null },
     contato: { id: 'k1', nome: 'Ana Souza' },
     data_emprestimo: '2026-11-02',
     prazo_dias: 15,
@@ -24,8 +24,13 @@ export function item(mudancas: Partial<ItemEmprestimo> = {}): ItemEmprestimo {
     observacao: null,
     justificativa_devolucao: null,
     motivo_nao_devolucao: null,
-    acoes: { renovar: true, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true },
+    acoes: {
+      renovar: true, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true,
+      confirmar_devolucao: false, recusar_aviso: false,
+    },
     aviso_renovacao: null,
+    aviso_devolucao: null,
+    tem_foto_devolucao: false,
     confirmacao_exclusao: 'Excluir o empréstimo de Dom Casmurro para Ana Souza? Ele sai do histórico e não pode ser recuperado.',
     ...mudancas,
   }
@@ -33,7 +38,7 @@ export function item(mudancas: Partial<ItemEmprestimo> = {}): ItemEmprestimo {
 
 export const ATRASADO = item({
   id: 'e2',
-  objeto: { id: 'o2', nome: 'Zelda' },
+  objeto: { id: 'o2', nome: 'Zelda', categoria: 'Video game', foto_atualizada_em: null },
   contato: { id: 'k2', nome: 'Bruno Lima' },
   data_limite: '2026-11-06',
   situacao: 'Atrasado',
@@ -46,7 +51,7 @@ export const ATRASADO = item({
 
 export const DEVOLVIDO = item({
   id: 'e3',
-  objeto: { id: 'o3', nome: 'Abbey Road' },
+  objeto: { id: 'o3', nome: 'Abbey Road', categoria: 'CD', foto_atualizada_em: null },
   situacao: 'Devolvido',
   situacao_filtro: 'Encerrado',
   texto_prazo: null,
@@ -76,3 +81,12 @@ export const OPCOES: OpcoesEmprestimo = {
     },
   ],
 }
+
+/** Empréstimo em aberto com devolução informada por quem pegou emprestado (aguardando o dono). */
+export const COM_AVISO = item({
+  aviso_devolucao: { data_devolucao: '2026-11-30', comentario: 'Deixei na portaria', informado_em: '2026-12-01T09:00:00-03:00', username: 'ana.souza' },
+  acoes: {
+    renovar: true, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true,
+    confirmar_devolucao: true, recusar_aviso: true,
+  },
+})

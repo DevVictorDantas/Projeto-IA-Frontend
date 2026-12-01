@@ -2,7 +2,8 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CONTA_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
-import { OPCOES, detalhe, item } from './emprestimos/exemplos'
+import { limparFotos } from '../util/fotos'
+import { ATRASADO, COM_AVISO, OPCOES, detalhe, item } from './emprestimos/exemplos'
 
 const PAINEL = {
   hoje: '2026-11-15',
@@ -91,5 +92,89 @@ describe('Início — painel (HU13, HU15)', () => {
     await screen.findByText('Nenhum empréstimo atrasado')
     const painel = pedidos.filter(p => p.caminho === '/painel')
     expect(painel.at(-1)?.query.get('conta')).toBe('c-admin')
+  })
+})
+
+describe('Início — cartões dos empréstimos em aberto (RN80)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); limparFotos() })
+
+  const EM_ABERTO = {
+    filtros: ['Vigente', 'Atrasado'],
+    itens: [
+      ATRASADO,
+      item({ objeto: { id: 'o1', nome: 'Dom Casmurro', categoria: 'Livro', foto_atualizada_em: 'v1' } }),
+    ],
+    mensagem: null,
+  }
+
+  it('pede os vigentes e atrasados e mostra um cartão por empréstimo, na ordem da API', async () => {
+    const pedidos = apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: EM_ABERTO },
+      'GET /objetos/o1/foto': { imagem: 'webp' },
+    })
+    montarLogado('/')
+    const secao = await screen.findByRole('region', { name: 'Empréstimos em aberto' })
+    const cartoes = await within(secao).findAllByRole('listitem')
+    expect(cartoes).toHaveLength(2)
+    expect(cartoes[0]).toHaveTextContent('Zelda')
+    expect(cartoes[0]).toHaveTextContent('com Bruno Lima')
+    expect(cartoes[0]).toHaveTextContent('06/11/2026 — Atrasado há 3 dias')
+    expect(within(cartoes[0]).getByText('Atrasado')).toHaveClass('tag', 'atrasado')
+    expect(within(cartoes[0]).getByRole('link')).toHaveAttribute('href', '/emprestimos/e2')
+    expect(cartoes[1]).toHaveTextContent('com Ana Souza')
+    expect(within(cartoes[1]).getByText('Vigente')).toBeInTheDocument()
+    expect(await within(cartoes[1]).findByRole('img', { name: 'Foto de Dom Casmurro' })).toBeInTheDocument()
+    expect(within(cartoes[0]).queryByRole('img')).toBeNull()  // sem foto: quadro com o ícone, decorativo
+    const pedido = pedidos.find(p => p.caminho === '/emprestimos')!
+    expect(pedido.query.getAll('situacao')).toEqual(['Vigente', 'Atrasado'])
+  })
+
+  it('sem empréstimos em aberto mostra "Nenhum empréstimo em aberto"', async () => {
+    apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: { filtros: ['Vigente', 'Atrasado'], itens: [], mensagem: 'Nenhum empréstimo encontrado para os filtros selecionados' } },
+    })
+    montarLogado('/')
+    const secao = await screen.findByRole('region', { name: 'Empréstimos em aberto' })
+    expect(await within(secao).findByText('Nenhum empréstimo em aberto')).toBeInTheDocument()
+    expect(within(secao).queryByRole('list')).toBeNull()
+  })
+
+  it('o cartão abre o detalhe do empréstimo', async () => {
+    apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: { ...EM_ABERTO, itens: [ATRASADO] } },
+      'GET /emprestimos/e2': { corpo: detalhe({ ...ATRASADO }) },
+    })
+    montarLogado('/')
+    const secao = await screen.findByRole('region', { name: 'Empréstimos em aberto' })
+    await userEvent.click(await within(secao).findByRole('link'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Zelda com Bruno Lima' })).toBeInTheDocument()
+  })
+
+  it('administrador pede os da conta escolhida (RN72)', async () => {
+    const pedidos = apiFalsa({
+      'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] },
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: { ...EM_ABERTO, itens: [] } },
+    })
+    montarLogado('/', CONTA_ADMIN)
+    await screen.findByText('Nenhum empréstimo em aberto')
+    expect(pedidos.filter(p => p.caminho === '/emprestimos').at(-1)?.query.get('conta')).toBe('c-admin')
+  })
+})
+
+describe('Início — devolução informada', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('o cartão do empréstimo com aviso mostra a tag "Devolução informada"', async () => {
+    apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: { filtros: ['Vigente', 'Atrasado'], itens: [COM_AVISO], mensagem: null } },
+    })
+    montarLogado('/')
+    const cartao = await screen.findByRole('link', { name: /Dom Casmurro/ })
+    expect(within(cartao).getByText('Devolução informada')).toBeInTheDocument()
   })
 })

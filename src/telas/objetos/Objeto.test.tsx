@@ -42,6 +42,7 @@ describe('Detalhe e histórico do objeto (HU14)', () => {
     montarLogado('/objetos/o1')
     expect(await screen.findByRole('heading', { level: 1, name: 'Dom Casmurro' })).toBeInTheDocument()
     const ana = (await screen.findByRole('heading', { level: 3, name: 'Ana Souza' })).closest('li')!
+    await userEvent.click(within(ana).getByRole('button', { name: 'Ana Souza' }))
     expect(ana).toHaveTextContent('01/10/2026')
     expect(ana).toHaveTextContent('31/10/2026')
     expect(ana).toHaveTextContent('Data de encerramento04/11/2026')
@@ -54,10 +55,44 @@ describe('Detalhe e histórico do objeto (HU14)', () => {
     expect(within(ana).getByRole('link', { name: 'Abrir empréstimo' })).toHaveAttribute('href', '/emprestimos/e1')
 
     const perdido = screen.getByRole('heading', { level: 3, name: 'Contato removido' }).closest('li')!
+    await userEvent.click(within(perdido).getByRole('button', { name: 'Contato removido' }))
     expect(perdido).toHaveTextContent('20/01/2026 (data em que deveria ter sido devolvido)')
     expect(perdido).toHaveTextContent('Motivo da não devoluçãoPerdeu na mudança')
     expect(perdido).toHaveTextContent('Texto removido junto com o contato')
     expect(perdido).toHaveTextContent('RenovaçõesNenhuma')
+  })
+
+  it('cada empréstimo do histórico começa compactado e amplia/compacta ao clicar', async () => {
+    apiFalsa(rotas())
+    montarLogado('/objetos/o1')
+    const ana = (await screen.findByRole('heading', { level: 3, name: 'Ana Souza' })).closest('li')!
+    const botao = within(ana).getByRole('button', { name: 'Ana Souza' })
+    expect(botao).toHaveAttribute('aria-expanded', 'false')
+    expect(ana).toHaveTextContent('01/10/2026 a 04/11/2026')  // resumo: período
+    expect(within(ana).getByText('Devolvido', { selector: '.tag' })).toBeInTheDocument()
+    expect(within(ana).getByRole('link', { name: 'Abrir empréstimo' })).toBeInTheDocument()
+    expect(ana).not.toHaveTextContent('Tempo emprestado')
+    await userEvent.click(botao)
+    expect(botao).toHaveAttribute('aria-expanded', 'true')
+    expect(ana).toHaveTextContent('Tempo emprestado34 dias')
+    await userEvent.click(botao)
+    expect(ana).not.toHaveTextContent('Tempo emprestado')
+  })
+
+  it('mostra a observação do objeto', async () => {
+    apiFalsa(rotas({}, { ...OBJETO, observacao: 'Capa dura, autografado' } as typeof OBJETO))
+    montarLogado('/objetos/o1')
+    await screen.findByRole('heading', { level: 1, name: 'Dom Casmurro' })
+    expect(screen.getByText('Capa dura, autografado').closest('dd')?.previousElementSibling).toHaveTextContent('Observação')
+  })
+
+  it('histórico mostra a foto da devolução quando houver', async () => {
+    const pedidos = apiFalsa(rotas({ 'GET /emprestimos/e1/foto-devolucao': { imagem: 'webp' } }, OBJETO, [{ ...DEVOLVIDO, tem_foto_devolucao: true }]))
+    montarLogado('/objetos/o1')
+    const ana = (await screen.findByRole('heading', { level: 3, name: 'Ana Souza' })).closest('li')!
+    await userEvent.click(within(ana).getByRole('button', { name: 'Ana Souza' }))
+    expect(await within(ana).findByRole('img', { name: 'Foto da devolução de Dom Casmurro' })).toBeInTheDocument()
+    expect(pedidos.map(p => p.caminho)).toContain('/emprestimos/e1/foto-devolucao')
   })
 
   it('objeto nunca emprestado mostra a mensagem da espec', async () => {
