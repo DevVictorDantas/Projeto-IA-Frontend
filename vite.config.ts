@@ -10,5 +10,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: true,
+    env: { VITE_API_URL: 'http://127.0.0.1:1' }, // pedido atrasado de um teste nunca chega a uma API de verdade
   },
 })
