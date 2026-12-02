@@ -22,3 +22,4 @@
                                     border-bottom: 0; border-right: 1px solid var(--borda); }
   .cartao-emprestimo .corpo { min-width: 0; padding: 10px 12px; }
 }
+.aviso-pendentes { margin: 0 0 16px; font-weight: 600; }

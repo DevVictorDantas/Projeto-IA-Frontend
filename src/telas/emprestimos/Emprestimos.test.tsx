@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
 import { ATRASADO, COM_AVISO, DEVOLVIDO, OPCOES, detalhe, item } from './exemplos'
 
 const LISTA = { filtros: ['Vigente', 'Atrasado', 'Encerrado'], itens: [ATRASADO, item(), DEVOLVIDO], mensagem: null }
@@ -60,7 +60,7 @@ describe('lista de empréstimos (HU12)', () => {
 
   it('administrador pede a lista da conta escolhida (RN72)', async () => {
     const pedidos = apiFalsa({
-      'GET /contas': { corpo: [{ id: 'c-admin', email: 'admin@ex.com', username: 'admin', perfil: 'Administrador', ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'GET /emprestimos': { corpo: LISTA },
     })
     montarLogado('/emprestimos', CONTA_ADMIN)

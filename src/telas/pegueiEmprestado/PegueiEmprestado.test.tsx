@@ -2,12 +2,9 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, CONTA_CONTATO, CONTA_DONO, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, CONTA_DONO, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
 import { limparFotos } from '../../util/fotos'
 import { DEVOLVIDO, SEM_LIGACAO, lista, pegado } from './exemplos'
-
-const nomesDoMenu = () =>
-  within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map(l => l.textContent)
 
 describe('Peguei emprestado — lista', () => {
   beforeEach(() => limparFotos())
@@ -15,7 +12,7 @@ describe('Peguei emprestado — lista', () => {
 
   it('"Em aberto" em cartões com o dono e "Histórico" em lista', async () => {
     apiFalsa({ 'GET /peguei-emprestado': { corpo: lista() } })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado', CONTA_DONO)
     const abertos = await screen.findByRole('region', { name: 'Em aberto' })
     const cartao = within(abertos).getByRole('link', { name: /Furadeira/ })
     expect(cartao).toHaveAttribute('href', '/peguei-emprestado/p1')
@@ -34,14 +31,14 @@ describe('Peguei emprestado — lista', () => {
   it('empréstimo com devolução informada mostra a tag no cartão', async () => {
     const aviso = { data_devolucao: '2026-12-01', comentario: null, informado_em: '2026-12-01T10:00:00-03:00' }
     apiFalsa({ 'GET /peguei-emprestado': { corpo: lista({ em_aberto: { itens: [pegado({ aviso_devolucao: aviso, pode_informar_devolucao: false })], mensagem: null } }) } })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado', CONTA_DONO)
     const cartao = within(await screen.findByRole('region', { name: 'Em aberto' })).getByRole('link', { name: /Furadeira/ })
     expect(within(cartao).getByText('Devolução informada')).toBeInTheDocument()
   })
 
   it('sem ligação: a mensagem e o botão "Tenho um código", sem as seções', async () => {
     apiFalsa({ 'GET /peguei-emprestado': { corpo: SEM_LIGACAO } })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado', CONTA_DONO)
     expect(await screen.findByText('Você ainda não tem empréstimos ligados à sua conta. Peça ao dono o código do convite.')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Tenho um código' }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('region', { name: 'Em aberto' })).not.toBeInTheDocument()
@@ -49,7 +46,7 @@ describe('Peguei emprestado — lista', () => {
 
   it('com ligação e sem empréstimos: as mensagens de cada seção', async () => {
     apiFalsa({ 'GET /peguei-emprestado': { corpo: { ...SEM_LIGACAO, ligacoes: 1, mensagem_sem_ligacao: null } } })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado', CONTA_DONO)
     expect(await screen.findByText('Nenhum empréstimo em aberto')).toBeInTheDocument()
     expect(screen.getByText('Nenhum empréstimo encerrado')).toBeInTheDocument()
   })
@@ -60,7 +57,7 @@ describe('Peguei emprestado — lista', () => {
       'GET /peguei-emprestado': () => ({ corpo: ligado ? lista() : SEM_LIGACAO }),
       'POST /peguei-emprestado/ligacoes': () => { ligado = true; return { corpo: { dono: { username: 'victor' } } } },
     })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado', CONTA_DONO)
     await screen.findByText(SEM_LIGACAO.mensagem_sem_ligacao!)
     await userEvent.click(screen.getAllByRole('button', { name: 'Tenho um código' })[0])
     const janela = screen.getByRole('dialog', { name: 'Tenho um código' })
@@ -72,12 +69,20 @@ describe('Peguei emprestado — lista', () => {
     expect(await screen.findByRole('region', { name: 'Em aberto' })).toBeInTheDocument()
   })
 
+  it('"Tenho um código" avisa que o código só vale na comunidade atual (RN107)', async () => {
+    apiFalsa({ 'GET /peguei-emprestado': { corpo: SEM_LIGACAO } })
+    montarLogado('/peguei-emprestado', CONTA_DONO)
+    await screen.findByText(SEM_LIGACAO.mensagem_sem_ligacao!)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Tenho um código' })[0])
+    expect(within(screen.getByRole('dialog')).getByText('O código só vale na comunidade Residencial Aurora.')).toBeInTheDocument()
+  })
+
   it('código inválido: a mensagem aparece na janela', async () => {
     apiFalsa({
       'GET /peguei-emprestado': { corpo: SEM_LIGACAO },
       'POST /peguei-emprestado/ligacoes': { status: 422, corpo: { detail: 'Código de convite inválido ou expirado', erros: ['Código de convite inválido ou expirado'] } },
     })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado', CONTA_DONO)
     await screen.findByText(SEM_LIGACAO.mensagem_sem_ligacao!)
     await userEvent.click(screen.getAllByRole('button', { name: 'Tenho um código' })[0])
     const janela = screen.getByRole('dialog', { name: 'Tenho um código' })
@@ -86,24 +91,7 @@ describe('Peguei emprestado — lista', () => {
     expect(await within(janela).findByText('Código de convite inválido ou expirado')).toBeInTheDocument()
   })
 
-  it('"Quero emprestar meus objetos": confirma, vira Dono e o menu completo aparece', async () => {
-    const pedidos = apiFalsa({
-      'GET /peguei-emprestado': { corpo: lista() },
-      'POST /auth/quero-emprestar': { corpo: { ...CONTA_CONTATO, perfil: 'Dono', modulos: CONTA_DONO.modulos } },
-    })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
-    expect(nomesDoMenu()).toEqual(['Peguei emprestado'])
-    await userEvent.click(await screen.findByRole('button', { name: 'Quero emprestar meus objetos' }))
-    const janela = screen.getByRole('dialog', { name: 'Quero emprestar meus objetos' })
-    expect(janela).toHaveTextContent('Sua conta passará a ter objetos, contatos e empréstimos. Continuar?')
-    await userEvent.click(within(janela).getByRole('button', { name: 'Continuar' }))
-    await waitFor(() => expect(nomesDoMenu()).toContain('Objetos'))
-    expect(pedidos.some(p => p.metodo === 'POST' && p.caminho === '/auth/quero-emprestar')).toBe(true)
-    expect(screen.queryByRole('button', { name: 'Quero emprestar meus objetos' })).not.toBeInTheDocument()
-    expect(JSON.parse(sessionStorage.getItem('emprestaAi.conta')!).perfil).toBe('Dono')
-  })
-
-  it('o Dono também usa a área, sem "Quero emprestar meus objetos"', async () => {
+  it('a área não tem mais "Quero emprestar meus objetos"', async () => {
     apiFalsa({ 'GET /peguei-emprestado': { corpo: lista() } })
     montarLogado('/peguei-emprestado', CONTA_DONO)
     await screen.findByRole('region', { name: 'Em aberto' })
@@ -112,7 +100,7 @@ describe('Peguei emprestado — lista', () => {
 
   it('administrador vê a área da conta escolhida (?conta=)', async () => {
     const pedidos = apiFalsa({
-      'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'GET /peguei-emprestado': { corpo: lista() },
     })
     montarLogado('/peguei-emprestado', CONTA_ADMIN)
@@ -134,7 +122,7 @@ describe('Peguei emprestado — detalhe e devolução informada', () => {
     apiFalsa({
       'GET /peguei-emprestado/p1': { corpo: pegado({ renovacoes: [{ texto: '25/11/2026: +5 (30/11/2026 → 05/12/2026)' }] }) },
     })
-    montarLogado('/peguei-emprestado/p1', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado/p1', CONTA_DONO)
     expect(await screen.findByRole('heading', { level: 1, name: 'Furadeira' })).toBeInTheDocument()
     const dados = document.querySelector('dl.dados') as HTMLElement
     expect(dados).toHaveTextContent('Donovictor')
@@ -154,7 +142,7 @@ describe('Peguei emprestado — detalhe e devolução informada', () => {
       'GET /peguei-emprestado/p2/foto': webp,
       'GET /peguei-emprestado/p2/foto-devolucao': webp,
     })
-    montarLogado('/peguei-emprestado/p2', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado/p2', CONTA_DONO)
     expect(await screen.findByRole('img', { name: 'Foto de Catan' })).toBeInTheDocument()
     expect(await screen.findByRole('img', { name: 'Foto da devolução de Catan' })).toBeInTheDocument()
     const dados = document.querySelector('dl.dados') as HTMLElement
@@ -167,13 +155,13 @@ describe('Peguei emprestado — detalhe e devolução informada', () => {
 
   it('empréstimo de outra pessoa (404) mostra a mensagem', async () => {
     apiFalsa({ 'GET /peguei-emprestado/p9': { status: 404, corpo: { detail: 'Empréstimo não encontrado' } } })
-    montarLogado('/peguei-emprestado/p9', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado/p9', CONTA_DONO)
     expect(await screen.findByText('Empréstimo não encontrado')).toBeInTheDocument()
   })
 
   it('"Informar devolução" sem foto: "Anexe uma foto do objeto" e nada é enviado', async () => {
     const pedidos = apiFalsa({ 'GET /peguei-emprestado/p1': { corpo: pegado() } })
-    montarLogado('/peguei-emprestado/p1', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado/p1', CONTA_DONO)
     await userEvent.click(await screen.findByRole('button', { name: 'Informar devolução' }))
     const janela = screen.getByRole('dialog', { name: 'Informar devolução — Furadeira' })
     await userEvent.click(within(janela).getByRole('button', { name: 'Informar devolução' }))
@@ -194,7 +182,7 @@ describe('Peguei emprestado — detalhe e devolução informada', () => {
         return { corpo: item }
       },
     })
-    montarLogado('/peguei-emprestado/p1', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado/p1', CONTA_DONO)
     await userEvent.click(await screen.findByRole('button', { name: 'Informar devolução' }))
     const janela = screen.getByRole('dialog', { name: 'Informar devolução — Furadeira' })
     await userEvent.upload(within(janela).getByLabelText(/^Foto do objeto/), foto())
@@ -216,7 +204,7 @@ describe('Peguei emprestado — detalhe e devolução informada', () => {
 
   it('foto de outro tipo é recusada na tela', async () => {
     const pedidos = apiFalsa({ 'GET /peguei-emprestado/p1': { corpo: pegado() } })
-    montarLogado('/peguei-emprestado/p1', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado/p1', CONTA_DONO)
     await userEvent.click(await screen.findByRole('button', { name: 'Informar devolução' }))
     const janela = screen.getByRole('dialog', { name: 'Informar devolução — Furadeira' })
     await userEvent.upload(within(janela).getByLabelText(/^Foto do objeto/), foto('foto.gif', 'image/gif'), { applyAccept: false })
@@ -227,7 +215,7 @@ describe('Peguei emprestado — detalhe e devolução informada', () => {
 
   it('aviso recusado pelo dono: mostra a mensagem e deixa informar de novo', async () => {
     apiFalsa({ 'GET /peguei-emprestado/p1': { corpo: pegado({ aviso_recusado_em: '2026-12-04T14:00:00-03:00', aviso_recusado_informado_em: '2026-12-02T09:00:00-03:00' }) } })
-    montarLogado('/peguei-emprestado/p1', CONTA_CONTATO)
+    montarLogado('/peguei-emprestado/p1', CONTA_DONO)
     expect(await screen.findByText('O dono não confirmou a devolução informada em 02/12/2026')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Informar devolução' })).toBeInTheDocument()
   })

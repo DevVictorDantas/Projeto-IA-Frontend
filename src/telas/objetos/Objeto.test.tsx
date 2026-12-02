@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado } from '../../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../../test/apiFalsa'
 import { OPCOES, detalhe, item } from '../emprestimos/exemplos'
 
 const OBJETO = {
@@ -162,7 +162,7 @@ describe('Detalhe e histórico do objeto (HU14)', () => {
   })
 
   it('administrador consulta o objeto na conta escolhida (RN72)', async () => {
-    const pedidos = apiFalsa(rotas({ 'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] } }))
+    const pedidos = apiFalsa(rotas({ 'GET /participacoes': { corpo: PARTICIPACOES_ADMIN } }))
     montarLogado('/objetos/o1', CONTA_ADMIN)
     await screen.findByRole('heading', { level: 1, name: 'Dom Casmurro' })
     await waitFor(() => expect(pedidos.filter(p => p.caminho.startsWith('/objetos/o1')).every(p => p.query.get('conta') === 'c-admin')).toBe(true))

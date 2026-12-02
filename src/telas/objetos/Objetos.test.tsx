@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
 
 const CATEGORIAS = ['CD', 'DVD/Blu-ray', 'Video game', 'Livro', 'Jogo de tabuleiro', 'Ferramentas', 'Outros']
 
@@ -160,7 +160,7 @@ describe('Objetos (HU02–HU05)', () => {
 
   it('administrador lista e cadastra na conta escolhida (RN72)', async () => {
     const pedidos = apiFalsa(rotas({
-      'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'POST /objetos': { status: 201, corpo: LISTA.itens[0] },
     }))
     montarLogado('/objetos', CONTA_ADMIN)

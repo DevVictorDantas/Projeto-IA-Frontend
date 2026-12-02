@@ -1,19 +1,26 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, CONTA_CONTATO, CONTA_DONO, apiFalsa, montarLogado } from '../test/apiFalsa'
+import { guardarComunidade } from '../api/cliente'
+import {
+  COMUNIDADE_A, COMUNIDADE_B, CONTA_ADMIN, CONTA_DONO, CONTA_MEMBRO_2C, CONTA_SEM_COMUNIDADE, PARTICIPACOES_ADMIN,
+  apiFalsa, montarLogado,
+} from '../test/apiFalsa'
 
-const CONTAS = [
-  { ...CONTA_ADMIN, ativa: true },
-  { id: 'c-victor', email: 'victor@exemplo.com', username: 'victor', perfil: 'Dono', ativa: true },
-  { id: 'c-velha', email: 'velha@exemplo.com', username: 'velha', perfil: 'Dono', ativa: false },
-]
+const PARTICIPACOES = {
+  pendentes: [],
+  membros: [
+    ...PARTICIPACOES_ADMIN.membros,
+    { id: 'p-victor', conta_id: 'c-victor', username: 'victor', email: 'victor@exemplo.com', papel: 'Membro', situacao: 'Aprovada', pedido_em: '2026-11-02T10:00:00Z' },
+    { id: 'p-velha', conta_id: 'c-velha', username: 'velha', email: 'velha@exemplo.com', papel: 'Membro', situacao: 'Suspensa', pedido_em: '2026-11-03T10:00:00Z' },
+  ],
+}
 
 describe('conta de trabalho do administrador (RN72)', () => {
   afterEach(() => { vi.unstubAllGlobals() })
 
-  it('começa na própria conta e lista só as contas ativas', async () => {
-    apiFalsa({ 'GET /contas': { corpo: CONTAS } })
+  it('começa na própria conta e lista só os membros aprovados da comunidade', async () => {
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES } })
     montarLogado('/configuracoes', CONTA_ADMIN)
     const seletor = await screen.findByLabelText('Trabalhando na conta')
     expect(await screen.findByRole('option', { name: 'admin@ex.com (minha conta)' })).toBeInTheDocument()
@@ -22,7 +29,7 @@ describe('conta de trabalho do administrador (RN72)', () => {
   })
 
   it('a escolha fica guardada durante a sessão', async () => {
-    apiFalsa({ 'GET /contas': { corpo: CONTAS } })
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES } })
     montarLogado('/configuracoes', CONTA_ADMIN)
     await screen.findByRole('option', { name: 'victor@exemplo.com' })
     await userEvent.selectOptions(screen.getByLabelText('Trabalhando na conta'), 'c-victor')
@@ -30,11 +37,81 @@ describe('conta de trabalho do administrador (RN72)', () => {
     expect(sessionStorage.getItem('emprestaAi.contaTrabalho')).toBe('c-victor')
   })
 
-  it('o dono não vê o seletor', async () => {
+  it('o membro não vê o seletor nem pede a lista de participações', async () => {
     const pedidos = apiFalsa({})
     montarLogado('/configuracoes')
     expect(screen.queryByLabelText('Trabalhando na conta')).not.toBeInTheDocument()
-    expect(pedidos.some(p => p.caminho === '/contas')).toBe(false)
+    expect(pedidos.some(p => p.caminho === '/participacoes')).toBe(false)
+  })
+})
+
+describe('seletor de comunidade', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('aparece com 2 comunidades e não com 1', () => {
+    apiFalsa({})
+    montarLogado('/configuracoes', CONTA_MEMBRO_2C)
+    expect(screen.getByLabelText('Comunidade')).toHaveValue('cm-a')
+    expect(screen.getByRole('option', { name: 'Vila Brisa' })).toBeInTheDocument()
+  })
+
+  it('não aparece com 1 comunidade', () => {
+    apiFalsa({})
+    montarLogado('/configuracoes', CONTA_DONO)
+    expect(screen.queryByLabelText('Comunidade')).not.toBeInTheDocument()
+  })
+
+  it('aparece para a plataforma mesmo com 1 comunidade', async () => {
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES } })
+    montarLogado('/configuracoes', CONTA_ADMIN)
+    expect(screen.getByLabelText('Comunidade')).toBeInTheDocument()
+  })
+
+  it('trocar guarda a comunidade, apaga a conta de trabalho, volta ao início e o pedido seguinte leva X-Comunidade', async () => {
+    const pedidos = apiFalsa({
+      'GET /participacoes': { corpo: PARTICIPACOES },
+      'GET /painel': { corpo: { hoje: '2026-12-01', vencem_em_breve: { itens: [], mensagem: 'Nenhum' }, atrasados: { itens: [], mensagem: 'Nenhum' } } },
+      'GET /emprestimos': { corpo: { filtros: [], itens: [], mensagem: 'Nenhum' } },
+    })
+    montarLogado('/emprestimos', { ...CONTA_ADMIN, comunidades: [{ ...COMUNIDADE_A, papel: 'Administrador' }, { ...COMUNIDADE_B, papel: 'Administrador' }] })
+    await screen.findByRole('option', { name: 'victor@exemplo.com' })
+    await userEvent.selectOptions(screen.getByLabelText('Trabalhando na conta'), 'c-victor')
+    expect(sessionStorage.getItem('emprestaAi.contaTrabalho')).toBe('c-victor')
+    await userEvent.selectOptions(screen.getByLabelText('Comunidade'), 'cm-b')
+    expect(sessionStorage.getItem('emprestaAi.comunidade')).toBe('cm-b')
+    expect(sessionStorage.getItem('emprestaAi.contaTrabalho')).toBeNull()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Início' })).toBeInTheDocument()
+    await waitFor(() => expect(pedidos.filter(p => p.caminho === '/painel' && p.cabecalhos.get('X-Comunidade') === 'cm-b')).not.toHaveLength(0))
+    const doPainel = pedidos.filter(p => p.caminho === '/painel').at(-1)!
+    expect(doPainel.query.get('conta')).not.toBe('c-victor')
+  })
+
+  it('trocar guarda a última comunidade usada da conta (RN102)', async () => {
+    apiFalsa({})
+    localStorage.removeItem('emprestaAi.ultimaComunidade.c-dois')
+    montarLogado('/configuracoes', CONTA_MEMBRO_2C)
+    await userEvent.selectOptions(screen.getByLabelText('Comunidade'), 'cm-b')
+    expect(localStorage.getItem('emprestaAi.ultimaComunidade.c-dois')).toBe('cm-b')
+  })
+
+  it('a comunidade mudando por outro caminho zera a conta de trabalho e recarrega /participacoes da nova comunidade', async () => {
+    const pedidos = apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES } })
+    const conta = { ...CONTA_ADMIN, comunidades: [{ ...COMUNIDADE_A, papel: 'Administrador' as const }, { ...COMUNIDADE_B, papel: 'Administrador' as const }] }
+    montarLogado('/configuracoes', conta)
+    await screen.findByRole('option', { name: 'victor@exemplo.com' })
+    await userEvent.selectOptions(screen.getByLabelText('Trabalhando na conta'), 'c-victor')
+    expect(sessionStorage.getItem('emprestaAi.contaTrabalho')).toBe('c-victor')
+    act(() => { guardarComunidade('cm-b') })
+    await waitFor(() => expect(sessionStorage.getItem('emprestaAi.contaTrabalho')).toBeNull())
+    await waitFor(() => expect(pedidos.some(p => p.caminho === '/participacoes' && p.query.get('c') === 'cm-b')).toBe(true))
+  })
+
+  it('o menu segue os módulos da comunidade escolhida', async () => {
+    apiFalsa({})
+    montarLogado('/configuracoes', CONTA_MEMBRO_2C)
+    expect(nomesDoMenu()).toContain('Empréstimos')
+    await userEvent.selectOptions(screen.getByLabelText('Comunidade'), 'cm-b')
+    expect(nomesDoMenu()).toEqual(['Objetos', 'Contatos', 'Minhas comunidades'])
   })
 })
 
@@ -47,37 +124,53 @@ const PEGUEI_VAZIO = {
 const nomesDoMenu = () =>
   within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link').map(l => l.textContent)
 
-describe('menu pelos módulos que a conta pode consultar', () => {
+describe('menu pelos módulos da comunidade e pelo papel', () => {
   afterEach(() => { vi.unstubAllGlobals() })
 
-  it('Contato vê só "Peguei emprestado"', async () => {
-    apiFalsa({ 'GET /peguei-emprestado': { corpo: PEGUEI_VAZIO } })
-    montarLogado('/peguei-emprestado', CONTA_CONTATO)
-    expect(nomesDoMenu()).toEqual(['Peguei emprestado'])
-    expect(screen.getByRole('link', { name: 'Peguei emprestado' })).toHaveAttribute('href', '/peguei-emprestado')
-  })
-
-  it('Dono vê o menu de hoje mais "Peguei emprestado"', () => {
+  it('membro vê o menu de hoje mais "Minhas comunidades", sem Membros, Comunidades nem Contas', () => {
     apiFalsa({})
     montarLogado('/configuracoes', CONTA_DONO)
-    expect(nomesDoMenu()).toEqual(['Início', 'Objetos', 'Contatos', 'Empréstimos', 'Configurações', 'Peguei emprestado'])
+    expect(nomesDoMenu()).toEqual(['Início', 'Objetos', 'Contatos', 'Empréstimos', 'Configurações', 'Peguei emprestado', 'Minhas comunidades'])
   })
 
   it('módulo sem permissão de consultar some do menu', () => {
     apiFalsa({})
-    montarLogado('/configuracoes', { ...CONTA_DONO, modulos: ['objetos', 'pontos_facultativos'] })
-    expect(nomesDoMenu()).toEqual(['Objetos', 'Configurações'])
+    montarLogado('/configuracoes', { ...CONTA_DONO, comunidades: [{ ...COMUNIDADE_A, modulos: ['objetos', 'pontos_facultativos'] }] })
+    expect(nomesDoMenu()).toEqual(['Objetos', 'Configurações', 'Minhas comunidades'])
   })
 
-  it('sessão antiga, sem módulos guardados, mantém o menu de hoje do perfil', () => {
-    apiFalsa({})
-    montarLogado('/configuracoes', { id: 'c-dono', email: 'dono@ex.com', username: 'dono', perfil: 'Dono' })
-    expect(nomesDoMenu()).toEqual(['Início', 'Objetos', 'Contatos', 'Empréstimos', 'Configurações'])
+  it('administrador da comunidade vê "Membros", mas não "Comunidades" nem "Contas"', async () => {
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES } })
+    montarLogado('/configuracoes', { ...CONTA_DONO, comunidades: [{ ...COMUNIDADE_A, papel: 'Administrador' }] })
+    expect(nomesDoMenu()).toContain('Membros')
+    expect(nomesDoMenu()).not.toContain('Comunidades')
+    expect(nomesDoMenu()).not.toContain('Contas')
+    await screen.findByLabelText('Trabalhando na conta')
   })
 
-  it('Contato que abre o início vai para "Peguei emprestado"', async () => {
+  it('administrador da plataforma vê "Membros", "Comunidades" e "Contas"', async () => {
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES } })
+    montarLogado('/configuracoes', CONTA_ADMIN)
+    expect(nomesDoMenu()).toEqual(expect.arrayContaining(['Membros', 'Comunidades', 'Contas', 'Minhas comunidades']))
+    await screen.findByLabelText('Trabalhando na conta')
+  })
+
+  it('início de quem não consulta empréstimos vai para "Peguei emprestado"', async () => {
     apiFalsa({ 'GET /peguei-emprestado': { corpo: PEGUEI_VAZIO } })
-    montarLogado('/', CONTA_CONTATO)
+    montarLogado('/', { ...CONTA_DONO, comunidades: [{ ...COMUNIDADE_A, modulos: ['peguei_emprestado'] }] })
     expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
+  })
+
+  it('conta sem comunidades cai em "Minhas comunidades", em qualquer rota', async () => {
+    apiFalsa({})
+    montarLogado('/objetos', CONTA_SEM_COMUNIDADE)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Minhas comunidades' })).toBeInTheDocument()
+    expect(nomesDoMenu()).toEqual(['Minhas comunidades'])
+  })
+
+  it('"/membros" é só de administrador', () => {
+    apiFalsa({})
+    montarLogado('/membros', CONTA_DONO)
+    expect(screen.queryByRole('heading', { level: 1, name: 'Membros' })).not.toBeInTheDocument()
   })
 })

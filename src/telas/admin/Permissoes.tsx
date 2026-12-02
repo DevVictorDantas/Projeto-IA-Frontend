@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
 import { ListaErros } from '../../componentes/Modal'
 import { useAviso } from '../../contexto/aviso'
+import { useComunidade } from '../../contexto/comunidade'
 import { useDados } from '../../util/useDados'
 
-// Tela de permissões por perfil e módulo — FORA DA ESPEC (pedido do dono; substitui RN68–RN70).
+// Tela de permissões por papel (Administrador e Membro) e módulo, na comunidade atual — FORA DA ESPEC (pedido do dono; substitui RN68–RN70).
 
 const MODULOS = [
   { chave: 'objetos', rotulo: 'Objetos' },
@@ -23,7 +24,7 @@ const OPERACOES = [
   { chave: 'exclusivo_dono', rotulo: 'Exclusivo dono' },
 ] as const
 
-const PERFIS = ['Administrador', 'Dono', 'Contato'] as const
+const PERFIS = ['Administrador', 'Membro'] as const
 
 type Modulo = (typeof MODULOS)[number]['chave']
 type Operacao = (typeof OPERACOES)[number]['chave']
@@ -105,6 +106,7 @@ function CartaoPerfil({ perfil, salvo, aoSalvar }: { perfil: string; salvo: Perm
 }
 
 export function Permissoes() {
+  const { atual } = useComunidade()
   const todas = useDados<Todas>('/permissoes')
   // Guarda o que foi salvo por último em cada perfil, para saber o que ainda não foi salvo.
   const [salvos, setSalvos] = useState<Partial<Todas>>({})
@@ -115,9 +117,9 @@ export function Permissoes() {
         <h1>Permissões</h1>
       </div>
       <p className="nota permissoes-nota">
-        Marque o que cada perfil pode fazer em cada módulo. <strong>Exclusivo dono</strong> marcado: o perfil também vê e altera
-        os dados das outras contas; desmarcado: só os da própria conta. As mudanças valem na próxima ação de cada conta
-        e só são gravadas ao clicar em <strong>Salvar perfil</strong>. Gerenciar contas e permissões é sempre do administrador.
+        Papéis da comunidade <strong>{atual?.nome}</strong>: marque o que cada um pode fazer em cada módulo. <strong>Exclusivo dono</strong> marcado: o papel também vê e altera
+        os dados das outras contas da comunidade; desmarcado: só os da própria conta. As mudanças valem na próxima ação de cada conta
+        e só são gravadas ao clicar em <strong>Salvar perfil</strong>. Aprovar membros e mudar permissões é sempre do administrador.
       </p>
       {todas.erro && <div className="aviso erro" role="alert">{todas.erro[0]}</div>}
       {!todas.dados && !todas.erro && <p className="suave">Carregando…</p>}

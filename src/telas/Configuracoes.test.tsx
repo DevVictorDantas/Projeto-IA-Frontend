@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
 
 type Marcas = { carnaval: boolean; cinzas: boolean; corpus_christi: boolean }
 
@@ -133,7 +133,7 @@ describe('Configurações — pontos facultativos na lista de datas não úteis 
   })
 
   it('administrador lê e muda os pontos da conta em que trabalha (RN72)', async () => {
-    const pedidos = rotas({ 'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] } })
+    const pedidos = rotas({ 'GET /participacoes': { corpo: PARTICIPACOES_ADMIN } })
     montarLogado('/configuracoes', CONTA_ADMIN)
     await screen.findByText('Carnaval (segunda e terça)')
     await waitFor(() => expect(pedidos.filter(p => p.caminho === URL_PONTOS).at(-1)?.query.get('conta')).toBe('c-admin'))

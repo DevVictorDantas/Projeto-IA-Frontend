@@ -48,6 +48,34 @@ export function limparSessao(): void {
   }
 }
 
+const CHAVE_COMUNIDADE = 'emprestaAi.comunidade'
+const ouvintesComunidade = new Set<() => void>()
+
+/** Comunidade em que se está trabalhando; vai no cabeçalho X-Comunidade de todo pedido. */
+export function lerComunidade(): string | null {
+  try {
+    return sessionStorage.getItem(CHAVE_COMUNIDADE)
+  } catch {
+    return null
+  }
+}
+
+export function guardarComunidade(id: string | null): void {
+  try {
+    if (id) sessionStorage.setItem(CHAVE_COMUNIDADE, id)
+    else sessionStorage.removeItem(CHAVE_COMUNIDADE)
+  } catch {
+    // sem storage: a comunidade vale só até recarregar a página
+  }
+  ouvintesComunidade.forEach(fn => fn())
+}
+
+/** Avisa quando a comunidade guardada muda (para o React). Devolve a função de cancelar. */
+export function aoMudarComunidade(fn: () => void): () => void {
+  ouvintesComunidade.add(fn)
+  return () => ouvintesComunidade.delete(fn)
+}
+
 export function sessaoVencida(sessao: DadosSessao, agora = Date.now()): boolean {
   return Date.parse(sessao.expiraEm) <= agora
 }
@@ -107,6 +135,8 @@ async function pedir(caminho: string, opcoes: OpcoesPedido): Promise<{ resposta:
   const formulario = opcoes.corpo instanceof FormData
   const cabecalhos = new Headers()
   if (sessao) cabecalhos.set('Authorization', `Bearer ${sessao.token}`)
+  const comunidade = lerComunidade()
+  if (comunidade) cabecalhos.set('X-Comunidade', comunidade)
   // FormData: sem Content-Type, para o navegador definir o multipart com o boundary.
   if (opcoes.corpo !== undefined && !formulario) cabecalhos.set('Content-Type', 'application/json')
 

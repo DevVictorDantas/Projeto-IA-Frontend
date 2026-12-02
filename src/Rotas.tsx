@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Casca } from './componentes/Casca'
+import { useComunidade } from './contexto/comunidade'
 import { podeConsultar, useSessao } from './sessao/contexto'
 import { DetalhePegueiEmprestado } from './telas/pegueiEmprestado/DetalhePegueiEmprestado'
 import { PegueiEmprestado } from './telas/pegueiEmprestado/PegueiEmprestado'
 import { Configuracoes } from './telas/Configuracoes'
 import { Contas } from './telas/admin/Contas'
+import { Comunidades } from './telas/admin/Comunidades'
+import { Membros } from './telas/admin/Membros'
+import { MinhasComunidades } from './telas/MinhasComunidades'
 import { Permissoes } from './telas/admin/Permissoes'
 import { Contatos } from './telas/contatos/Contatos'
 import { Emprestimo } from './telas/emprestimos/Emprestimo'
@@ -24,17 +28,39 @@ function ComSessao({ children }: { children: ReactNode }) {
   return children
 }
 
-/** Contas e permissões: só o perfil Administrador (RN64). Os demais voltam para o início. */
+/** Permissões e Membros: administrador da comunidade ou da plataforma. Os demais voltam para o início. */
 function SoAdministrador({ children }: { children: ReactNode }) {
-  const { conta } = useSessao()
-  if (conta?.perfil !== 'Administrador') return <Navigate to="/" replace />
+  const { admin } = useComunidade()
+  if (!admin) return <Navigate to="/" replace />
   return children
 }
 
-/** Início: quem não consulta empréstimos (ex.: perfil Contato) vai para "Peguei emprestado". */
-function TelaInicial() {
+/** Comunidades e Contas: só o administrador da plataforma. */
+function SoPlataforma({ children }: { children: ReactNode }) {
   const { conta } = useSessao()
-  if (!podeConsultar(conta, 'emprestimos') && podeConsultar(conta, 'peguei_emprestado')) {
+  if (!conta?.administrador_plataforma) return <Navigate to="/" replace />
+  return children
+}
+
+/**
+ * Conta sem comunidade aprovada só tem "Minhas comunidades" (a plataforma também Comunidades e Contas):
+ * as demais rotas levam para lá.
+ */
+function ComComunidade({ children }: { children: ReactNode }) {
+  const { conta } = useSessao()
+  const local = useLocation()
+  if (conta && conta.comunidades.length === 0) {
+    if (conta.administrador_plataforma && local.pathname === '/') return <Navigate to="/comunidades" replace />
+    const livre = conta.administrador_plataforma && ['/comunidades', '/contas'].includes(local.pathname)
+    if (!livre) return <Navigate to="/minhas-comunidades" replace />
+  }
+  return children
+}
+
+/** Início: quem não consulta empréstimos na comunidade atual vai para "Peguei emprestado". */
+function TelaInicial() {
+  const { atual } = useComunidade()
+  if (!podeConsultar(atual, 'emprestimos') && podeConsultar(atual, 'peguei_emprestado')) {
     return <Navigate to="/peguei-emprestado" replace />
   }
   return <Inicio />
@@ -46,17 +72,20 @@ export function Rotas() {
       <Route path="/entrar" element={<Entrar />} />
       <Route path="/criar-conta" element={<CriarConta />} />
       <Route element={<ComSessao><Casca /></ComSessao>}>
-        <Route index element={<TelaInicial />} />
-        <Route path="objetos" element={<Objetos />} />
-        <Route path="objetos/:id" element={<Objeto />} />
-        <Route path="contatos" element={<Contatos />} />
-        <Route path="emprestimos" element={<Emprestimos />} />
-        <Route path="emprestimos/:id" element={<Emprestimo />} />
-        <Route path="configuracoes" element={<Configuracoes />} />
-        <Route path="peguei-emprestado" element={<PegueiEmprestado />} />
-        <Route path="peguei-emprestado/:id" element={<DetalhePegueiEmprestado />} />
-        <Route path="contas" element={<SoAdministrador><Contas /></SoAdministrador>} />
-        <Route path="permissoes" element={<SoAdministrador><Permissoes /></SoAdministrador>} />
+        <Route path="minhas-comunidades" element={<MinhasComunidades />} />
+        <Route path="comunidades" element={<ComComunidade><SoPlataforma><Comunidades /></SoPlataforma></ComComunidade>} />
+        <Route path="contas" element={<ComComunidade><SoPlataforma><Contas /></SoPlataforma></ComComunidade>} />
+        <Route path="membros" element={<ComComunidade><SoAdministrador><Membros /></SoAdministrador></ComComunidade>} />
+        <Route path="permissoes" element={<ComComunidade><SoAdministrador><Permissoes /></SoAdministrador></ComComunidade>} />
+        <Route index element={<ComComunidade><TelaInicial /></ComComunidade>} />
+        <Route path="objetos" element={<ComComunidade><Objetos /></ComComunidade>} />
+        <Route path="objetos/:id" element={<ComComunidade><Objeto /></ComComunidade>} />
+        <Route path="contatos" element={<ComComunidade><Contatos /></ComComunidade>} />
+        <Route path="emprestimos" element={<ComComunidade><Emprestimos /></ComComunidade>} />
+        <Route path="emprestimos/:id" element={<ComComunidade><Emprestimo /></ComComunidade>} />
+        <Route path="configuracoes" element={<ComComunidade><Configuracoes /></ComComunidade>} />
+        <Route path="peguei-emprestado" element={<ComComunidade><PegueiEmprestado /></ComComunidade>} />
+        <Route path="peguei-emprestado/:id" element={<ComComunidade><DetalhePegueiEmprestado /></ComComunidade>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

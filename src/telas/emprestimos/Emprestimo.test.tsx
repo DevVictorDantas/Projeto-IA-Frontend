@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado, type Rotas } from '../../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado, type Rotas } from '../../test/apiFalsa'
 import { limparFotos } from '../../util/fotos'
 import { ATRASADO, COM_AVISO, DEVOLVIDO, detalhe, item } from './exemplos'
 import { hojeBrasilia } from './datas'
@@ -174,7 +174,7 @@ describe('detalhe do empréstimo', () => {
 
   it('administrador: ações vão com ?conta= (RN72)', async () => {
     const pedidos = apiFalsa({
-      'GET /contas': { corpo: [{ id: 'c-admin', email: 'admin@ex.com', username: 'admin', perfil: 'Administrador', ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'GET /emprestimos/e1': { corpo: detalhe() },
       'PATCH /emprestimos/e1': { corpo: item() },
     })

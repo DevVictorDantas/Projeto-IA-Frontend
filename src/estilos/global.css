@@ -256,11 +256,12 @@ form .escolha-tipo label.opcao.marcada { border-color: var(--azul-acao); backgro
 .escolha-tipo input { margin: 3px 0 0; accent-color: var(--azul-acao); flex: none; }
 .escolha-tipo .texto-opcao { display: flex; flex-direction: column; min-width: 0; }
 
-/* Administrador: conta em que está trabalhando (RN72), no topo das telas de dados */
-.conta-trabalho { display: flex; justify-content: flex-end; margin: -8px 0 16px; }
-.conta-trabalho label { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500; color: var(--suave); margin: 0; }
-.conta-trabalho select { padding: 7px 14px; border: 1px solid var(--borda-forte); border-radius: 100px; background: #fff; color: var(--texto); max-width: 340px; }
-.conta-trabalho select:focus-visible { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px rgba(0, 152, 252, .22); }
+/* Administrador: conta em que está trabalhando (RN72), discreta no rodapé do menu lateral,
+   só nas telas de dados. Com o menu compactado, some: amplie o menu para trocar de conta. */
+.lateral .conta .conta-trabalho { display: flex; flex-direction: column; gap: 3px; margin: 0; font-size: 12px; font-weight: 400; color: var(--suave); }
+.lateral .conta .conta-trabalho select { width: 100%; padding: 3px 6px; font-size: 12px; border: 1px solid var(--borda); border-radius: 6px; background: transparent; color: var(--suave); }
+.lateral .conta .conta-trabalho select:focus-visible { outline: none; border-color: var(--azul); box-shadow: 0 0 0 2px rgba(0, 152, 252, .22); }
+.casca.compacta .lateral .conta .conta-trabalho { display: none; }
 
 /* Tela de permissões (FORA DA ESPEC) */
 .permissoes-nota { margin: 0 0 20px; max-width: 80ch; }
@@ -331,9 +332,7 @@ form .escolha-tipo label.opcao.marcada { border-color: var(--azul-acao); backgro
   .painel .cab-sec { padding: 14px 16px; }
   .painel li { padding: 12px 16px; }
   .painel .cartao .vazio { padding: 14px 16px 16px; }
-  .conta-trabalho { margin: 0 0 12px; }
-  .conta-trabalho label { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }
-  .conta-trabalho select { max-width: none; width: 100%; }
+  .casca.compacta .lateral .conta .conta-trabalho { display: flex; }
   .cartao.tabela .cabeca-cartao { flex-direction: column; align-items: stretch; padding: 16px 16px 4px; }
   .cartao.tabela .cabeca-cartao button { justify-content: center; }
   .cartao.tabela .nota-cartao { padding: 12px 16px; }

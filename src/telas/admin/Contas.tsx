@@ -7,41 +7,31 @@ import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { useSessao } from '../../sessao/contexto'
 import { useDados } from '../../util/useDados'
 
-type Conta = { id: string; email: string; username: string; perfil: string; ativa: boolean; criado_em: string }
+type Conta = { id: string; email: string; username: string; administrador_plataforma: boolean; ativa: boolean; criado_em: string }
+type Comunidade = { id: string; nome: string; ativa: boolean }
 
 type Janela =
   | { tipo: 'nova' }
-  | { tipo: 'perfil'; conta: Conta }
+  | { tipo: 'plataforma'; conta: Conta }
   | { tipo: 'senha'; conta: Conta }
   | { tipo: 'desativar'; conta: Conta }
-
-const PERFIS = ['Dono', 'Contato', 'Administrador']
 
 function campo(dados: FormData, nome: string): string {
   return String(dados.get(nome) ?? '')
 }
 
-function SeletorPerfil({ valor = 'Dono' }: { valor?: string }) {
-  return (
-    <label>
-      Perfil
-      <select name="perfil" defaultValue={valor}>
-        {PERFIS.map(p => <option key={p} value={p}>{p}</option>)}
-      </select>
-    </label>
-  )
-}
-
-/** HU18 — Gerenciar contas (só o perfil Administrador; a rota já barra o Dono). */
+/** HU18 — Gerenciar contas (só o administrador da plataforma; a rota já barra os demais). */
 export function Contas() {
   const { conta: eu } = useSessao()
   const { recarregarContas } = useContaTrabalho()
   const avisar = useAviso()
   const contas = useDados<Conta[]>('/contas')
+  const comunidades = useDados<Comunidade[]>('/comunidades')
+  const ativas = (comunidades.dados ?? []).filter(c => c.ativa)
   const [janela, setJanela] = useState<Janela | null>(null)
   const fechar = () => setJanela(null)
 
-  async function alterar(conta: Conta, mudanca: Partial<Pick<Conta, 'perfil' | 'ativa'>> & { senha?: string }) {
+  async function alterar(conta: Conta, mudanca: Partial<Pick<Conta, 'administrador_plataforma' | 'ativa'>> & { senha?: string }) {
     await api(`/contas/${conta.id}`, { metodo: 'PATCH', corpo: mudanca })
     contas.recarregar()
     recarregarContas()
@@ -73,16 +63,21 @@ export function Contas() {
         ) : (
           <table>
             <thead>
-              <tr><th>Nome de usuário</th><th>E-mail</th><th>Perfil e situação</th><th><span className="sr">Ações</span></th></tr>
+              <tr><th>Nome de usuário</th><th>E-mail</th><th>Situação</th><th><span className="sr">Ações</span></th></tr>
             </thead>
             <tbody>
               {contas.dados.map(c => (
                 <tr key={c.id}>
                   <td className="titulo-linha">{c.username}{c.id === eu?.id && <span className="suave pequeno"> (você)</span>}</td>
                   <td data-rotulo="E-mail">{c.email}</td>
-                  <td data-rotulo="Perfil e situação"><span className={`tag ${c.ativa ? 'vigente' : 'encerrado'}`}>{c.perfil} — {c.ativa ? 'ativa' : 'desativada'}</span></td>
+                  <td data-rotulo="Situação">
+                    <span className="tags">
+                      <span className={`tag ${c.ativa ? 'vigente' : 'encerrado'}`}>{c.ativa ? 'ativa' : 'desativada'}</span>
+                      {c.administrador_plataforma && <span className="tag informada">Administrador da plataforma</span>}
+                    </span>
+                  </td>
                   <td className="acoes">
-                    <button type="button" className="sec" onClick={() => setJanela({ tipo: 'perfil', conta: c })}>Alterar perfil</button>
+                    <button type="button" className="sec" onClick={() => setJanela({ tipo: 'plataforma', conta: c })}>Administração da plataforma</button>
                     <button type="button" className="sec" onClick={() => setJanela({ tipo: 'senha', conta: c })}>Redefinir senha</button>
                     {c.ativa
                       ? <button type="button" className="perigo" onClick={() => setJanela({ tipo: 'desativar', conta: c })}>Desativar</button>
@@ -104,7 +99,8 @@ export function Contas() {
               email: campo(dados, 'email').trim(),
               username: campo(dados, 'username').trim(),
               senha: campo(dados, 'senha'),
-              perfil: campo(dados, 'perfil'),
+              comunidade_id: campo(dados, 'comunidade_id'),
+              papel: campo(dados, 'papel'),
             }
             await api('/contas', { metodo: 'POST', corpo })
             contas.recarregar()
@@ -119,22 +115,39 @@ export function Contas() {
             <input type="text" name="username" autoComplete="off" autoCapitalize="none" spellCheck={false} maxLength={30} />
           </label>
           <label>Senha inicial (mínimo de 8 caracteres)<input type="password" name="senha" autoComplete="new-password" /></label>
-          <SeletorPerfil />
+          <label>
+            Comunidade
+            <select name="comunidade_id" defaultValue="">
+              <option value="">Escolha a comunidade</option>
+              {ativas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+            </select>
+          </label>
+          <label>
+            Papel
+            <select name="papel" defaultValue="Membro">
+              <option value="Membro">Membro</option>
+              <option value="Administrador">Administrador</option>
+            </select>
+          </label>
+          <p className="nota">A conta já entra aprovada na comunidade escolhida.</p>
         </ModalFormulario>
       )}
 
-      {janela?.tipo === 'perfil' && (
+      {janela?.tipo === 'plataforma' && (
         <ModalFormulario
-          titulo="Alterar perfil"
+          titulo="Administração da plataforma"
           aoFechar={fechar}
           aoEnviar={async dados => {
-            await alterar(janela.conta, { perfil: campo(dados, 'perfil') })
-            avisar(`Perfil de ${janela.conta.email} salvo.`)
+            await alterar(janela.conta, { administrador_plataforma: dados.get('administrador_plataforma') === 'on' })
+            avisar(`Administração da plataforma de ${janela.conta.email} salva.`)
           }}
         >
           <p className="suave">{janela.conta.email}</p>
-          <SeletorPerfil valor={janela.conta.perfil} />
-          <p className="nota">A mudança vale a partir da próxima ação da conta.</p>
+          <label className="linha">
+            <input type="checkbox" name="administrador_plataforma" defaultChecked={janela.conta.administrador_plataforma} />
+            Administrador da plataforma
+          </label>
+          <p className="nota">Cria comunidades e contas e vê todas as comunidades. É preciso manter pelo menos um.</p>
         </ModalFormulario>
       )}
 

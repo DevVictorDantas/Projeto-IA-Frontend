@@ -1,10 +1,19 @@
 import { createContext, useContext } from 'react'
 
-export type ContaResumo = { id: string; email: string; username: string; perfil: string; ativa: boolean }
+/** Participação em GET /participacoes (`membros` = Aprovadas e Suspensas). */
+export type MembroDaComunidade = {
+  id: string
+  conta_id: string
+  username: string
+  email: string
+  papel: 'Administrador' | 'Membro'
+  situacao: string
+  pedido_em: string
+}
 
-/** RN72: conta em que o administrador está trabalhando. Para o Dono, é sempre a própria. */
+/** RN72: conta em que o administrador está trabalhando. Para o membro, é sempre a própria. */
 export type ContaTrabalho = {
-  /** id da conta escolhida (administrador) ou null (dono: a API usa a conta da sessão). */
+  /** id da conta escolhida (administrador) ou null (membro: a API usa a conta da sessão). */
   contaId: string | null
   /** e-mail da conta em que se trabalha, para mostrar nas telas de dados. */
   email: string

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado } from '../../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../../test/apiFalsa'
 
 const PONTOS = { ano: 2026, pontos: [] }
 const URL = '/configuracoes/datas-nao-uteis'
@@ -116,7 +116,7 @@ describe('Configurações — outras datas não úteis (RN78)', () => {
 
   it('administrador lê e cadastra na conta em que trabalha (RN72)', async () => {
     const pedidos = rotas({
-      'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       [`POST ${URL}`]: { status: 201, corpo: CONCEICAO },
     })
     montarLogado('/configuracoes', CONTA_ADMIN)

@@ -1,23 +1,22 @@
 import { createContext, useContext } from 'react'
 
-export type Perfil = 'Administrador' | 'Dono' | 'Contato'
-/** Módulos de permissão; a conta vê no menu os que pode consultar. */
+/** Módulos de permissão; a conta vê no menu os que pode consultar na comunidade atual. */
 export type Modulo = 'objetos' | 'contatos' | 'emprestimos' | 'pontos_facultativos' | 'peguei_emprestado'
-/** `modulos` = módulos que a conta pode consultar (vem no login e em GET /auth/eu). */
-export type Conta = { id: string; email: string; username: string; perfil: Perfil; modulos?: string[] }
-
-/** Menu de antes dos módulos, para sessões guardadas sem `modulos`. */
-const MODULOS_DO_PERFIL: Record<Perfil, Modulo[]> = {
-  Administrador: ['objetos', 'contatos', 'emprestimos', 'pontos_facultativos'],
-  Dono: ['objetos', 'contatos', 'emprestimos', 'pontos_facultativos'],
-  Contato: ['peguei_emprestado'],
+/** Participação Aprovada da conta numa comunidade; `modulos` = o que o papel pode consultar nela. */
+export type ComunidadeDaConta = { id: string; nome: string; papel: 'Administrador' | 'Membro'; modulos: string[] }
+/** Conta da sessão (login e GET /auth/eu). `pendentes` = comunidades em que a participação aguarda aprovação. */
+export type Conta = {
+  id: string
+  email: string
+  username: string
+  administrador_plataforma: boolean
+  comunidades: ComunidadeDaConta[]
+  pendentes: { id: string; nome: string }[]
 }
 
-/** A conta pode consultar o módulo (e vê-lo no menu)? */
-export function podeConsultar(conta: Conta | null, modulo: Modulo): boolean {
-  if (!conta) return false
-  const modulos = conta.modulos ?? MODULOS_DO_PERFIL[conta.perfil] ?? []
-  return modulos.includes(modulo)
+/** A comunidade atual permite consultar o módulo (e vê-lo no menu)? */
+export function podeConsultar(comunidade: ComunidadeDaConta | null, modulo: Modulo): boolean {
+  return comunidade?.modulos.includes(modulo) ?? false
 }
 
 export type Sessao = {
@@ -26,7 +25,7 @@ export type Sessao = {
   aviso: string | null
   entrar(login: string, senha: string): Promise<void>
   sair(): Promise<void>
-  /** Troca a conta da sessão (ex.: depois de "Quero emprestar meus objetos", o perfil e os módulos mudam). */
+  /** Troca a conta da sessão (ex.: depois de pedir participação, as comunidades mudam). */
   atualizarConta(conta: Conta): void
 }
 
@@ -62,5 +61,24 @@ export function limparConta(): void {
     sessionStorage.removeItem(CHAVE_CONTA)
   } catch {
     // nada a limpar
+  }
+}
+
+const PREFIXO_ULTIMA = 'emprestaAi.ultimaComunidade.'
+
+/** Última comunidade usada pela conta neste navegador (RN102). */
+export function lerUltimaComunidade(contaId: string): string | null {
+  try {
+    return localStorage.getItem(PREFIXO_ULTIMA + contaId)
+  } catch {
+    return null
+  }
+}
+
+export function guardarUltimaComunidade(contaId: string, comunidadeId: string): void {
+  try {
+    localStorage.setItem(PREFIXO_ULTIMA + contaId, comunidadeId)
+  } catch {
+    // preferência só nesta visita
   }
 }

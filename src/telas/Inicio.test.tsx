@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
 import { limparFotos } from '../util/fotos'
 import { ATRASADO, COM_AVISO, OPCOES, detalhe, item } from './emprestimos/exemplos'
 
@@ -85,7 +85,7 @@ describe('Início — painel (HU13, HU15)', () => {
 
   it('administrador pede o painel da conta escolhida (RN72)', async () => {
     const pedidos = apiFalsa({
-      'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'GET /painel': { corpo: VAZIO },
     })
     montarLogado('/', CONTA_ADMIN)
@@ -155,7 +155,7 @@ describe('Início — cartões dos empréstimos em aberto (RN80)', () => {
 
   it('administrador pede os da conta escolhida (RN72)', async () => {
     const pedidos = apiFalsa({
-      'GET /contas': { corpo: [{ ...CONTA_ADMIN, ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'GET /painel': { corpo: VAZIO },
       'GET /emprestimos': { corpo: { ...EM_ABERTO, itens: [] } },
     })
@@ -176,5 +176,29 @@ describe('Início — devolução informada', () => {
     montarLogado('/')
     const cartao = await screen.findByRole('link', { name: /Dom Casmurro/ })
     expect(within(cartao).getByText('Devolução informada')).toBeInTheDocument()
+  })
+})
+
+describe('Início — cadastros pendentes', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('administrador com pendentes vê o aviso com link para os membros', async () => {
+    apiFalsa({ 'GET /painel': { corpo: { ...VAZIO, cadastros_pendentes: 2 } }, 'GET /participacoes': { corpo: PARTICIPACOES_ADMIN } })
+    montarLogado('/', CONTA_ADMIN)
+    expect(await screen.findByRole('link', { name: '2 cadastros aguardando aprovação' })).toHaveAttribute('href', '/membros')
+  })
+
+  it('sem pendentes não mostra nada', async () => {
+    apiFalsa({ 'GET /painel': { corpo: { ...VAZIO, cadastros_pendentes: 0 } }, 'GET /participacoes': { corpo: PARTICIPACOES_ADMIN } })
+    montarLogado('/', CONTA_ADMIN)
+    await screen.findByRole('region', { name: 'Atrasados' })
+    expect(screen.queryByText(/aguardando aprovação/)).not.toBeInTheDocument()
+  })
+
+  it('membro nunca vê o aviso', async () => {
+    apiFalsa({ 'GET /painel': { corpo: { ...VAZIO, cadastros_pendentes: 3 } } })
+    montarLogado('/')
+    await screen.findByRole('region', { name: 'Atrasados' })
+    expect(screen.queryByText(/aguardando aprovação/)).not.toBeInTheDocument()
   })
 })

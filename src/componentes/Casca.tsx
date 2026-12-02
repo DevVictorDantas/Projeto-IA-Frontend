@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ContextoAviso, type Avisar, type TipoAviso } from '../contexto/aviso'
-import { ContextoContaTrabalho, caminhoComConta, type ContaResumo, type ContaTrabalho } from '../contexto/contaTrabalho'
-import { podeConsultar, useSessao, type Modulo } from '../sessao/contexto'
+import { useComunidade } from '../contexto/comunidade'
+import { ContextoContaTrabalho, caminhoComConta, type MembroDaComunidade, type ContaTrabalho } from '../contexto/contaTrabalho'
+import { guardarUltimaComunidade, podeConsultar, useSessao, type Modulo } from '../sessao/contexto'
 import { useDados } from '../util/useDados'
 import { Icone, Marca, type NomeIcone } from './Icone'
 
@@ -28,11 +29,11 @@ const ITENS: (Item & { modulo: Modulo })[] = [
   { para: '/peguei-emprestado', rotulo: 'Peguei emprestado', icone: 'pegueiEmprestado', modulo: 'peguei_emprestado' },
 ]
 
-// Só para o perfil Administrador (HU18 e tela de permissões, FORA DA ESPEC).
-const ITENS_ADMIN: Item[] = [
-  { para: '/contas', rotulo: 'Contas', icone: 'contas' },
-  { para: '/permissoes', rotulo: 'Permissões', icone: 'permissoes' },
-]
+const ITEM_MEMBROS: Item = { para: '/membros', rotulo: 'Membros', icone: 'contas' }
+const ITEM_COMUNIDADES: Item = { para: '/comunidades', rotulo: 'Comunidades', icone: 'contas' }
+const ITEM_CONTAS: Item = { para: '/contas', rotulo: 'Contas', icone: 'contas' }
+const ITEM_PERMISSOES: Item = { para: '/permissoes', rotulo: 'Permissões', icone: 'permissoes' }
+const ITEM_MINHAS: Item = { para: '/minhas-comunidades', rotulo: 'Minhas comunidades', icone: 'contatos' }
 
 const CHAVE_CONTA_TRABALHO = 'emprestaAi.contaTrabalho'
 
@@ -46,7 +47,7 @@ function lerContaTrabalho(): string | null {
 
 /** Telas de dados, onde o administrador escolhe a conta (RN72). Contas e Permissões não dependem disso. */
 function telaDeDados(caminho: string): boolean {
-  return !caminho.startsWith('/contas') && !caminho.startsWith('/permissoes')
+  return !['/contas', '/permissoes', '/membros', '/comunidades', '/minhas-comunidades'].some(p => caminho.startsWith(p))
 }
 
 /**
@@ -56,12 +57,14 @@ function telaDeDados(caminho: string): boolean {
 export function Casca() {
   const { conta, sair } = useSessao()
   const local = useLocation()
+  const navegar = useNavigate()
+  const { atual: comunidade, escolher: escolherComunidade, admin } = useComunidade()
+  const plataforma = conta?.administrador_plataforma ?? false
   const [compacto, setCompacto] = useState(lerMenuCompacto)
   // Celular: gaveta do menu aberta na tela em que foi aberta (trocar de tela fecha).
   const [menuAbertoEm, setMenuAbertoEm] = useState<string | null>(null)
   const menuAberto = menuAbertoEm === local.pathname
   const fecharMenu = () => setMenuAbertoEm(null)
-  const admin = conta?.perfil === 'Administrador'
 
   // Faixa de aviso: aparece na tela indicada (a atual ou a de destino de uma navegação) e some
   // assim que se sai dela; voltar depois para essa tela não traz o aviso de novo.
@@ -80,17 +83,33 @@ export function Casca() {
     setAviso({ mensagem, tipo, em: destino, exibido: destino === caminhoAtual.current })
   }, [])
 
-  // RN72: o administrador escolhe a conta em que trabalha; começa na própria.
-  const contas = useDados<ContaResumo[]>(admin ? '/contas' : null)
+  // RN72: o administrador escolhe a conta em que trabalha, entre os membros da comunidade; começa na própria.
+  const participacoes = useDados<{ membros: MembroDaComunidade[] }>(admin && comunidade ? `/participacoes?c=${comunidade.id}` : null)
   const [escolhida, setEscolhida] = useState<string | null>(lerContaTrabalho)
   const contaTrabalho = useMemo<ContaTrabalho>(() => {
-    const recarregarContas = contas.recarregar
+    const recarregarContas = participacoes.recarregar
     if (!admin || !conta) return { contaId: null, email: conta?.email ?? '', comConta: c => c, recarregarContas }
-    const lista = contas.dados ?? []
-    const atual = lista.find(c => c.id === escolhida) ?? lista.find(c => c.id === conta.id)
-    const contaId = atual?.id ?? conta.id
+    const lista = (participacoes.dados?.membros ?? []).filter(m => m.situacao === 'Aprovada')
+    const atual = lista.find(m => m.conta_id === escolhida) ?? lista.find(m => m.conta_id === conta.id) ?? lista[0]
+    const contaId = atual?.conta_id ?? null
     return { contaId, email: atual?.email ?? conta.email, comConta: c => caminhoComConta(c, contaId), recarregarContas }
-  }, [admin, conta, contas.dados, contas.recarregar, escolhida])
+  }, [admin, conta, participacoes.dados, participacoes.recarregar, escolhida])
+  // Lista de membros já carregada para esta comunidade? (recarregar na mesma comunidade não esconde a tela)
+  const idComunidade = comunidade?.id ?? ''
+  // Comunidade mudou por qualquer caminho (troca no menu, conta atualizada...): a conta de trabalho volta ao padrão.
+  const [idAnterior, setIdAnterior] = useState(idComunidade)
+  if (idAnterior !== idComunidade) {
+    setIdAnterior(idComunidade)
+    setEscolhida(null)
+    try {
+      sessionStorage.removeItem(CHAVE_CONTA_TRABALHO)
+    } catch {
+      // nada a limpar
+    }
+  }
+  const [listaPronta, setListaPronta] = useState('')
+  if (!participacoes.carregando && listaPronta !== idComunidade) setListaPronta(idComunidade)
+  const membrosAprovados = (participacoes.dados?.membros ?? []).filter(m => m.situacao === 'Aprovada')
 
   function escolherConta(id: string) {
     setEscolhida(id)
@@ -99,6 +118,13 @@ export function Casca() {
     } catch {
       // escolha só nesta visita
     }
+  }
+
+  /** Trocar de comunidade: guarda, zera a conta de trabalho, volta ao Início e recarrega os dados. */
+  function trocarComunidade(id: string) {
+    escolherComunidade(id)
+    if (conta) guardarUltimaComunidade(conta.id, id)
+    navegar('/')
   }
 
   function alternar() {
@@ -157,17 +183,34 @@ export function Casca() {
           <Marca />
         </div>
         <nav aria-label="Principal" onClick={e => { if ((e.target as HTMLElement).closest('a')) fecharMenu() }}>
-          {ITENS.filter(i => podeConsultar(conta, i.modulo)).map(link)}
-          {admin && (
-            <>
-              <p className="grupo" aria-hidden="true">Administração</p>
-              {ITENS_ADMIN.map(link)}
-            </>
-          )}
+          {ITENS.filter(i => podeConsultar(comunidade, i.modulo)).map(link)}
+          {admin && comunidade && link(ITEM_MEMBROS)}
+          {plataforma && link(ITEM_COMUNIDADES)}
+          {plataforma && link(ITEM_CONTAS)}
+          {admin && comunidade && link(ITEM_PERMISSOES)}
+          {link(ITEM_MINHAS)}
         </nav>
         <div className="conta">
           <span className="email">{conta?.email}</span>
-          {admin && <span className="perfil">Administrador</span>}
+          {admin && <span className="perfil">{plataforma ? 'Administrador da plataforma' : 'Administrador'}</span>}
+          {conta && (conta.comunidades.length > 1 || plataforma) && comunidade && (
+            <label className="conta-trabalho">
+              Comunidade
+              <select value={comunidade.id} onChange={e => trocarComunidade(e.target.value)}>
+                {conta.comunidades.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+              </select>
+            </label>
+          )}
+          {admin && comunidade && telaDeDados(local.pathname) && (
+            <label className="conta-trabalho">
+              Trabalhando na conta
+              <select value={contaTrabalho.contaId ?? ''} onChange={e => escolherConta(e.target.value)}>
+                {membrosAprovados.map(m => (
+                  <option key={m.conta_id} value={m.conta_id}>{m.email}{m.conta_id === conta?.id ? ' (minha conta)' : ''}</option>
+                ))}
+              </select>
+            </label>
+          )}
           <button type="button" className="sec" onClick={() => void sair()} title={compacto ? 'Sair' : undefined}>
             <Icone nome="sair" />
             <span className="rot">Sair</span>
@@ -176,22 +219,11 @@ export function Casca() {
       </aside>
       <div className="area">
         <main>
-          {admin && telaDeDados(local.pathname) && (
-            <div className="conta-trabalho">
-              <label>
-                Trabalhando na conta
-                <select value={contaTrabalho.contaId ?? ''} onChange={e => escolherConta(e.target.value)}>
-                  {(contas.dados ?? []).filter(c => c.ativa || c.id === contaTrabalho.contaId).map(c => (
-                    <option key={c.id} value={c.id}>{c.email}{c.id === conta?.id ? ' (minha conta)' : ''}</option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          )}
           {aviso && aviso.em === local.pathname && (
             <div className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>{aviso.mensagem}</div>
           )}
-          <Outlet />
+          {/* Administrador: só mostra a tela depois de saber a lista de membros (a conta de trabalho vai em todo pedido). */}
+          {admin && comunidade && listaPronta !== idComunidade ? <p className="carregando">Carregando…</p> : <Outlet key={comunidade?.id ?? ''} />}
         </main>
       </div>
     </div>

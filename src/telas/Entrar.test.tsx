@@ -52,7 +52,8 @@ describe('tela de entrar (HU01)', () => {
   it('entra com o nome de usuário e vai para o início', async () => {
     fetchFalso.mockResolvedValue(json(200, {
       access_token: 't', token_type: 'bearer', expira_em: new Date(Date.now() + 3_600_000).toISOString(),
-      conta: { id: '1', email: 'victor@exemplo.com', username: 'victor', perfil: 'Dono' },
+      conta: { id: '1', email: 'victor@exemplo.com', username: 'victor', administrador_plataforma: false, pendentes: [],
+        comunidades: [{ id: 'cm-a', nome: 'Residencial Aurora', papel: 'Membro', modulos: ['emprestimos'] }] },
     }))
     montar()
     await preencher('Victor', 'senha-boa-123')
@@ -66,6 +67,14 @@ describe('tela de entrar (HU01)', () => {
     montar()
     await preencher('victor', 'errada')
     expect(await screen.findByText('Usuário ou senha incorretos')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
+  })
+
+  it('cadastro aguardando aprovação mostra a mensagem e continua na tela', async () => {
+    fetchFalso.mockResolvedValue(json(401, { detail: 'Seu cadastro ainda está aguardando aprovação' }))
+    montar()
+    await preencher('ana', 'senha-boa-123')
+    expect(await screen.findByText('Seu cadastro ainda está aguardando aprovação')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 

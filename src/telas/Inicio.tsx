@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { FotoObjeto } from '../componentes/FotoObjeto'
 import { Icone } from '../componentes/Icone'
 import { ListaErros } from '../componentes/Modal'
+import { useComunidade } from '../contexto/comunidade'
 import { useContaTrabalho } from '../contexto/contaTrabalho'
 import '../estilos/inicio.css'
 import '../estilos/objetos.css'
@@ -13,7 +14,7 @@ import type { ListaEmprestimos } from './emprestimos/tipos'
 
 type ItemPainel = { emprestimo_id: string; objeto: string; contato: string; texto: string }
 type Secao = { itens: ItemPainel[]; mensagem: string | null }
-type Painel = { hoje: string; vencem_em_breve: Secao; atrasados: Secao }
+type Painel = { hoje: string; vencem_em_breve: Secao; atrasados: Secao; cadastros_pendentes?: number }
 
 /** O texto vem pronto da API; o trecho "objeto com contato" vira o link para o empréstimo, como no protótipo. */
 function Item({ item }: { item: ItemPainel }) {
@@ -84,6 +85,7 @@ function EmprestimosEmAberto() {
 export function Inicio() {
   const { comConta } = useContaTrabalho()
   const painel = useDados<Painel>(comConta('/painel'))
+  const { admin } = useComunidade()
   const [novo, setNovo] = useState(false)
 
   return (
@@ -100,6 +102,13 @@ export function Inicio() {
         <p className="carregando">Carregando…</p>
       ) : (
         <>
+          {admin && (painel.dados.cadastros_pendentes ?? 0) > 0 && (
+            <p className="aviso-pendentes">
+              <Link className="link" to="/membros">
+                {painel.dados.cadastros_pendentes === 1 ? '1 cadastro aguardando aprovação' : `${painel.dados.cadastros_pendentes} cadastros aguardando aprovação`}
+              </Link>
+            </p>
+          )}
           <div className="grade2 painel">
             <Cartao classe="breve" id="t-breve" titulo="Vencem em breve" secao={painel.dados.vencem_em_breve} />
             <Cartao classe="atrasados" id="t-atr" titulo="Atrasados" secao={painel.dados.atrasados} />

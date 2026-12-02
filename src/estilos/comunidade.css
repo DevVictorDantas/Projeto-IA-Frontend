@@ -1,0 +1,15 @@
+.campo-comunidade { position: relative; display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.campo-comunidade [role="listbox"] {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 10; margin: 2px 0 0; padding: 4px 0;
+  list-style: none; background: var(--branco, #fff); border: 1px solid #b8b8b8; border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15); max-height: 280px; overflow-y: auto;
+}
+.campo-comunidade [role="listbox"][hidden] { display: none; }
+.campo-comunidade [role="option"] { padding: 10px 12px; cursor: pointer; }
+.campo-comunidade [role="option"]:hover, .campo-comunidade [role="option"].ativa { background: #e8eefc; }
+
+.lista-comunidades { list-style: none; margin: 0; padding: 0; }
+.lista-comunidades li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha, #e3e3e3); }
+.lista-comunidades li:last-child { border-bottom: 0; }
+.participar { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.participar .campo-comunidade { align-self: stretch; max-width: 480px; }

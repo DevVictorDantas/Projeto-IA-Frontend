@@ -3,6 +3,8 @@ import {
   MSG_SESSAO_EXPIRADA,
   aoExpirar,
   api,
+  guardarComunidade,
+  lerComunidade,
   expirarSeVencida,
   guardarSessao,
   lerSessao,
@@ -10,12 +12,33 @@ import {
   sessaoVencida,
 } from '../api/cliente'
 import { limparFotos } from '../util/fotos'
-import { ContextoSessao, guardarConta, lerConta, limparConta, type Conta, type Sessao } from './contexto'
+import { ContextoSessao, guardarConta, lerConta, lerUltimaComunidade, limparConta, type Conta, type Sessao } from './contexto'
 
 type RespostaEntrar = { access_token: string; expira_em: string; conta: Conta }
 
 /** De quanto em quanto tempo conferir se a sessão venceu sem uso (RN76). */
 const CONFERIR_A_CADA_MS = 15_000
+
+const CHAVE_CONTA_TRABALHO = 'emprestaAi.contaTrabalho'
+
+/** A comunidade guardada precisa ser uma das da conta; senão, vale a primeira (ou nenhuma). */
+function acertarComunidade(conta: Conta | null): void {
+  const guardada = lerComunidade()
+  if (!conta) return guardarComunidade(null)
+  if (guardada && conta.comunidades.some(c => c.id === guardada)) return
+  const ultima = lerUltimaComunidade(conta.id)
+  if (ultima && conta.comunidades.some(c => c.id === ultima)) return guardarComunidade(ultima)
+  guardarComunidade(conta.comunidades[0]?.id ?? null)
+}
+
+function esquecerComunidade(): void {
+  guardarComunidade(null)
+  try {
+    sessionStorage.removeItem(CHAVE_CONTA_TRABALHO)
+  } catch {
+    // nada a limpar
+  }
+}
 
 function estadoInicial(): { conta: Conta | null; aviso: string | null } {
   const sessao = lerSessao()
@@ -24,8 +47,10 @@ function estadoInicial(): { conta: Conta | null; aviso: string | null } {
   if (sessaoVencida(sessao)) {
     limparSessao()
     limparConta()
+    esquecerComunidade()
     return { conta: null, aviso: MSG_SESSAO_EXPIRADA }
   }
+  acertarComunidade(conta)
   return { conta, aviso: null }
 }
 
@@ -38,6 +63,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
       aoExpirar(mensagem => {
         limparConta()
         limparFotos()
+        esquecerComunidade()
         setEstado({ conta: null, aviso: mensagem })
       }),
     [],
@@ -52,9 +78,11 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
 
   const entrar = useCallback(async (login: string, senha: string) => {
     limparSessao()
+    guardarComunidade(null) // o login não leva X-Comunidade
     const r = await api<RespostaEntrar>('/auth/entrar', { metodo: 'POST', corpo: { login, senha } })
     guardarSessao(r.access_token, r.expira_em)
     guardarConta(r.conta)
+    acertarComunidade(r.conta)
     setEstado({ conta: r.conta, aviso: null })
   }, [])
 
@@ -66,6 +94,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     } finally {
       limparSessao()
       limparConta()
+      esquecerComunidade()
       limparFotos()  // as fotos (RN79) não ficam na memória para a próxima conta
       setEstado({ conta: null, aviso: null })
     }
@@ -73,6 +102,7 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
 
   const atualizarConta = useCallback((conta: Conta) => {
     guardarConta(conta)
+    acertarComunidade(conta)
     setEstado(atual => ({ ...atual, conta }))
   }, [])
 

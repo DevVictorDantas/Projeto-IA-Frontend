@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
 
 const ANA = {
   id: 'k1', conta_id: 'c-dono', nome: 'Ana Souza', telefone: '(11) 98888-7777', email: 'ana@ex.com', observacao: 'Vizinha',
@@ -138,7 +138,7 @@ describe('Contatos (HU06, HU07)', () => {
 
   it('administrador vê o nome da conta ligada ao contato que usa o sistema', async () => {
     apiFalsa({
-      'GET /contas': { corpo: [{ id: 'c-admin', email: 'admin@ex.com', username: 'admin', perfil: 'Administrador', ativa: true }] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'GET /contatos': { corpo: { itens: [{ ...ANA, usa_o_sistema: true, conta_ligada: 'ana' }], mensagem: null } },
     })
     montarLogado('/contatos', CONTA_ADMIN)
@@ -154,9 +154,7 @@ describe('Contatos (HU06, HU07)', () => {
 
   it('administrador manda ?conta= da conta em que trabalha (RN72)', async () => {
     const pedidos = apiFalsa({
-      'GET /contas': { corpo: [
-        { id: 'c-admin', email: 'admin@ex.com', username: 'admin', perfil: 'Administrador', ativa: true },
-      ] },
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
       'GET /contatos': { corpo: { itens: [], mensagem: 'Nenhum contato cadastrado' } },
       'POST /contatos': { status: 201, corpo: BRUNO },
     })

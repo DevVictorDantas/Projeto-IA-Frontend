@@ -1,0 +1,108 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { CONTA_ADMIN, CONTA_DONO, CONTA_MEMBRO_2C, CONTA_SEM_COMUNIDADE, apiFalsa, montarLogado } from '../test/apiFalsa'
+
+const BRISA = { id: 'cm-b', nome: 'Vila Brisa' }
+
+async function pedir(texto = 'Bri', nome = 'Vila Brisa') {
+  await userEvent.type(screen.getByRole('combobox', { name: 'Comunidade' }), texto)
+  await userEvent.click(await screen.findByRole('option', { name: nome }))
+  await userEvent.click(screen.getByRole('button', { name: 'Pedir participação' }))
+}
+
+describe('Minhas comunidades', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('lista as aprovadas com o papel e as pendentes como "Aguardando aprovação"', async () => {
+    apiFalsa({})
+    montarLogado('/minhas-comunidades', { ...CONTA_MEMBRO_2C, pendentes: [{ id: 'cm-c', nome: 'Bairro Sol' }] })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Minhas comunidades' })).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Residencial Aurora' })).getByText('Membro')).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: 'Vila Brisa' })).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Bairro Sol' })).getByText('Aguardando aprovação')).toBeInTheDocument()
+  })
+
+  it('pede participação: 201 mostra o aviso e atualiza a conta (GET /auth/eu)', async () => {
+    const pedidos = apiFalsa({
+      'GET /comunidades/busca': { corpo: [BRISA] },
+      'POST /participacoes': { status: 201, corpo: { comunidade: BRISA, situacao: 'Pendente' } },
+      'GET /auth/eu': { corpo: { ...CONTA_DONO, pendentes: [BRISA] } },
+    })
+    montarLogado('/minhas-comunidades', CONTA_DONO)
+    await pedir()
+    expect(await screen.findByText('Pedido enviado. Aguarde a aprovação do administrador da comunidade Vila Brisa.')).toBeInTheDocument()
+    expect(pedidos.find(p => p.metodo === 'POST')?.corpo).toEqual({ comunidade_id: 'cm-b' })
+    expect(await within(await screen.findByRole('listitem', { name: 'Vila Brisa' })).findByText('Aguardando aprovação')).toBeInTheDocument()
+  })
+
+  it('200 Pendente e 200 Aprovada mostram a situação atual (a API não distingue 201 de 200 no corpo)', async () => {
+    let situacao = 'Pendente'
+    apiFalsa({
+      'GET /comunidades/busca': { corpo: [BRISA] },
+      'POST /participacoes': () => ({ corpo: { comunidade: BRISA, situacao } }),
+      'GET /auth/eu': { corpo: CONTA_DONO },
+    })
+    montarLogado('/minhas-comunidades', CONTA_DONO)
+    await pedir()
+    expect(await screen.findByText('Pedido enviado. Aguarde a aprovação do administrador da comunidade Vila Brisa.')).toBeInTheDocument()
+    situacao = 'Aprovada'
+    await pedir('Bri')
+    expect(await screen.findByText('Você já participa da comunidade Vila Brisa.')).toBeInTheDocument()
+  })
+
+  it('409 de participação suspensa mostra a mensagem da API', async () => {
+    const msg = 'Sua participação nesta comunidade está suspensa. Fale com o administrador da comunidade'
+    apiFalsa({
+      'GET /comunidades/busca': { corpo: [BRISA] },
+      'POST /participacoes': { status: 409, corpo: { detail: msg } },
+    })
+    montarLogado('/minhas-comunidades', CONTA_DONO)
+    await pedir()
+    expect(await screen.findByText(msg)).toBeInTheDocument()
+  })
+
+  it('sem escolher comunidade, mostra "Escolha a comunidade" da API', async () => {
+    apiFalsa({ 'POST /participacoes': { status: 422, corpo: { detail: 'Escolha a comunidade', erros: ['Escolha a comunidade'] } } })
+    montarLogado('/minhas-comunidades', CONTA_DONO)
+    await userEvent.click(screen.getByRole('button', { name: 'Pedir participação' }))
+    expect(await screen.findByText('Escolha a comunidade')).toBeInTheDocument()
+  })
+
+  it('havendo pendentes, atualiza a conta ao abrir: pendente aprovada vira comunidade', async () => {
+    apiFalsa({ 'GET /auth/eu': { corpo: { ...CONTA_SEM_COMUNIDADE, comunidades: [{ ...BRISA, papel: 'Membro', modulos: ['objetos'] }], pendentes: [] } } })
+    montarLogado('/minhas-comunidades', CONTA_SEM_COMUNIDADE)
+    await waitFor(() => expect(within(screen.getByRole('listitem', { name: 'Vila Brisa' })).getByText('Membro')).toBeInTheDocument())
+    expect(screen.queryByText('Aguardando aprovação')).not.toBeInTheDocument()
+  })
+
+  it('conta sem comunidades só vê esta tela, com a busca "Participar de uma comunidade"', async () => {
+    apiFalsa({})
+    montarLogado('/objetos', CONTA_SEM_COMUNIDADE)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Minhas comunidades' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Participar de uma comunidade' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Objetos' })).not.toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: 'Vila Brisa' })).toBeInTheDocument()
+  })
+
+  it('administrador da plataforma sem comunidades: "/" vai para Comunidades e o texto é o da plataforma', async () => {
+    apiFalsa({ 'GET /comunidades': { corpo: [] } })
+    montarLogado('/', { ...CONTA_ADMIN, comunidades: [] })
+    expect(await screen.findByRole('heading', { level: 1, name: 'Comunidades' })).toBeInTheDocument()
+  })
+
+  it('administrador da plataforma sem comunidades vê "Nenhuma comunidade cadastrada"', async () => {
+    apiFalsa({})
+    montarLogado('/minhas-comunidades', { ...CONTA_ADMIN, comunidades: [] })
+    expect(await screen.findByText('Nenhuma comunidade cadastrada. Crie a primeira em Comunidades.')).toBeInTheDocument()
+    expect(screen.queryByText(/Você ainda não participa/)).not.toBeInTheDocument()
+  })
+
+  it('busca sem resultado mostra "Nenhuma comunidade encontrada" em região de status', async () => {
+    apiFalsa({ 'GET /comunidades/busca': { corpo: [] } })
+    montarLogado('/minhas-comunidades', CONTA_DONO)
+    await userEvent.type(screen.getByRole('combobox', { name: 'Comunidade' }), 'xyz')
+    expect(await screen.findByText('Nenhuma comunidade encontrada')).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma comunidade encontrada').closest('[role="status"]')).not.toBeNull()
+  })
+})

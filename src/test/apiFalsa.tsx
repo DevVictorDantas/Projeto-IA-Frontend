@@ -2,23 +2,52 @@
 import { render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { vi } from 'vitest'
-import { guardarSessao } from '../api/cliente'
+import { guardarComunidade, guardarSessao } from '../api/cliente'
 import { Rotas } from '../Rotas'
-import { guardarConta, type Conta } from '../sessao/contexto'
+import { guardarConta, type ComunidadeDaConta, type Conta } from '../sessao/contexto'
 import { SessaoProvider } from '../sessao/SessaoProvider'
 
 const TODOS_OS_MODULOS = ['objetos', 'contatos', 'emprestimos', 'pontos_facultativos', 'peguei_emprestado']
 
-export const CONTA_DONO: Conta = { id: 'c-dono', email: 'dono@ex.com', username: 'dono', perfil: 'Dono', modulos: TODOS_OS_MODULOS }
-export const CONTA_ADMIN: Conta = { id: 'c-admin', email: 'admin@ex.com', username: 'admin', perfil: 'Administrador', modulos: TODOS_OS_MODULOS }
-/** Quem pegou emprestado (perfil Contato): só a área "Peguei emprestado". */
-export const CONTA_CONTATO: Conta = { id: 'c-amigo', email: 'amigo@ex.com', username: 'amigo', perfil: 'Contato', modulos: ['peguei_emprestado'] }
+export const COMUNIDADE_A: ComunidadeDaConta = { id: 'cm-a', nome: 'Residencial Aurora', papel: 'Membro', modulos: TODOS_OS_MODULOS }
+export const COMUNIDADE_B: ComunidadeDaConta = { id: 'cm-b', nome: 'Vila Brisa', papel: 'Membro', modulos: ['objetos', 'contatos'] }
+const SEM_PENDENTES: Conta['pendentes'] = []
+
+/** Membro da comunidade A. */
+export const CONTA_DONO: Conta = {
+  id: 'c-dono', email: 'dono@ex.com', username: 'dono', administrador_plataforma: false,
+  comunidades: [COMUNIDADE_A], pendentes: SEM_PENDENTES,
+}
+/** Administrador da plataforma e da comunidade A. */
+export const CONTA_ADMIN: Conta = {
+  id: 'c-admin', email: 'admin@ex.com', username: 'admin', administrador_plataforma: true,
+  comunidades: [{ ...COMUNIDADE_A, papel: 'Administrador' }], pendentes: SEM_PENDENTES,
+}
+/** Membro de duas comunidades (A e B). */
+export const CONTA_MEMBRO_2C: Conta = {
+  id: 'c-dois', email: 'dois@ex.com', username: 'dois', administrador_plataforma: false,
+  comunidades: [COMUNIDADE_A, COMUNIDADE_B], pendentes: SEM_PENDENTES,
+}
+/** Conta sem nenhuma comunidade aprovada (só pode ir para "Minhas comunidades"). */
+export const CONTA_SEM_COMUNIDADE: Conta = {
+  id: 'c-sem', email: 'sem@ex.com', username: 'sem', administrador_plataforma: false,
+  comunidades: [], pendentes: [{ id: 'cm-b', nome: 'Vila Brisa' }],
+}
+
+/** Resposta de GET /participacoes com só o administrador da comunidade A (seletor "Trabalhando na conta"). */
+export const PARTICIPACOES_ADMIN = {
+  pendentes: [],
+  membros: [{
+    id: 'p-admin', conta_id: 'c-admin', username: 'admin', email: 'admin@ex.com',
+    papel: 'Administrador', situacao: 'Aprovada', pedido_em: '2026-11-01T10:00:00Z',
+  }],
+}
 
 /** Resposta simulada: corpo JSON e status (padrão 200); `imagem` = corpo de imagem (ex.: foto do objeto). */
 export type Resposta = { status?: number; corpo?: unknown; imagem?: string }
 /** Chave "MÉTODO /caminho" sem a query (ex.: "GET /objetos", "POST /emprestimos/e1/renovacoes"). */
 export type Rotas = Record<string, Resposta | ((pedido: Pedido) => Resposta)>
-export type Pedido = { metodo: string; caminho: string; query: URLSearchParams; corpo: unknown }
+export type Pedido = { metodo: string; caminho: string; query: URLSearchParams; corpo: unknown; cabecalhos: Headers }
 
 /**
  * Troca o fetch global por uma API falsa. Devolve a lista de pedidos feitos, na ordem.
@@ -32,7 +61,7 @@ export function apiFalsa(rotas: Rotas): Pedido[] {
     const metodo = init?.method ?? 'GET'
     // JSON vira objeto; FormData (envio de arquivo) chega como está
     const corpo = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body instanceof FormData ? init.body : undefined
-    const pedido = { metodo, caminho: url.pathname, query: url.searchParams, corpo }
+    const pedido = { metodo, caminho: url.pathname, query: url.searchParams, corpo, cabecalhos: new Headers(init?.headers) }
     pedidos.push(pedido)
     const chave = `${metodo} ${url.pathname}`
     const regra = rotas[chave]
@@ -51,6 +80,7 @@ export function apiFalsa(rotas: Rotas): Pedido[] {
 export function montarLogado(caminho: string, conta: Conta = CONTA_DONO) {
   guardarSessao('token-teste', new Date(Date.now() + 3_600_000).toISOString())
   guardarConta(conta)
+  guardarComunidade(conta.comunidades[0]?.id ?? null)
   return render(
     <SessaoProvider>
       <MemoryRouter initialEntries={[caminho]}>

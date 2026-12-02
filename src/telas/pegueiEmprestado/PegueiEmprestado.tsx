@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../../api/cliente'
 import { FotoObjeto } from '../../componentes/FotoObjeto'
-import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
+import { ListaErros } from '../../componentes/Modal'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import '../../estilos/inicio.css'
 import '../../estilos/objetos.css'
 import '../../estilos/peguei-emprestado.css'
-import { useSessao, type Conta } from '../../sessao/contexto'
 import { formatarData } from '../../util/datas'
 import { useDados } from '../../util/useDados'
 import { TagSituacao } from '../emprestimos/TagSituacao'
@@ -91,14 +89,13 @@ function Historico({ itens, mensagem }: { itens: ItemPegueiEmprestado[]; mensage
   )
 }
 
-type Janela = 'codigo' | 'emprestar' | null
+type Janela = 'codigo' | null
 
 /**
  * Área "Peguei emprestado": o que a conta pegou emprestado dos donos que a convidaram, em aberto
  * (cartões como os do Início) e no histórico. Só leitura; o detalhe permite informar a devolução.
  */
 export function PegueiEmprestado() {
-  const { conta, atualizarConta } = useSessao()
   const { comConta } = useContaTrabalho()
   const avisar = useAviso()
   const lista = useDados<ListaPegueiEmprestado>(comConta('/peguei-emprestado'))
@@ -108,19 +105,12 @@ export function PegueiEmprestado() {
     <button type="button" className="prim" onClick={() => setJanela('codigo')}>Tenho um código</button>
   )
 
-  async function passarAEmprestar() {
-    atualizarConta(await api<Conta>('/auth/quero-emprestar', { metodo: 'POST' }))
-  }
-
   const dados = lista.dados
   return (
     <>
       <div className="cabeca">
         <h1>Peguei emprestado</h1>
         <div className="linha acoes-cabeca">
-          {conta?.perfil === 'Contato' && (
-            <button type="button" className="sec" onClick={() => setJanela('emprestar')}>Quero emprestar meus objetos</button>
-          )}
           {botaoCodigo}
         </div>
       </div>
@@ -147,16 +137,6 @@ export function PegueiEmprestado() {
             avisar(`Agora você vê o que pegou emprestado de ${dono}.`)
             lista.recarregar()
           }}
-        />
-      )}
-      {janela === 'emprestar' && (
-        <ModalConfirmar
-          titulo="Quero emprestar meus objetos"
-          mensagem="Sua conta passará a ter objetos, contatos e empréstimos. Continuar?"
-          botao="Continuar"
-          classeBotao="prim"
-          aoConfirmar={passarAEmprestar}
-          aoFechar={() => setJanela(null)}
         />
       )}
     </>

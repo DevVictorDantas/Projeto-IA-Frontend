@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ErroApi, aoExpirar, api, buscarImagem, guardarSessao, lerSessao, limparSessao } from './cliente'
+import { ErroApi, aoExpirar, api, buscarImagem, guardarComunidade, guardarSessao, lerComunidade, lerSessao, limparSessao } from './cliente'
 
 function resposta(status: number, corpo?: unknown, cabecalhos: Record<string, string> = {}) {
   const texto = corpo === undefined ? null : JSON.stringify(corpo)
@@ -144,5 +144,21 @@ describe('cliente da API', () => {
     guardarSessao('abc', futuro())
     limparSessao()
     expect(lerSessao()).toBeNull()
+  })
+
+  it('manda X-Comunidade com a comunidade guardada e não manda sem ela', async () => {
+    guardarSessao('abc', futuro())
+    fetchFalso.mockImplementation(async () => resposta(200, {}))
+    await api('/objetos')
+    expect(new Headers(fetchFalso.mock.calls[0][1]?.headers).has('X-Comunidade')).toBe(false)
+    guardarComunidade('cm-a')
+    expect(lerComunidade()).toBe('cm-a')
+    expect(sessionStorage.getItem('emprestaAi.comunidade')).toBe('cm-a')
+    await api('/objetos')
+    expect(new Headers(fetchFalso.mock.calls[1][1]?.headers).get('X-Comunidade')).toBe('cm-a')
+    guardarComunidade(null)
+    expect(lerComunidade()).toBeNull()
+    await api('/objetos')
+    expect(new Headers(fetchFalso.mock.calls[2][1]?.headers).has('X-Comunidade')).toBe(false)
   })
 })

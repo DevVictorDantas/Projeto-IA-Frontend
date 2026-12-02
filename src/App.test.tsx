@@ -2,14 +2,23 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { guardarSessao } from './api/cliente'
+import { guardarComunidade, guardarSessao } from './api/cliente'
 import { Rotas } from './Rotas'
-import { guardarConta, type Perfil } from './sessao/contexto'
+import { guardarConta, type Conta } from './sessao/contexto'
 import { SessaoProvider } from './sessao/SessaoProvider'
 
-function logado(perfil: Perfil) {
+type Tipo = 'Membro' | 'Administrador'
+
+/** Membro comum ou administrador da plataforma (e da comunidade) numa comunidade. */
+function logado(tipo: Tipo) {
+  const modulos = ['objetos', 'contatos', 'emprestimos', 'pontos_facultativos', 'peguei_emprestado']
+  const conta: Conta = {
+    id: '1', email: `${tipo.toLowerCase()}@ex.com`, username: 'x', administrador_plataforma: tipo === 'Administrador', pendentes: [],
+    comunidades: [{ id: 'cm-a', nome: 'Residencial Aurora', papel: tipo, modulos }],
+  }
   guardarSessao('t', new Date(Date.now() + 3_600_000).toISOString())
-  guardarConta({ id: '1', email: `${perfil.toLowerCase()}@ex.com`, username: 'x', perfil })
+  guardarConta(conta)
+  guardarComunidade('cm-a')
 }
 
 function montar(caminho: string) {
@@ -37,41 +46,44 @@ describe('casca e rotas', () => {
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeInTheDocument()
   })
 
-  it('Dono não vê Contas nem Permissões no menu', () => {
-    logado('Dono')
+  it('Membro não vê Membros, Comunidades, Contas nem Permissões no menu', () => {
+    logado('Membro')
     montar('/')
     expect(menu()).toHaveTextContent('Empréstimos')
-    expect(screen.queryByRole('link', { name: 'Contas' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Permissões' })).not.toBeInTheDocument()
+    for (const nome of ['Membros', 'Comunidades', 'Contas', 'Permissões']) {
+      expect(screen.queryByRole('link', { name: nome })).not.toBeInTheDocument()
+    }
   })
 
-  it('Administrador vê Contas e Permissões no menu', () => {
+  it('Administrador da plataforma vê Membros, Comunidades, Contas e Permissões no menu', () => {
     logado('Administrador')
     montar('/')
     expect(screen.getByRole('link', { name: 'Contas' })).toHaveAttribute('href', '/contas')
     expect(screen.getByRole('link', { name: 'Permissões' })).toHaveAttribute('href', '/permissoes')
+    expect(screen.getByRole('link', { name: 'Membros' })).toHaveAttribute('href', '/membros')
+    expect(screen.getByRole('link', { name: 'Comunidades' })).toHaveAttribute('href', '/comunidades')
   })
 
-  it('Dono que digita /contas volta para o início', () => {
-    logado('Dono')
+  it('Membro que digita /contas volta para o início', () => {
+    logado('Membro')
     montar('/contas')
     expect(screen.getByRole('heading', { level: 1, name: 'Início' })).toBeInTheDocument()
   })
 
-  it('Administrador abre a tela de permissões', () => {
+  it('Administrador abre a tela de permissões', async () => {
     logado('Administrador')
     montar('/permissoes')
-    expect(screen.getByRole('heading', { level: 1, name: 'Permissões' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Permissões' })).toBeInTheDocument()
   })
 
   it('o item da tela atual fica marcado', () => {
-    logado('Dono')
+    logado('Membro')
     montar('/objetos/123')
     expect(within(menu()).getByRole('link', { name: 'Objetos' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('Sair volta para a tela de entrar', async () => {
-    logado('Dono')
+    logado('Membro')
     fetchFalso.mockResolvedValue(new Response(null, { status: 204 }))
     montar('/')
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
@@ -79,7 +91,7 @@ describe('casca e rotas', () => {
   })
 
   it('compactar o menu guarda a preferência', async () => {
-    logado('Dono')
+    logado('Membro')
     montar('/')
     await userEvent.click(screen.getByRole('button', { name: 'Compactar menu' }))
     expect(screen.getByRole('button', { name: 'Ampliar menu' })).toHaveAttribute('aria-expanded', 'false')
@@ -87,7 +99,7 @@ describe('casca e rotas', () => {
   })
 
   it('o botão de compactar são os três traços no topo do menu, sem texto, como no Gmail', () => {
-    logado('Dono')
+    logado('Membro')
     montar('/')
     const lateral = document.getElementById('menu-lateral')!
     const botao = within(lateral).getByRole('button', { name: 'Compactar menu' })

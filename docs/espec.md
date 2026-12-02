@@ -2,9 +2,11 @@
 
 Aluno: Victor de Sá Dantas | Data: 10/11/2026
 
+Revisão de 01/12/2026: **Comunidades** (parte 1 do marketplace). A espec passa a ter comunidades, participação com aprovação, papéis e isolamento entre comunidades (RN96–RN108, HU27–HU30, D48–D60), e revisa as RN03, RN63–RN67, RN72, RN77, RN94 (removida) e as HU18–HU21 e HU26 (removida). Vale o que está nestas regras; onde um texto mais antigo ainda fala em perfil Dono ou Contato, leia "membro" (RN63).
+
 ## Resumo para avaliação
 
-**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta e para quem pegou emprestado acompanhar o que está com ele. Tem 26 histórias de usuário (HU01–HU26), 95 regras de negócio (RN01–RN95), 47 decisões (D01–D47) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
+**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta e para quem pegou emprestado acompanhar o que está com ele. Tem 30 histórias de usuário (HU01–HU30), 108 regras de negócio (RN01–RN108, a RN94 foi removida), 60 decisões (D01–D60) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
 
 **Como foi construída:** as funcionalidades vieram dos Prompts 02 a 04. Depois vieram os dois feedbacks (Prompts 05 e 07), o corte para MVP (Prompt 08) e os ajustes finais do dono (Prompts 09 a 12).
 
@@ -29,12 +31,13 @@ Aluno: Victor de Sá Dantas | Data: 10/11/2026
 - Só o empréstimo atrasado não pode ser renovado (RN29, D08).
 - O dono pode excluir qualquer empréstimo registrado por engano (RN60–RN62, HU17, D32).
 - A lista de objetos mostra com quem cada objeto está (RN10, D33).
-- Três perfis de acesso, Administrador, Dono e Contato: o administrador cadastra contas, define o perfil de cada uma e o que o perfil Dono pode fazer, e pode ver e alterar os dados de qualquer conta (RN63–RN73, HU18–HU20, D34–D38, D45).
-- O visitante pode criar a própria conta, escolhendo "Sou dono" (perfil Dono) ou "Peguei emprestado" (perfil Contato), e depois entra pela tela de entrar (RN77, D41, D45).
+- Perfis de acesso (revistos pelas comunidades, abaixo): o administrador cadastra contas, define o que o perfil Dono pode fazer e pode ver e alterar os dados de qualquer conta (RN63–RN73, HU18–HU20, D34–D38, D45). Hoje os papéis são Administrador da plataforma, Administrador da comunidade e Membro (RN98, D53, D54).
+- O visitante pode criar a própria conta, escolhendo a comunidade, e entra depois que o administrador dela aprova o cadastro (RN77, RN100, D41, D51; a escolha "Sou dono"/"Peguei emprestado" da D45 saiu, D53).
 - Entrada com e-mail ou nome de usuário, e sessão que termina após 60 minutos sem uso (RN74–RN76, D39, D40).
 - Foto opcional do objeto, para mostrar o estado dele, e cartões dos empréstimos em aberto na tela inicial (RN79, RN80, D43).
 - Quem pegou emprestado também usa o sistema: o dono gera um código de convite no contato, a pessoa liga a conta dela a esse contato e vê, na área "Peguei emprestado", o que está com ela e o histórico, com os prazos do calendário do dono. Ela informa a devolução com uma foto obrigatória, e o dono confirma ou recusa (RN81–RN94, HU21–HU26, D44–D46).
 - Observação do objeto, para detalhes técnicos (RN95), e datas não úteis em período, para feriados e recessos de vários dias (RN78, D47).
+- Comunidades: o produto passa a ser contratado por grupos de pessoas (condomínio, empresa, escola). Um banco só, com a comunidade gravada em cada registro; uma conta pode participar de várias comunidades, com aprovação do administrador de cada uma; nenhuma comunidade vê nem altera dados de outra, garantido no código e pelo Row-Level Security do PostgreSQL; a plataforma (equipe de TI) cria as comunidades e indica os administradores (RN96–RN108, HU27–HU30, D48–D60).
 
 **Onde olhar primeiro:** o risco principal está na lógica de datas. Ela está nas RN22–RN28 e na RN59, nos exemplos de vencimento efetivo da seção 7 e nos casos de borda da seção 9. Todos os exemplos com datas foram conferidos por script contra o calendário de 2026.
 
@@ -51,13 +54,14 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 ### 2.1 Dentro do escopo do MVP
 
 - Entrada com e-mail ou nome de usuário e senha, saída, e fim automático da sessão após 60 minutos sem uso.
-- Três perfis de acesso, Administrador, Dono e Contato. O administrador cadastra as contas, define o perfil de cada uma, desativa e reativa contas, escolhe o que o perfil Dono pode fazer e pode ver e alterar os dados de qualquer conta. O visitante cria a própria conta como dono ou como quem pegou emprestado (RN77).
+- Comunidades fechadas: a plataforma cria comunidades e indica os administradores; a conta participa de uma ou mais comunidades, com papel Administrador ou Membro e aprovação do administrador da comunidade; cada comunidade só vê os próprios dados (RN96–RN108).
+- Papéis: Administrador da plataforma (acesso a tudo e a todos), Administrador da comunidade e Membro (RN98). A plataforma cadastra contas, desativa e reativa contas e redefine senhas; o administrador da comunidade aprova cadastros, suspende membros, escolhe as permissões dos papéis na comunidade e pode ver e alterar os dados de qualquer membro dela. O visitante cria a própria conta escolhendo a comunidade (RN77).
 - Cadastro, consulta, edição e exclusão (CRUD) de objetos: nome, categoria, estado de conservação, observação opcional (RN95) e foto opcional (RN79). Objeto emprestado mostra com quem está e até quando.
 - Cadastro, consulta, edição e exclusão de contatos (amigos para quem os objetos são emprestados).
 - Convite do contato por código, para a pessoa ligar a conta dela ao contato, e desfazer a ligação (RN81–RN85).
 - Área "Peguei emprestado", só de leitura, com os empréstimos em aberto e o histórico dos contatos ligados à conta, de um ou mais donos (RN86–RN88).
 - Devolução informada por quem pegou emprestado, com foto obrigatória, que o dono confirma ou recusa; foto opcional da devolução registrada pelo dono (RN89–RN93).
-- Passagem da conta de perfil Contato para Dono ("Quero emprestar meus objetos", RN94).
+- (Removido pelas comunidades) A passagem de "Contato" para "Dono" (RN94) deixou de existir: não há mais perfis Dono e Contato, e todo membro empresta e pega emprestado (RN63, D53).
 - Registro de empréstimo: objeto, contato, data do empréstimo, prazo em dias e observação opcional, com a data limite exibida junto com os dias faltantes.
 - Vencimento às 23:59 do horário de Brasília, com tolerância de fim de semana, feriado nacional e pontos facultativos escolhidos pelo dono antes de considerar atraso.
 - Configuração, pelo dono, de quais pontos facultativos (Carnaval, Quarta-feira de Cinzas e Corpus Christi) contam como dias não úteis, a partir de uma sugestão do sistema, e cadastro de outras datas não úteis da conta, como feriados estaduais e municipais, de um dia ou em período (RN78).
@@ -78,10 +82,10 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 - Cobrança, multa ou qualquer transação financeira, inclusive por perda ou atraso.
 - Limite máximo de prazo ou de quantidade de renovações.
 - Empréstimo de um mesmo objeto para mais de uma pessoa ao mesmo tempo.
-- Compartilhamento de acervo entre contas.
-- Escolha do perfil Administrador pelo visitante (ele escolhe só entre "Sou dono" e "Peguei emprestado", RN77).
+- Compartilhamento de acervo entre contas e qualquer coisa entre comunidades (vitrine, reputação: etapa 2 do produto).
+- Escolha do papel pelo visitante: quem cria a conta é sempre Membro, com participação pendente (RN77). A própria comunidade se cadastrar sozinha (quem cria é a plataforma, RN96).
 - O dono ver dados da conta de quem pegou emprestado, além de saber que o contato "Usa o sistema" (RN82).
-- Permissões diferentes para contas do mesmo perfil e perfis além de Administrador, Dono e Contato.
+- Permissões diferentes para membros do mesmo papel e papéis além de Administrador e Membro.
 - Exclusão de conta (a conta é desativada, e os dados ficam guardados).
 - Aplicativo nativo para celular. No celular, o sistema pode ser aberto pelo navegador, mas sem layout próprio para tela pequena.
 
@@ -89,18 +93,24 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 
 - **v1.1:** outras fotos do objeto (a foto da devolução já está no MVP, RN89–RN93); notificação do navegador às 20:00 para empréstimos atrasados; recuperação de senha por e-mail; objeto extraviado que reaparece e volta a ficar disponível.
 - **v2.0:** reserva de objeto para um contato, com a renovação condicionada à ausência de reserva no período (regra pedida no Prompt 02); feriados estaduais e municipais, se forem necessários.
+- **Marketplace (partes seguintes das comunidades):** vitrine entre comunidades, pedido de empréstimo, fila de reserva, conversa entre membros sobre um objeto, integração com WhatsApp; depois, aluguel pago (cobrança, planos e pagamento). Nada disso faz parte desta revisão.
 
 ## 3. Glossário
 
-- **Dono:** pessoa que usa o sistema e é proprietária dos objetos cadastrados. No sistema, é a conta de perfil Dono.
-- **Administrador:** conta de perfil Administrador. Cadastra e gerencia as contas, define o que o perfil Dono pode fazer e pode ver e alterar os dados de qualquer conta.
-- **Conta:** acesso ao sistema, identificado por e-mail ou nome de usuário e senha, com um perfil. Cada conta tem o próprio acervo.
+- **Dono:** membro que é proprietário dos objetos que cadastrou. Todo membro é dono dos próprios objetos (RN63).
+- **Comunidade:** grupo fechado de pessoas (condomínio, empresa, escola) que empresta e pega emprestado entre si. Tem dados próprios, que nenhuma outra comunidade vê (RN96, RN99).
+- **Participação:** vínculo de uma conta com uma comunidade, com papel e situação (RN97).
+- **Situação da participação:** Pendente (aguardando o administrador da comunidade), Aprovada ou Suspensa (RN97).
+- **Administrador da plataforma:** conta da equipe de TI que desenvolve e opera o sistema. Acesso a tudo e a todos: cria comunidades, indica administradores, cadastra contas (RN98).
+- **Administrador da comunidade:** papel de uma conta numa comunidade. Administra tudo dentro dela (cadastros, membros, permissões, suporte na RN72) e não vê nada de fora (RN98).
+- **Membro:** papel de uma conta numa comunidade: empresta e pega emprestado dentro dela (RN98).
+- **Conta:** acesso ao sistema, identificado por e-mail ou nome de usuário e senha. Uma conta por pessoa, que pode participar de várias comunidades (RN97); em cada uma tem o próprio acervo.
 - **Nome de usuário:** identificação curta e única da conta, aceita na entrada no lugar do e-mail (RN74, RN75).
 - **Sessão:** período em que a pessoa fica conectada depois de entrar. Termina após 60 minutos sem nenhuma ação (RN76).
-- **Perfil:** tipo de acesso da conta: Administrador, Dono ou Contato (RN63).
-- **Conta de perfil Contato:** conta de quem pegou emprestado. Só usa a área "Peguei emprestado" (RN86); não tem objetos, contatos nem empréstimos próprios.
-- **Permissão:** ação que o perfil Dono pode ou não fazer, escolhida pelo administrador em uma lista fixa (RN68).
-- **Conta ativa / desativada:** conta desativada não consegue entrar no sistema, mas os dados dela ficam guardados (RN66).
+- **Papel:** tipo de acesso da conta numa comunidade: Administrador ou Membro (RN63, RN98). Substitui os antigos perfis Administrador, Dono e Contato.
+- **Quem pegou emprestado:** membro com conta ligada a um contato de outro membro por convite (RN82). Usa a área "Peguei emprestado" (RN86), como qualquer membro; o antigo perfil Contato não existe mais (RN63).
+- **Permissão:** ação que um papel pode ou não fazer numa comunidade, escolhida por quem administra a comunidade em uma lista fixa (RN68).
+- **Conta ativa / desativada:** conta desativada não consegue entrar no sistema (a plataforma desativa), mas os dados dela ficam guardados (RN66).
 - **Objeto:** item do dono que pode ser emprestado (CD, video game, livro etc.).
 - **Observação do objeto:** texto opcional com detalhes técnicos do objeto, como modelo, voltagem, acessórios e defeitos conhecidos (RN95).
 - **Categoria:** classificação do objeto, escolhida de uma lista (ver RN07).
@@ -140,10 +150,10 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 
 | Ator | Pode fazer | Não pode fazer |
 | --- | --- | --- |
-| Visitante (sem login) | Entrar; criar a própria conta, como dono (perfil Dono) ou como quem pegou emprestado (perfil Contato), com código de convite opcional (RN77) | Criar conta de perfil Administrador (RN77); ver ou alterar qualquer dado (RN01) |
-| Administrador (com login) | Tudo o que o dono pode fazer, sempre, sem depender de permissões (RN70); cadastrar contas e definir o perfil de cada uma; alterar perfil, redefinir senha, desativar e reativar contas (RN64–RN66); escolher as permissões do perfil Dono (RN68); ver e alterar objetos, contatos e empréstimos de qualquer conta (RN72); ver a área "Peguei emprestado" da conta escolhida, uma conta por vez (RN86); sair | Excluir conta; desativar ou tirar o perfil do último administrador ativo (RN67); emprestar objeto de uma conta para contato de outra (RN73); as mesmas restrições de negócio do dono (RN05–RN62) |
-| Dono (com login) | Gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria conta; ver o painel e os históricos; escolher os pontos facultativos (RN57); excluir empréstimo registrado por engano (RN60); gerar convite e desfazer a ligação de um contato (RN81, RN83); confirmar ou recusar a devolução informada (RN91, RN92); usar a área "Peguei emprestado" para o que ele mesmo pegou de outros donos (RN84, RN86, RN89); sair. As ações de cadastro, alteração e exclusão dependem das permissões do perfil Dono (RN68) | Ver dados de outra conta (RN03); fazer ação que o administrador não permitiu (RN71); cadastrar contas para outras pessoas ou gerenciar contas e permissões (RN64); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16) |
-| Contato (com login, perfil Contato) | Usar o código de convite (RN84); ver, na área "Peguei emprestado", os empréstimos em aberto e o histórico dos contatos ligados à conta, de um ou mais donos, com o dono de cada um (RN86, RN87); informar a devolução com foto (RN89); passar a Dono (RN94); sair | Ver objetos, contatos, empréstimos, painel ou configurações de qualquer dono (RN88); ver o nome, telefone, e-mail ou observação que o dono cadastrou para o contato (RN88); ver empréstimo de contato não ligado à conta (RN88); renovar, registrar devolução ou não devolução, excluir ou alterar empréstimo (RN89) |
+| Visitante (sem login) | Entrar; buscar comunidades pelo nome; criar a própria conta escolhendo a comunidade, que fica pendente até o administrador dela aprovar (RN77) | Ver ou alterar qualquer dado (RN01); escolher o papel ou criar conta administradora (RN77); criar comunidade (RN96) |
+| Administrador da plataforma (com login) | Acesso a tudo e a todos (RN98): criar, renomear, ativar e desativar comunidades e indicar os administradores (RN96, RN104); cadastrar contas, redefinir senhas, desativar e reativar contas, dar e tirar a condição de administrador da plataforma (RN64, RN106); em qualquer comunidade, aprovar, recusar e suspender participações e escolher as permissões dos papéis; trabalhar nos dados de um membro (RN72, RN105); nas comunidades em que participa, fazer tudo o que o membro faz; sair | Desativar ou rebaixar o último administrador da plataforma ativo (RN67, RN106); excluir conta; ler dados de várias comunidades de uma vez: o isolamento vale também para ele (RN99); as mesmas restrições de negócio do dono (RN05–RN62) |
+| Administrador da comunidade (com login) | Dentro da própria comunidade: aprovar e recusar cadastros pendentes, suspender e reativar membros, promover e rebaixar administradores (RN100, RN101, RN104); escolher as permissões dos papéis (RN68); ver e alterar objetos, contatos e empréstimos de qualquer membro dela (RN72); tudo o que o membro faz; sair | Ver ou alterar qualquer coisa de outra comunidade (RN99); ver de quais outras comunidades um membro participa (RN98); desativar a conta de alguém ou redefinir a senha (RN64); suspender ou rebaixar o último administrador da comunidade (RN101); criar comunidade (RN96) |
+| Membro (com login) | Em cada comunidade em que está aprovado: gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria participação; ver o painel e os históricos; escolher as datas não úteis (RN57, RN78); excluir empréstimo registrado por engano (RN60); gerar convite e desfazer a ligação de um contato (RN81, RN83); confirmar ou recusar a devolução informada (RN91, RN92); usar a área "Peguei emprestado" (RN84, RN86, RN89); pedir para participar de outra comunidade (RN103); escolher a comunidade em que trabalha (RN102); sair. As ações de cadastro, alteração e exclusão dependem das permissões do papel Membro na comunidade (RN68) | Ver dados de outra conta ou de outra comunidade (RN03, RN99); fazer ação que o administrador da comunidade não permitiu (RN71); gerenciar contas, participações e permissões (RN64, RN100); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16); ver o nome, telefone, e-mail ou observação que o dono cadastrou para o contato ligado a ele (RN88) |
 | Contato sem conta ligada | Nada no sistema; aparece apenas como dado cadastrado pelo dono | Acessar, visualizar ou alterar qualquer informação; receber avisos |
 
 ## 5. Regras de negócio
@@ -152,9 +162,9 @@ Cada regra numerada, atômica e testável.
 
 **Acesso**
 
-- RN01 — Todo acesso ao sistema exige login, exceto a tela de entrar e, a partir dela, a de criar a própria conta (RN77). Sem login, o sistema mostra apenas a tela de entrar; qualquer outro endereço leva para ela, e o servidor recusa todo pedido de dados sem login.
-- RN02 — Para cadastrar uma conta, são obrigatórios um e-mail válido, ainda não usado por outra conta, um nome de usuário (RN74), uma senha inicial com pelo menos 8 caracteres e o perfil (RN63).
-- RN03 — Cada conta de perfil Dono vê e altera apenas os próprios objetos, contatos e empréstimos. O administrador vê e altera os de qualquer conta (RN72). A conta de perfil Contato não tem objetos, contatos nem empréstimos próprios: vê só os empréstimos dos contatos ligados a ela, na área "Peguei emprestado" (RN86–RN88).
+- RN01 — Todo acesso ao sistema exige login, exceto a tela de entrar, a de criar a própria conta (RN77) e a busca de comunidades que ela usa. Sem login, o sistema mostra apenas a tela de entrar; qualquer outro endereço leva para ela, e o servidor recusa todo pedido de dados sem login.
+- RN02 — Para cadastrar uma conta, são obrigatórios um e-mail válido, ainda não usado por outra conta, um nome de usuário (RN74), uma senha inicial com pelo menos 8 caracteres e, no cadastro feito pela plataforma, a comunidade e o papel iniciais (RN64). *(Revista: no lugar do perfil, a comunidade e o papel.)*
+- RN03 — *(Revista pelas comunidades.)* Cada conta vê e altera apenas os objetos, contatos e empréstimos da própria participação, na comunidade em que está trabalhando (RN99). O administrador da comunidade vê e altera os de qualquer membro dela (RN72); o administrador da plataforma, os do membro que escolher, em qualquer comunidade (RN105). Nenhuma conta vê dados de outra comunidade. Quem pegou emprestado vê, na área "Peguei emprestado", só os empréstimos dos contatos ligados à conta (RN86–RN88).
 - RN04 — Se o e-mail ou nome de usuário ou a senha estiverem errados, o sistema exibe "Usuário ou senha incorretos", sem indicar qual dos dois está errado.
 
 **Objetos**
@@ -244,10 +254,10 @@ Cada regra numerada, atômica e testável.
 
 **Pontos facultativos**
 
-- RN57 — Nas configurações da conta, a lista de datas não úteis (RN78) mostra, junto com as outras datas, os pontos facultativos que contam como dia não útil: "Carnaval (segunda e terça)", "Quarta-feira de Cinzas" e "Corpus Christi", com as datas do ano atual e a indicação "Ponto facultativo, calculado todo ano". O dono exclui um ponto da lista (ele volta a ser dia útil) e o inclui de novo pelo botão "Cadastrar data", escolhendo o nome do ponto: a data é a calculada pelo sistema. O dono também edita um ponto da lista, conforme a realidade dele: nome, justificativa (opcional) e as datas do ano atual (no Carnaval, um ou os dois dias). Nome e justificativa valem todo ano; as datas editadas valem só no ano atual, e nos anos seguintes o sistema volta a calculá-las; datas iguais às calculadas desfazem a edição. Mensagens: as da RN78 para o nome e a justificativa, "Informe a data", "A data deve ser de <ano>" e "Informe no máximo 2 datas" (Carnaval) ou "Informe no máximo 1 data". Feriados nacionais não aparecem na lista e não podem ser excluídos.
-- RN58 — Toda conta nova começa com a sugestão do sistema: Carnaval e Corpus Christi na lista de datas não úteis; Quarta-feira de Cinzas fora da lista (útil).
+- RN57 — Nas configurações da conta (por comunidade, RN97), a lista de datas não úteis (RN78) mostra, junto com as outras datas, os pontos facultativos que contam como dia não útil: "Carnaval (segunda e terça)", "Quarta-feira de Cinzas" e "Corpus Christi", com as datas do ano atual e a indicação "Ponto facultativo, calculado todo ano". O dono exclui um ponto da lista (ele volta a ser dia útil) e o inclui de novo pelo botão "Cadastrar data", escolhendo o nome do ponto: a data é a calculada pelo sistema. O dono também edita um ponto da lista, conforme a realidade dele: nome, justificativa (opcional) e as datas do ano atual (no Carnaval, um ou os dois dias). Nome e justificativa valem todo ano; as datas editadas valem só no ano atual, e nos anos seguintes o sistema volta a calculá-las; datas iguais às calculadas desfazem a edição. Mensagens: as da RN78 para o nome e a justificativa, "Informe a data", "A data deve ser de <ano>" e "Informe no máximo 2 datas" (Carnaval) ou "Informe no máximo 1 data". Feriados nacionais não aparecem na lista e não podem ser excluídos.
+- RN58 — Toda conta nova (em cada comunidade em que entra, RN97) começa com a sugestão do sistema: Carnaval e Corpus Christi na lista de datas não úteis; Quarta-feira de Cinzas fora da lista (útil).
 - RN59 — Uma alteração nos pontos facultativos (incluir, excluir ou editar) ou nas outras datas não úteis (RN78) vale imediatamente para todos os empréstimos em aberto, cujo vencimento efetivo é recalculado. Devoluções já registradas mantêm os dias de atraso gravados (RN36).
-- RN78 — Nas configurações, a conta tem uma lista de datas não úteis, em ordem de data, com os pontos facultativos (RN57) e outras datas que o dono cadastra (por exemplo, feriados estaduais e municipais), pelo botão "Cadastrar data". Cada data tem: data inicial (obrigatória), data final (opcional), nome do feriado (obrigatório, texto livre de até 60 caracteres, com sugestões ao digitar) e justificativa (opcional, até 200 caracteres). Sem data final, ou com data final igual à inicial, a data vale para um dia só. Com data final posterior à inicial, é um período: todos os dias da data inicial à final, inclusive, deixam de ser úteis, e o período tem no máximo 60 dias, contando os dois extremos. A data ou o período vale só para os dias informados, sem se repetir nos anos seguintes. As datas aparecem em lista, em ordem de data inicial, e podem ser editadas e excluídas; o período aparece em uma linha só, "DD/MM/AAAA a DD/MM/AAAA". Nenhum dia pode estar em duas datas ou períodos da conta. Mensagens: "Informe a data", "Data final inválida", "A data final não pode ser anterior à data inicial", "O período deve ter no máximo 60 dias", "Informe o nome do feriado", "O nome do feriado deve ter até 60 caracteres" e "A justificativa deve ter até 200 caracteres", que aparecem juntas; depois delas, "Essa data já está cadastrada" (data de um dia já incluída em outra data ou período da conta) ou "O período inclui uma data já cadastrada" (período com algum dia já cadastrado). Com erro, nada é salvo. Sem datas cadastradas, a lista mostra "Nenhuma data cadastrada". Cadastrar, editar e excluir datas segue as permissões de pontos facultativos. A lista e as edições são de cada conta: o que um dono configura não muda a configuração nem os vencimentos de outra conta (RN03).
+- RN78 — Nas configurações, a conta, na comunidade em que está trabalhando (RN97), tem uma lista de datas não úteis, em ordem de data, com os pontos facultativos (RN57) e outras datas que o dono cadastra (por exemplo, feriados estaduais e municipais), pelo botão "Cadastrar data". Cada data tem: data inicial (obrigatória), data final (opcional), nome do feriado (obrigatório, texto livre de até 60 caracteres, com sugestões ao digitar) e justificativa (opcional, até 200 caracteres). Sem data final, ou com data final igual à inicial, a data vale para um dia só. Com data final posterior à inicial, é um período: todos os dias da data inicial à final, inclusive, deixam de ser úteis, e o período tem no máximo 60 dias, contando os dois extremos. A data ou o período vale só para os dias informados, sem se repetir nos anos seguintes. As datas aparecem em lista, em ordem de data inicial, e podem ser editadas e excluídas; o período aparece em uma linha só, "DD/MM/AAAA a DD/MM/AAAA". Nenhum dia pode estar em duas datas ou períodos da conta. Mensagens: "Informe a data", "Data final inválida", "A data final não pode ser anterior à data inicial", "O período deve ter no máximo 60 dias", "Informe o nome do feriado", "O nome do feriado deve ter até 60 caracteres" e "A justificativa deve ter até 200 caracteres", que aparecem juntas; depois delas, "Essa data já está cadastrada" (data de um dia já incluída em outra data ou período da conta) ou "O período inclui uma data já cadastrada" (período com algum dia já cadastrado). Com erro, nada é salvo. Sem datas cadastradas, a lista mostra "Nenhuma data cadastrada". Cadastrar, editar e excluir datas segue as permissões de pontos facultativos. A lista e as edições são de cada conta: o que um dono configura não muda a configuração nem os vencimentos de outra conta (RN03).
 
 **Exclusão de empréstimo**
 
@@ -255,39 +265,55 @@ Cada regra numerada, atômica e testável.
 - RN61 — Depois da exclusão, tudo o que depende de empréstimos é recalculado como se ele nunca tivesse existido: status do objeto (RN10), bloqueio do contato (RN20), última devolução usada na RN16, painel (RN44) e histórico do objeto (RN50).
 - RN62 — A exclusão não altera o estado de conservação atual do objeto. Se a devolução excluída tiver mudado esse estado (RN35), o dono corrige editando o objeto.
 
-**Perfis, contas e permissões**
+**Papéis, contas, comunidades e permissões**
 
-- RN63 — Toda conta tem um perfil: Administrador, Dono ou Contato. O perfil Contato é o de quem pegou emprestado: a conta usa só a área "Peguei emprestado" (RN86) e não vê objetos, contatos, empréstimos, painel nem configurações de nenhum dono; pedidos a essas telas são recusados com "Você não tem permissão para esta ação". As contas de perfil Dono e Administrador também têm a área "Peguei emprestado", para o que pegaram de outros donos. O administrador escolhe o perfil ao cadastrar a conta e pode alterá-lo depois. A conta criada pelo próprio visitante é Dono ou Contato, conforme a escolha dele (RN77). Depois de entrar, a conta de perfil Contato vai direto para "Peguei emprestado", e o menu mostra só essa área; Dono e Administrador vão para a tela inicial, e o menu mostra também "Peguei emprestado".
-- RN64 — Só o administrador cadastra contas para outras pessoas e escolhe o perfil delas, altera o perfil, redefine a senha (mínimo de 8 caracteres, RN02), desativa e reativa contas. O visitante só cria a própria conta, com perfil Dono ou Contato (RN77). A própria conta de perfil Contato passa a Dono pela RN94; o sentido contrário (Dono para Contato) só o administrador faz.
-- RN65 — A primeira conta de perfil Administrador é criada na instalação do sistema, fora das telas, com e-mail e senha definidos na configuração do servidor.
-- RN66 — Conta desativada não entra no sistema: com e-mail e senha corretos, o sistema exibe "Conta desativada. Fale com o administrador do sistema"; com e-mail ou senha errados, vale a RN04. Quem estava conectado com a conta perde o acesso na próxima ação. Os objetos, contatos e empréstimos da conta desativada ficam guardados e voltam com a reativação.
-- RN67 — O sistema não permite desativar a última conta de perfil Administrador ativa nem trocar o perfil dela para Dono ou Contato. A tentativa é recusada com "É preciso manter pelo menos um administrador ativo".
-- RN68 — O administrador escolhe, em uma lista fixa, quais ações o perfil Dono pode fazer: cadastrar objeto (HU02), editar objeto (HU04), excluir objeto (HU05), cadastrar contato (HU06), editar contato e excluir contato (HU07), registrar empréstimo (HU08), renovar empréstimo (HU09), registrar devolução (HU10), registrar não devolução (HU11), escolher os pontos facultativos (HU16) e excluir empréstimo (HU17). A escolha vale para todas as contas de perfil Dono.
-- RN69 — Todas as permissões da RN68 começam permitidas. Uma mudança vale imediatamente para todas as contas de perfil Dono, inclusive as que estão conectadas.
-- RN70 — Consultar objetos, contatos, empréstimos, painel e histórico é sempre permitido ao dono, na própria conta. O perfil Administrador tem sempre todas as permissões e não pode ser restringido.
+- RN63 — *(Revista pelas comunidades.)* O acesso a dados acontece sempre dentro de uma comunidade, e em cada uma a conta tem um papel: Administrador ou Membro (RN97). Além disso, a conta pode ser administradora da plataforma (RN98, RN106), o que não é um papel de comunidade. Os perfis Dono e Contato deixaram de existir: todo membro empresta, pega emprestado e usa a área "Peguei emprestado" (RN86), conforme as permissões do papel dele na comunidade (RN68). Depois de entrar, a conta vai para a tela inicial da comunidade em que está trabalhando (RN102). Pedido de dados sem comunidade, ou numa comunidade em que a conta não está aprovada, é recusado com "Você não tem permissão para esta ação" (RN99).
+- RN64 — *(Revista pelas comunidades.)* Só a plataforma cadastra contas para outras pessoas (sempre com uma comunidade e um papel iniciais, e a participação já Aprovada), redefine a senha (mínimo de 8 caracteres, RN02), desativa e reativa contas e dá ou tira a condição de administrador da plataforma (RN106). O visitante só cria a própria conta, como Membro pendente (RN77). O administrador da comunidade **nunca** mexe na conta (desativar, senha), porque isso derrubaria a pessoa nas outras comunidades: ele só mexe na participação (RN100, RN101).
+- RN65 — A primeira conta de administrador da plataforma é criada na instalação do sistema, fora das telas, com e-mail e senha definidos na configuração do servidor. *(Revista: a conta criada assim é administradora da plataforma.)*
+- RN66 — Conta desativada (pela plataforma) não entra no sistema: com e-mail e senha corretos, o sistema exibe "Conta desativada. Fale com o administrador do sistema"; com e-mail ou senha errados, vale a RN04. Quem estava conectado com a conta perde o acesso na próxima ação. Os objetos, contatos e empréstimos da conta desativada ficam guardados e voltam com a reativação. A suspensão de um membro (RN101) é outra coisa: vale só na comunidade que a decidiu.
+- RN67 — *(Revista pelas comunidades.)* O sistema não permite desativar a última conta de administrador da plataforma ativa nem tirar dela essa condição. A tentativa é recusada com "É preciso manter pelo menos um administrador da plataforma ativo" (RN106). A regra equivalente para cada comunidade é a RN101, com "É preciso manter pelo menos um administrador na comunidade". A mensagem antiga, "É preciso manter pelo menos um administrador ativo", deixou de existir.
+- RN68 — Quem administra a comunidade (o administrador dela ou a plataforma) escolhe, em uma lista fixa, quais ações o papel Membro pode fazer **naquela comunidade**: cadastrar objeto (HU02), editar objeto (HU04), excluir objeto (HU05), cadastrar contato (HU06), editar contato e excluir contato (HU07), registrar empréstimo (HU08), renovar empréstimo (HU09), registrar devolução (HU10), registrar não devolução (HU11), escolher os pontos facultativos (HU16) e excluir empréstimo (HU17). A escolha vale para todos os membros da comunidade e não afeta nenhuma outra. *(Revista: era por perfil Dono, único para o sistema.)*
+- RN69 — Todas as permissões da RN68 começam permitidas, inclusive numa comunidade nova (a criação da comunidade grava os padrões, RN96). Uma mudança vale imediatamente para todos os membros da comunidade, inclusive os que estão conectados.
+- RN70 — Consultar objetos, contatos, empréstimos, painel e histórico é sempre permitido ao membro, na própria participação. O papel Administrador tem sempre todas as permissões da RN68 e não pode ser restringido nelas.
 - RN71 — Quando uma ação não é permitida, a opção não aparece na tela. Se o pedido chegar mesmo assim, é recusado com "Você não tem permissão para esta ação" e nada é salvo.
-- RN72 — O administrador escolhe em qual conta vai trabalhar, inclusive a própria. O sistema mostra o e-mail da conta escolhida em todas as telas de dados. Todas as regras de objetos, contatos e empréstimos (RN05–RN62) valem para a conta escolhida, inclusive os pontos facultativos dela (RN57).
-- RN73 — Um empréstimo liga sempre um objeto e um contato da mesma conta.
-- RN94 — A conta de perfil Contato vê, na área "Peguei emprestado", o botão "Quero emprestar meus objetos". Com a confirmação ("Sua conta passará a ter objetos, contatos e empréstimos. Continuar?"), o perfil passa a Dono na hora: as ligações continuam (a conta segue vendo o que pegou emprestado) e o menu passa a ter também Início, Objetos, Contatos, Empréstimos e Configurações. Só a conta de perfil Contato usa esse botão; pedido de outro perfil é recusado com "Você não tem permissão para esta ação".
+- RN72 — *(Revista pelas comunidades.)* O administrador da comunidade (ou a plataforma) escolhe em qual conta de membro dela vai trabalhar, inclusive a própria: só vale conta com participação Aprovada na comunidade do pedido, e conta de fora é tratada como inexistente ("Conta não encontrada"). O sistema mostra o e-mail da conta escolhida em todas as telas de dados. Todas as regras de objetos, contatos e empréstimos (RN05–RN62) valem para a conta escolhida, inclusive os pontos facultativos dela (RN57). Para a plataforma numa comunidade em que não participa, vale a RN105.
+- RN73 — Um empréstimo liga sempre um objeto e um contato da mesma conta e da mesma comunidade (RN99).
+- RN94 — *(Removida.)* "Quero emprestar meus objetos" perdeu o sentido: não há mais perfis Dono e Contato, e todo membro empresta (RN63, D53). O número fica reservado, para não renumerar as demais regras.
+
+**Comunidades, participação e isolamento**
+
+- RN96 — A comunidade tem nome obrigatório e único, sem diferenciar maiúsculas de minúsculas, e pode estar ativa ou desativada. Só a plataforma cria comunidades, renomeia, ativa e desativa. Mensagens: "Informe o nome da comunidade" (nome vazio) e "Já existe uma comunidade com este nome". A comunidade nova nasce com as permissões padrão (RN69) e sem administrador; o primeiro é indicado pela plataforma (RN104). Comunidade desativada deixa de aceitar entrada, pedidos de participação e busca: ninguém trabalha nela, mas os dados ficam guardados e voltam com a reativação. A busca pública de comunidades devolve só nome (e identificador) das ativas cujo nome contém o texto digitado, sem diferenciar maiúsculas, a partir de 3 letras (menos que isso, lista vazia), em ordem de nome e com no máximo 10.
+- RN97 — A participação liga uma conta a uma comunidade, com papel (Administrador ou Membro) e situação: Pendente (pediu, aguarda o administrador da comunidade), Aprovada ou Suspensa. É única por conta e comunidade. Só a participação Aprovada, em comunidade ativa, dá acesso a dados. A participação guarda quando foi pedida e quem a decidiu. Os pontos facultativos de cada conta (RN57, RN58) e as datas não úteis (RN78) são **por participação/comunidade**: o calendário do dono é por comunidade, e as regras de devolução (RN25–RN28) seguem o calendário do dono.
+- RN98 — Há três papéis. **Administrador da plataforma**: a equipe de TI, com acesso a tudo e a todos; cria comunidades, indica administradores, cadastra e gerencia contas (RN64) e trabalha em qualquer comunidade. **Administrador da comunidade**: administra tudo dentro da própria comunidade (cadastros, membros, permissões, suporte da RN72) e não vê nada de fora dela; em particular, não vê de quais outras comunidades um membro participa. **Membro**: empresta e pega emprestado nas comunidades em que foi aprovado. O administrador da comunidade não desativa a conta de ninguém nem redefine senha (RN64).
+- RN99 — **Isolamento.** Uma comunidade nunca vê nem altera dados de outra, nem é influenciada por ela: usuários, objetos, empréstimos, bloqueios, permissões, nada. Vale por duas camadas, e nenhuma depende da outra. (1) No código: todo pedido de dados informa a comunidade em que a conta trabalha (cabeçalho `X-Comunidade`); o sistema confere que a conta tem participação Aprovada nela, em comunidade ativa, ou que é administradora da plataforma; sem isso, 403 "Você não tem permissão para esta ação" (a mesma mensagem, para não revelar se a comunidade existe); toda consulta filtra também pela comunidade; id de outra comunidade é tratado como inexistente (404); `?conta=` só aceita conta aprovada na comunidade do pedido. (2) No banco: Row-Level Security em todas as tabelas de dados, que recusa linhas de outra comunidade mesmo numa consulta que esqueceu o filtro. Não há exceção para a plataforma: dentro de uma comunidade ela trabalha como os outros, e nenhuma tela lê dados de várias comunidades de uma vez.
+- RN100 — **Aprovação.** O administrador da comunidade (ou a plataforma) vê a lista "Cadastros pendentes" (nome de usuário, e-mail, data do pedido) e aprova ou recusa. Com cadastros pendentes, o painel dele mostra um destaque que leva à lista. Aprovar dá acesso, com papel Membro (ou outro, se escolhido na aprovação). Recusar apaga a participação, e a pessoa pode pedir de novo. Só se recusa participação pendente: "Só é possível recusar cadastros pendentes" (409).
+- RN101 — **Suspensão e último administrador.** O administrador da comunidade (ou a plataforma) suspende e reativa membros: o suspenso deixa de entrar naquela comunidade, e os objetos, contatos e empréstimos dele ficam guardados e voltam com a reativação. O papel só muda em participação Aprovada (ou junto da aprovação). Não é possível suspender, rebaixar ou remover o **último administrador aprovado** da comunidade: "É preciso manter pelo menos um administrador na comunidade" (409). Quem está suspenso e tenta pedir participação de novo recebe "Sua participação nesta comunidade está suspensa. Fale com o administrador da comunidade" (409).
+- RN102 — **Comunidade em que se trabalha.** Quem participa de mais de uma comunidade (e a plataforma, que vê todas as ativas) escolhe em qual está trabalhando, num seletor discreto do menu lateral, antes de "Trabalhando na conta" (RN72). A escolha fica guardada na sessão do navegador; trocar de comunidade volta para o Início e zera a conta de trabalho. Todas as telas de dados (Início, Objetos, Contatos, Empréstimos, Configurações, Peguei emprestado) mostram só a comunidade escolhida. Ao entrar com mais de uma, começa na última usada ou, sem registro, na primeira por nome. Telas: "Membros" (administrador da comunidade), "Comunidades" e "Contas" (plataforma) e "Minhas comunidades" (todos, com a situação de cada uma).
+- RN103 — **Participar de outra comunidade.** A conta logada pede participação em outra comunidade, com a mesma busca da criação de conta (RN96); nasce Pendente, papel Membro. Pedir numa comunidade em que já está Pendente ou Aprovada não faz nada de novo; Suspensa: mensagem da RN101; depois de recusada, pode pedir de novo. Comunidade vazia, inexistente ou inativa: "Escolha a comunidade". Quem entra sem nenhuma participação ativa (todas recusadas, suspensas ou em comunidades desativadas) e não é da plataforma vê só a tela "Participar de uma comunidade".
+- RN104 — **Administradores.** O primeiro administrador de uma comunidade nova é indicado pela plataforma, na tela Comunidades, por e-mail ou nome de usuário: uma conta existente ganha na hora participação Aprovada como Administrador; se a conta não existe, "Conta não encontrada", e a plataforma pode cadastrá-la na tela Contas já com essa participação (RN64). Depois, o administrador da comunidade (ou a plataforma) promove e rebaixa **só membros já Aprovados** dela.
+- RN105 — **Plataforma numa comunidade em que não participa.** Usa as permissões do papel Administrador daquela comunidade e não tem dados próprios ali: cadastra e altera só nos dados de um membro escolhido em "Trabalhando na conta". Sem conta escolhida, as telas de dados juntam os membros, e cadastrar pede a escolha: "Escolha a conta em que vai trabalhar" (422). Ela não aparece na lista de Membros nem em "Trabalhando na conta" dessa comunidade, a não ser que participe dela.
+- RN106 — **Administrador da plataforma.** Só outro administrador da plataforma dá ou tira essa condição, na tela Contas. Não é possível desativar nem rebaixar o último administrador da plataforma ativo: "É preciso manter pelo menos um administrador da plataforma ativo" (409, RN67).
+- RN107 — **Convites dentro da comunidade.** Contatos, convites e ligações (RN81–RN85) são da comunidade. O código de convite só vale dentro da comunidade em que a pessoa está trabalhando; o de outra comunidade dá "Código de convite inválido ou expirado", sem revelar que ela existe. A tela "Tenho um código" lembra em qual comunidade a pessoa está. A área "Peguei emprestado" mostra só os empréstimos da comunidade escolhida.
+- RN108 — **Migração dos dados atuais.** O banco existente é migrado sem perda e de forma repetível: cria-se a "Comunidade inicial" se não houver comunidade; cada conta ganha participação Aprovada nela (conta Administrador: papel Administrador e administrador da plataforma; Dono e Contato: Membro), levando os pontos facultativos; todos os dados e as permissões atuais (Administrador para Administrador, Dono para Membro) vão para ela; o Row-Level Security é ligado por último. O administrador criado na instalação (RN65) é administrador da plataforma.
 
 **Entrada e sessão**
 
 - RN74 — Toda conta tem um nome de usuário, escolhido no cadastro: pelo administrador (RN64) ou pelo visitante que cria a própria conta (RN77). É obrigatório, único sem diferenciar maiúsculas de minúsculas e tem de 3 a 30 caracteres, só com letras sem acento, números, ponto, hífen ou sublinhado. Erros: "Já existe uma conta com este nome de usuário" e "O nome de usuário deve ter de 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado".
 - RN75 — Para entrar, a pessoa informa o e-mail ou o nome de usuário da conta, mais a senha. Maiúsculas e minúsculas no e-mail e no nome de usuário não fazem diferença.
 - RN76 — A sessão termina após 60 minutos sem nenhuma ação no sistema. Cada ação que consulta ou altera dados (abrir uma lista, salvar, excluir etc.) recomeça a contagem de 60 minutos. Ao fim desse tempo, o sistema volta sozinho para a tela de entrar com a mensagem "Sua sessão expirou. Entre novamente", e qualquer pedido feito com a sessão vencida é recusado sem salvar nada.
-- RN77 — Na tela de entrar, o visitante pode criar a própria conta. Primeiro ele escolhe entre "Sou dono" ("Quero controlar o que eu empresto"), que vem marcada, e "Peguei emprestado" ("Quero ver o que peguei emprestado e os prazos"); depois informa e-mail, nome de usuário (RN74), senha e a confirmação da senha. E-mail e senha seguem a RN02. Em "Peguei emprestado" aparece também o campo opcional "Código do convite" (RN84). A conta nasce ativa, com perfil Dono ("Sou dono") ou Contato ("Peguei emprestado"); o visitante não cria conta de perfil Administrador, e o código do convite não é aceito com "Sou dono". Se a confirmação for diferente da senha, o sistema exibe "As senhas não conferem". Os erros de preenchimento aparecem juntos, inclusive o do código ("Código de convite inválido ou expirado"), e nada é salvo; só sem eles o sistema confere e-mail e nome de usuário já usados (RN02, RN74). Com código válido, a conta é criada já ligada ao contato do convite (RN82); se a ligação não puder ser feita, a conta também não é criada. Depois de criar a conta, o sistema volta para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário", sem entrar automaticamente.
+- RN77 — *(Revista pelas comunidades.)* Na tela de entrar, o visitante pode criar a própria conta: e-mail, nome de usuário (RN74), senha, confirmação da senha e **Comunidade**, um campo de busca que mostra as comunidades ativas cujo nome contém o texto digitado, a partir de 3 letras (RN96). E-mail e senha seguem a RN02. A escolha "Sou dono"/"Peguei emprestado" e o código do convite saem da criação de conta (o código continua em "Tenho um código", RN84). Se a confirmação for diferente da senha, o sistema exibe "As senhas não conferem"; comunidade vazia, inexistente ou inativa: "Escolha a comunidade". Os erros de preenchimento aparecem juntos e nada é salvo; só sem eles o sistema confere e-mail e nome de usuário já usados (RN02, RN74). A conta nasce ativa, com **participação Pendente e papel Membro** (RN97); o visitante não escolhe o papel nem cria conta administradora; os campos de tipo, código de convite e perfil não existem (enviá-los dá "Dados inválidos"). Depois de criar, o sistema mostra "Cadastro enviado. Aguarde a aprovação do administrador da comunidade <nome>.", sem entrar automaticamente. **Entrar:** com ao menos uma participação Aprovada em comunidade ativa, a pessoa entra (RN102); só com participações Pendentes (e sem ser da plataforma), "Seu cadastro ainda está aguardando aprovação" (401) e não entra; sem nenhuma participação ativa e sem ser da plataforma, entra só na tela "Participar de uma comunidade" (RN103); conta desativada: RN66.
 
 **Convite e ligação do contato**
 
 - RN81 — Na lista de contatos, o dono clica em "Gerar convite" e vê o código e a validade ("Vale até DD/MM/AAAA, para uma única vez."); o botão "Copiar código" copia só o código, para o dono mandar ao amigo. O código tem 8 caracteres, só letras maiúsculas e números, sem os que se confundem (0, O, 1, I e L), e é exibido no formato XXXX-XXXX. Vale por 7 dias a partir da geração e uma única vez. Enquanto vale, o convite aparece de novo ao abrir o contato ("Ver convite"). Gerar de novo troca o código: o anterior deixa de valer. Gerar convite e desfazer a ligação (RN83) seguem a permissão de editar contato.
 - RN82 — Quando a pessoa usa o código (RN84), o contato do convite fica ligado à conta dela, e o convite deixa de valer. O contato ligado mostra a indicação "Usa o sistema" e o botão "Desfazer ligação", e não tem "Gerar convite": o pedido é recusado com "Este contato já usa o sistema. Desfaça a ligação para gerar outro convite". Um contato liga a no máximo uma conta; uma conta pode estar ligada a contatos de vários donos, mas a no máximo um contato de cada dono. A ligação vale para todo o histórico do contato, inclusive os empréstimos anteriores a ela.
 - RN83 — O dono desfaz a ligação pelo botão "Desfazer ligação", com confirmação ("Desfazer a ligação de "<contato>" com a conta que usa o sistema? Essa conta deixará de ver os empréstimos deste contato, inclusive o histórico. Para ligar de novo, gere outro convite."). Desfeita a ligação, a conta deixa de ver todos os empréstimos daquele contato, em aberto e encerrados, e o convite pendente, se houver, é apagado. Excluir o contato (RN54) também desfaz a ligação, e os empréstimos dele somem da área "Peguei emprestado".
-- RN84 — Quem pegou emprestado informa o código na área "Peguei emprestado", pelo botão "Tenho um código", ou na criação de conta (RN77). O código é aceito com letras minúsculas, espaços e com ou sem o hífen. Ligada a conta, aparece "Agora você vê o que pegou emprestado de <nome de usuário do dono>." Mensagens: "Informe o código do convite" (vazio); "Código de convite inválido ou expirado" (mesma mensagem para código inexistente, vencido, já usado, trocado ou de contato com ligação desfeita, para não dar pistas); "Você não pode usar o convite de um contato seu"; "Sua conta já está ligada a um contato deste dono". Usar o código segue a permissão de cadastrar do módulo "Peguei emprestado".
-- RN85 — Depois de 10 códigos inválidos em 1 hora, a conta (ou, na criação de conta, o endereço de rede do visitante) recebe "Muitas tentativas. Tente novamente mais tarde" a cada novo código, mesmo correto, até que a mais antiga dessas tentativas tenha mais de 1 hora. Só o código inválido ou expirado conta como tentativa.
+- RN84 — Quem pegou emprestado informa o código na área "Peguei emprestado", pelo botão "Tenho um código" (o código não é mais pedido na criação de conta, RN77), dentro da comunidade em que está trabalhando (RN107). O código é aceito com letras minúsculas, espaços e com ou sem o hífen. Ligada a conta, aparece "Agora você vê o que pegou emprestado de <nome de usuário do dono>." Mensagens: "Informe o código do convite" (vazio); "Código de convite inválido ou expirado" (mesma mensagem para código inexistente, vencido, já usado, trocado ou de contato com ligação desfeita, para não dar pistas); "Você não pode usar o convite de um contato seu"; "Sua conta já está ligada a um contato deste dono". Usar o código segue a permissão de cadastrar do módulo "Peguei emprestado".
+- RN85 — Depois de 10 códigos inválidos em 1 hora, a conta recebe "Muitas tentativas. Tente novamente mais tarde" a cada novo código, mesmo correto, até que a mais antiga dessas tentativas tenha mais de 1 hora. Só o código inválido ou expirado conta como tentativa.
 
 **Área "Peguei emprestado"**
 
-- RN86 — A área "Peguei emprestado" mostra os empréstimos dos contatos ligados à conta, de todos os donos, em duas seções: "Em aberto", com um cartão por empréstimo vigente ou atrasado no estilo dos cartões da tela inicial (RN80) — foto do objeto (ou o ícone da categoria), nome do objeto, "de <nome de usuário do dono>", data limite com o prazo e a situação —, em ordem de data limite; e "Histórico", com os empréstimos encerrados (devolvidos e não devolvidos), do mais recente para o mais antigo. Sem nenhuma ligação, a área mostra "Você ainda não tem empréstimos ligados à sua conta. Peça ao dono o código do convite." e o botão "Tenho um código"; seção sem itens mostra "Nenhum empréstimo em aberto" ou "Nenhum empréstimo encerrado". O administrador vê sempre a área da conta escolhida (RN72), a própria por padrão; a área nunca junta contas.
+- RN86 — A área "Peguei emprestado" mostra os empréstimos dos contatos ligados à conta, de todos os donos da comunidade escolhida (RN107), em duas seções: "Em aberto", com um cartão por empréstimo vigente ou atrasado no estilo dos cartões da tela inicial (RN80) — foto do objeto (ou o ícone da categoria), nome do objeto, "de <nome de usuário do dono>", data limite com o prazo e a situação —, em ordem de data limite; e "Histórico", com os empréstimos encerrados (devolvidos e não devolvidos), do mais recente para o mais antigo. Sem nenhuma ligação, a área mostra "Você ainda não tem empréstimos ligados à sua conta. Peça ao dono o código do convite." e o botão "Tenho um código"; seção sem itens mostra "Nenhum empréstimo em aberto" ou "Nenhum empréstimo encerrado". O administrador (da comunidade ou da plataforma) vê sempre a área da conta escolhida (RN72), a própria por padrão; a área nunca junta contas.
 - RN87 — Clicar num empréstimo abre o detalhe, só de leitura: objeto (com a foto atual e a observação do objeto, RN95), dono (nome de usuário e e-mail, para contato), data do empréstimo, data limite, renovações, situação e prazo, estados de conservação na saída e no retorno, data da devolução e dias de atraso, observação do empréstimo, justificativa da devolução solicitada pelo dono, motivo da não devolução e a foto da devolução (RN93), ao lado da foto do objeto. A única ação é "Informar devolução" (RN89). Prazos, situação e atraso usam o calendário de dias não úteis da conta do dono (RN25, RN57, RN78), igual ao que o dono vê.
 - RN88 — Quem pegou emprestado não vê o nome que o dono deu ao contato, o telefone, o e-mail e a observação do contato, nem os outros objetos, contatos e empréstimos do dono. Empréstimo de contato não ligado à conta (de outra pessoa, com a ligação desfeita ou com o endereço digitado à mão) é tratado como inexistente, inclusive as fotos. Os empréstimos de dono com a conta desativada (RN66) continuam aparecendo, só para leitura.
 
@@ -305,14 +331,14 @@ Datas dos exemplos no calendário de 2026: 02/11 (segunda, feriado de Finados), 
 
 ### HU01 — Acessar o sistema
 
-Como dono, quero entrar com o e-mail ou o nome de usuário da minha conta, criada por mim ou pelo administrador, para que só eu veja meus objetos e os dados dos meus contatos.
-Regras relacionadas: RN01, RN02, RN03, RN04, RN63, RN64, RN66, RN74, RN75, RN76, RN77
+Como membro de uma comunidade, quero entrar com o e-mail ou o nome de usuário da minha conta, para que só eu veja meus objetos e os dados dos meus contatos, dentro da minha comunidade.
+Regras relacionadas: RN01, RN02, RN03, RN04, RN63, RN64, RN66, RN74, RN75, RN76, RN77, RN97, RN99
 Critérios de aceite:
 
 - Cenário: entrar
-  Dado que o administrador cadastrou a conta "victor@exemplo.com", nome de usuário "victor", com perfil Dono
+  Dado que a plataforma cadastrou a conta "victor@exemplo.com", nome de usuário "victor", na comunidade "Condomínio Aurora" com papel Membro
   Quando entro com esse e-mail e a senha inicial
-  Então vejo a tela inicial vazia
+  Então vejo a tela inicial vazia da comunidade "Condomínio Aurora"
 - Cenário: entrar com o nome de usuário
   Dado a mesma conta
   Quando entro com "Victor" e a senha inicial
@@ -327,17 +353,16 @@ Critérios de aceite:
   Então volto sozinho para a tela de entrar com a mensagem "Sua sessão expirou. Entre novamente"
 - Cenário: criar a própria conta
   Dado que estou na tela de entrar
-  Quando escolho "Criar conta", mantenho marcada a opção "Sou dono" e informo "ana@exemplo.com", o nome de usuário "ana", a senha "senha-da-ana" e a mesma senha na confirmação
-  Então volto para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário"
-  E, ao entrar com "ana" e "senha-da-ana", vejo a tela inicial vazia, com perfil Dono, e o menu tem também "Peguei emprestado"
-- Cenário: "Sou dono" não aceita código de convite
-  Dado que estou criando uma conta com a opção "Sou dono"
-  Então o campo "Código do convite" não aparece
-- Cenário: entrar com conta de perfil Contato
-  Dado que tenho uma conta de perfil Contato
-  Quando entro com o meu nome de usuário e a senha
-  Então vou direto para "Peguei emprestado", e o menu mostra só essa área
-  E, se peço a lista de objetos pelo endereço, o pedido é recusado com "Você não tem permissão para esta ação"
+  Quando escolho "Criar conta" e informo "ana@exemplo.com", o nome de usuário "ana", a senha "senha-da-ana", a mesma senha na confirmação e a comunidade "Condomínio Aurora"
+  Então vejo a mensagem "Cadastro enviado. Aguarde a aprovação do administrador da comunidade Condomínio Aurora." e não entro automaticamente
+- Cenário: cadastro aguardando aprovação
+  Dado que a conta "ana" só tem participação pendente
+  Quando tento entrar com "ana" e a senha
+  Então vejo a mensagem "Seu cadastro ainda está aguardando aprovação" e continuo na tela de entrar
+- Cenário: entrar depois da aprovação
+  Dado que o administrador da comunidade "Condomínio Aurora" aprovou o cadastro de "ana"
+  Quando entro com "ana" e a senha
+  Então vejo a tela inicial vazia da comunidade "Condomínio Aurora", e o menu tem também "Peguei emprestado"
 - Cenário: confirmação diferente da senha
   Dado que estou criando uma conta
   Quando informo a senha "senha-da-ana" e a confirmação "senha-da-anna"
@@ -347,7 +372,7 @@ Critérios de aceite:
   Quando tento criar uma conta com o nome de usuário "Victor"
   Então vejo a mensagem "Já existe uma conta com este nome de usuário" e nada é salvo
 - Cenário: conta desativada
-  Dado que o administrador desativou a conta "victor@exemplo.com"
+  Dado que a plataforma desativou a conta "victor@exemplo.com"
   Quando tento entrar com o e-mail e a senha corretos
   Então vejo a mensagem "Conta desativada. Fale com o administrador do sistema" e continuo na tela de entrar
 - Cenário: senha errada
@@ -358,10 +383,10 @@ Critérios de aceite:
   Dado que estou logado
   Quando escolho "Sair"
   Então volto para a tela de entrar e não consigo ver meus dados sem entrar de novo
-- Cenário: dados de outra conta
-  Dado que outra pessoa tem conta no sistema com seus próprios objetos
+- Cenário: dados de outra conta e de outra comunidade
+  Dado que outras pessoas têm conta no sistema, na minha e em outras comunidades, com seus próprios objetos
   Quando entro com a minha conta
-  Então vejo apenas os meus objetos, contatos e empréstimos
+  Então vejo apenas os meus objetos, contatos e empréstimos da comunidade em que estou trabalhando
 
 ### HU02 — Cadastrar objeto
 
@@ -903,14 +928,15 @@ Critérios de aceite:
 
 ### HU18 — Gerenciar contas
 
-Como administrador, quero cadastrar as contas e definir o perfil de cada uma, para controlar quem usa o sistema e com qual tipo de acesso.
-Regras relacionadas: RN02, RN63, RN64, RN65, RN66, RN67, RN74
+Como administrador da plataforma, quero cadastrar contas, com a comunidade e o papel iniciais, e desativar, reativar e redefinir a senha de qualquer conta, para controlar quem usa o sistema.
+Regras relacionadas: RN02, RN63, RN64, RN65, RN66, RN67, RN74, RN98, RN106
 Critérios de aceite:
 
-- Cenário: cadastrar conta de dono
-  Dado que estou conectado como administrador
-  Quando cadastro o e-mail "victor@exemplo.com", o nome de usuário "victor", uma senha inicial de 10 caracteres e o perfil Dono
-  Então a conta aparece na lista de contas como "Dono — ativa"
+- Cenário: cadastrar conta de membro
+  Dado que estou conectado como administrador da plataforma
+  Quando cadastro o e-mail "victor@exemplo.com", o nome de usuário "victor", uma senha inicial de 10 caracteres, a comunidade "Condomínio Aurora" e o papel Membro
+  Então a conta aparece na lista de contas como "ativa"
+  E ela já entra na comunidade "Condomínio Aurora", sem precisar de aprovação
 - Cenário: e-mail já usado
   Dado que já existe uma conta com o e-mail "victor@exemplo.com"
   Quando tento cadastrar outra conta com esse e-mail
@@ -927,62 +953,66 @@ Critérios de aceite:
   Dado que estou cadastrando uma conta
   Quando informo uma senha inicial de 6 caracteres
   Então vejo a mensagem "A senha deve ter pelo menos 8 caracteres" e nada é salvo
-- Cenário: alterar perfil
-  Dado que a conta "victor@exemplo.com" tem perfil Dono
-  Quando altero o perfil dela para Administrador
-  Então, na próxima ação, essa conta passa a ter as opções de administrador
+- Cenário: dar a condição de administrador da plataforma
+  Dado que a conta "victor@exemplo.com" é só membro
+  Quando marco que ela é administradora da plataforma
+  Então, na próxima ação, essa conta passa a ter as opções da plataforma
 - Cenário: desativar e reativar
-  Dado que a conta "victor@exemplo.com" tem 3 objetos
+  Dado que a conta "victor@exemplo.com" tem 3 objetos na comunidade "Condomínio Aurora"
   Quando desativo a conta
-  Então ela não consegue mais entrar
+  Então ela não consegue mais entrar, em nenhuma comunidade
   E, quando reativo a conta, ela entra de novo e vê os mesmos 3 objetos
-- Cenário: último administrador
-  Dado que sou o único administrador ativo
-  Quando tento desativar a minha conta ou trocar o meu perfil para Dono
-  Então vejo a mensagem "É preciso manter pelo menos um administrador ativo" e nada muda
-- Cenário: dono não gerencia contas
-  Dado que estou conectado com uma conta de perfil Dono
+- Cenário: último administrador da plataforma
+  Dado que sou o único administrador da plataforma ativo
+  Quando tento desativar a minha conta ou tirar de mim a condição de administrador da plataforma
+  Então vejo a mensagem "É preciso manter pelo menos um administrador da plataforma ativo" e nada muda
+- Cenário: administrador da comunidade não gerencia contas
+  Dado que estou conectado como administrador da comunidade "Condomínio Aurora"
   Então não vejo a opção de gerenciar contas
-  E, se o pedido chegar mesmo assim, é recusado com "Você não tem permissão para esta ação"
+  E, se o pedido de desativar uma conta ou trocar a senha chegar mesmo assim, é recusado com "Você não tem permissão para esta ação"
 
-### HU19 — Definir as permissões do perfil Dono
+### HU19 — Definir as permissões dos papéis da comunidade
 
-Como administrador, quero escolher o que o perfil Dono pode fazer, para limitar as ações dos donos quando for preciso.
-Regras relacionadas: RN68, RN69, RN70, RN71
+Como administrador da comunidade, quero escolher o que o papel Membro pode fazer na minha comunidade, para limitar as ações dos membros quando for preciso, sem afetar nenhuma outra comunidade.
+Regras relacionadas: RN68, RN69, RN70, RN71, RN99
 Critérios de aceite:
 
 - Cenário: permissões iniciais
-  Dado que o sistema acabou de ser instalado
-  Quando abro as permissões do perfil Dono
+  Dado que a comunidade "Condomínio Aurora" acabou de ser criada
+  Quando abro as permissões do papel Membro
   Então todas as ações da lista estão permitidas
 - Cenário: retirar uma permissão
-  Dado que retiro a permissão "Excluir objeto" do perfil Dono
-  Quando uma conta de perfil Dono abre o objeto "Abbey Road"
+  Dado que retiro a permissão "Excluir objeto" do papel Membro em "Condomínio Aurora"
+  Quando um membro dessa comunidade abre o objeto "Abbey Road"
   Então a opção de excluir não aparece
   E, se o pedido de exclusão chegar mesmo assim, é recusado com "Você não tem permissão para esta ação" e o objeto continua cadastrado
+- Cenário: outra comunidade não é afetada
+  Dado que retirei a permissão "Excluir objeto" do papel Membro em "Condomínio Aurora"
+  Quando um membro da comunidade "Escola Horizonte" abre um objeto dele
+  Então a opção de excluir continua aparecendo
 - Cenário: consulta continua liberada
-  Dado que retirei todas as permissões do perfil Dono
-  Quando uma conta de perfil Dono entra no sistema
-  Então ela ainda vê os próprios objetos, contatos, empréstimos, o painel e os históricos
+  Dado que retirei todas as permissões do papel Membro
+  Quando um membro entra na comunidade
+  Então ele ainda vê os próprios objetos, contatos, empréstimos, o painel e os históricos
 - Cenário: administrador não é limitado
-  Dado que retirei a permissão "Excluir objeto" do perfil Dono
-  Quando, como administrador, excluo um objeto sem empréstimo em aberto
+  Dado que retirei a permissão "Excluir objeto" do papel Membro
+  Quando, como administrador da comunidade, excluo um objeto sem empréstimo em aberto
   Então o objeto é excluído
 
-### HU20 — Trabalhar nos dados de qualquer conta
+### HU20 — Trabalhar nos dados de um membro
 
-Como administrador, quero ver e alterar os objetos, contatos e empréstimos de qualquer conta, para dar suporte aos donos.
-Regras relacionadas: RN03, RN05–RN62, RN72, RN73
+Como administrador da comunidade (ou da plataforma), quero ver e alterar os objetos, contatos e empréstimos de um membro da comunidade, para dar suporte.
+Regras relacionadas: RN03, RN05–RN62, RN72, RN73, RN99, RN105
 Critérios de aceite:
 
 - Cenário: escolher a conta
-  Dado que estou conectado como administrador
-  Quando escolho a conta "victor@exemplo.com"
+  Dado que estou conectado como administrador da comunidade "Condomínio Aurora"
+  Quando escolho a conta "victor@exemplo.com", membro dela
   Então vejo os objetos, contatos, empréstimos e o painel dessa conta, com "victor@exemplo.com" indicado na tela
-- Cenário: alteração vale para o dono
+- Cenário: alteração vale para o membro
   Dado que escolhi a conta "victor@exemplo.com"
   Quando cadastro o objeto "Abbey Road"
-  Então, ao entrar com "victor@exemplo.com", o dono vê "Abbey Road" na lista de objetos
+  Então, ao entrar com "victor@exemplo.com", o membro vê "Abbey Road" na lista de objetos
 - Cenário: regras de negócio continuam valendo
   Dado que escolhi a conta "victor@exemplo.com" e o contato "Bruno Lima" dessa conta tem empréstimo atrasado
   Quando tento registrar um novo empréstimo para "Bruno Lima"
@@ -990,31 +1020,46 @@ Critérios de aceite:
 - Cenário: sem mistura de contas
   Dado que escolhi a conta "victor@exemplo.com"
   Então só posso escolher objetos e contatos dessa conta ao registrar um empréstimo
+- Cenário: conta de outra comunidade
+  Dado que a conta "paulo@exemplo.com" só participa da comunidade "Escola Horizonte"
+  Quando, na comunidade "Condomínio Aurora", peço os dados dessa conta pelo endereço, com o identificador dela
+  Então o pedido é recusado com "Conta não encontrada" e nada é mostrado nem alterado
+- Cenário: plataforma sem conta escolhida
+  Dado que sou administrador da plataforma e não participo da comunidade "Condomínio Aurora"
+  Quando tento cadastrar um objeto nela sem escolher a conta em que vou trabalhar
+  Então vejo a mensagem "Escolha a conta em que vai trabalhar" e nada é salvo
 
-### HU21 — Criar conta como quem pegou emprestado
+### HU21 — Criar conta e escolher a comunidade
 
-Como quem pegou um objeto emprestado, quero criar a minha conta, para ver o que está comigo e os prazos.
-Regras relacionadas: RN63, RN77, RN82, RN84, RN85, RN86
+Como pessoa que ainda não tem conta, quero criar a minha conta escolhendo a comunidade a que pertenço, para o administrador dela me aprovar e eu emprestar e pegar emprestado com os outros membros.
+Regras relacionadas: RN63, RN77, RN96, RN97, RN100
 Critérios de aceite:
 
-- Cenário: criar conta sem código
+- Cenário: buscar a comunidade
+  Dado que existem as comunidades ativas "Condomínio Aurora" e "Escola Horizonte"
+  Quando digito "aur" no campo Comunidade
+  Então vejo "Condomínio Aurora" e não vejo "Escola Horizonte"
+- Cenário: busca com menos de 3 letras
+  Dado que estou criando uma conta
+  Quando digito "au" no campo Comunidade
+  Então não vejo nenhuma comunidade
+- Cenário: comunidade desativada não aparece
+  Dado que a plataforma desativou a comunidade "Escola Horizonte"
+  Quando digito "hori" no campo Comunidade
+  Então não vejo nenhuma comunidade
+- Cenário: criar conta
   Dado que estou na tela de criar conta
-  Quando escolho "Peguei emprestado", informo "ana.souza@exemplo.com", o nome de usuário "ana.souza", a senha "senha-da-ana" e a mesma senha na confirmação, sem código
-  Então volto para a tela de entrar com a mensagem "Conta criada. Entre com o seu e-mail ou nome de usuário"
-  E, ao entrar, vejo "Peguei emprestado" com a mensagem "Você ainda não tem empréstimos ligados à sua conta. Peça ao dono o código do convite." e o botão "Tenho um código"
-- Cenário: criar conta com código válido
-  Dado que "victor" gerou um convite para o contato "Ana Souza", ainda válido, com o código "K7PM-29QX"
-  Quando crio a conta com "Peguei emprestado" e o código "k7pm 29qx"
-  Então a conta é criada já ligada ao contato "Ana Souza" de "victor"
-  E, ao entrar, vejo em "Peguei emprestado" os empréstimos de "Ana Souza", com "de victor"
-- Cenário: código inválido junto com outro erro
-  Dado que estou criando uma conta com "Peguei emprestado"
-  Quando informo a senha "curta" e o código "AAAA-BBBB", que não existe
-  Então vejo as mensagens "A senha deve ter pelo menos 8 caracteres" e "Código de convite inválido ou expirado", e nada é salvo
-- Cenário: muitas tentativas
-  Dado que, do mesmo computador, foram informados 10 códigos inválidos na última hora
-  Quando tento criar uma conta com outro código
-  Então vejo "Muitas tentativas. Tente novamente mais tarde" e nada é salvo
+  Quando informo "ana.souza@exemplo.com", o nome de usuário "ana.souza", a senha "senha-da-ana", a mesma senha na confirmação e escolho "Condomínio Aurora"
+  Então vejo "Cadastro enviado. Aguarde a aprovação do administrador da comunidade Condomínio Aurora."
+  E a conta nasce com participação pendente e papel Membro
+- Cenário: sem escolher a comunidade
+  Dado que estou criando uma conta
+  Quando deixo o campo Comunidade vazio, ou mando um identificador que não existe ou de comunidade desativada
+  Então vejo a mensagem "Escolha a comunidade", junto com os outros erros de preenchimento, e nada é salvo
+- Cenário: sem perfil nem código no cadastro
+  Dado que estou criando uma conta
+  Então não vejo a escolha "Sou dono"/"Peguei emprestado" nem o campo "Código do convite"
+  E, se o pedido chegar com tipo, perfil ou código de convite, é recusado com "Dados inválidos"
 
 ### HU22 — Convidar o contato
 
@@ -1150,25 +1195,150 @@ Critérios de aceite:
   Quando registro a não devolução
   Então o empréstimo fica "Não devolvido" e o aviso é descartado
 
-### HU26 — Passar a emprestar
+### HU26 — Passar a emprestar (removida)
 
-Como quem pegou emprestado, quero também emprestar os meus objetos, sem criar outra conta.
-Regras relacionadas: RN64, RN94
+Removida pelas comunidades: não há mais perfis Dono e Contato, e todo membro empresta e pega emprestado (RN63, D53). A RN94 também foi removida. Os números HU26 e RN94 ficam reservados.
+
+### HU27 — Criar comunidade e indicar o administrador
+
+Como administrador da plataforma, quero criar comunidades e indicar quem as administra, para que um grupo de pessoas passe a usar o sistema.
+Regras relacionadas: RN64, RN96, RN98, RN104
 Critérios de aceite:
 
-- Cenário: passar a Dono
-  Dado que a conta "ana.souza" tem perfil Contato e está ligada ao contato "Ana Souza" de "victor"
-  Quando ela clica em "Quero emprestar meus objetos" e confirma "Sua conta passará a ter objetos, contatos e empréstimos. Continuar?"
-  Então a conta passa a Dono, o menu mostra Início, Objetos, Contatos, Empréstimos, Configurações e "Peguei emprestado"
-  E ela continua vendo o que pegou emprestado de "victor"
-- Cenário: desistir
-  Dado que a conta "ana.souza" tem perfil Contato
-  Quando ela clica em "Quero emprestar meus objetos" e cancela
-  Então nada muda
-- Cenário: conta de dono
-  Dado que estou com uma conta de perfil Dono
-  Quando abro "Peguei emprestado"
-  Então não vejo o botão "Quero emprestar meus objetos"
+- Cenário: criar comunidade
+  Dado que estou conectado como administrador da plataforma
+  Quando crio a comunidade "Condomínio Aurora"
+  Então ela aparece na tela Comunidades como ativa, com 0 membros e 0 pendentes
+  E as permissões do papel Membro nela começam todas permitidas
+- Cenário: nome vazio
+  Quando tento criar uma comunidade sem nome
+  Então vejo a mensagem "Informe o nome da comunidade" e nada é salvo
+- Cenário: nome repetido
+  Dado que existe a comunidade "Condomínio Aurora"
+  Quando tento criar a comunidade "condomínio aurora"
+  Então vejo a mensagem "Já existe uma comunidade com este nome" e nada é salvo
+- Cenário: indicar o administrador
+  Dado que a comunidade "Condomínio Aurora" não tem administrador e existe a conta "victor"
+  Quando indico "victor" (ou o e-mail dele) como administrador
+  Então "victor" fica com participação Aprovada, papel Administrador, e entra na comunidade na mesma hora
+- Cenário: conta inexistente
+  Quando indico o nome de usuário "ninguem" como administrador
+  Então vejo a mensagem "Conta não encontrada" e nada é salvo
+- Cenário: desativar a comunidade
+  Dado que a comunidade "Condomínio Aurora" tem membros e objetos
+  Quando a desativo
+  Então ninguém consegue trabalhar nela, e ela deixa de aparecer na busca
+  E, quando a reativo, os membros voltam a entrar e vêem os mesmos dados
+- Cenário: só a plataforma cria comunidades
+  Dado que estou conectado como administrador de uma comunidade
+  Então não vejo a opção de criar comunidades
+  E, se o pedido chegar mesmo assim, é recusado com "Você não tem permissão para esta ação"
+
+### HU28 — Aprovar, recusar e suspender participação
+
+Como administrador da comunidade, quero decidir quem entra na minha comunidade e suspender quem não deve mais usá-la, para manter o grupo fechado.
+Regras relacionadas: RN97, RN99, RN100, RN101
+Critérios de aceite:
+
+- Cenário: destaque no painel
+  Dado que "ana.souza" pediu para participar da comunidade "Condomínio Aurora"
+  Quando abro o painel como administrador dela
+  Então vejo um destaque com a quantidade de cadastros pendentes, que leva à lista
+- Cenário: aprovar
+  Dado que "ana.souza" está na lista de cadastros pendentes, com e-mail e data do pedido
+  Quando aprovo o cadastro
+  Então ela passa à lista de membros, e na próxima entrada trabalha na comunidade
+- Cenário: recusar
+  Dado que "ana.souza" está pendente
+  Quando recuso o cadastro
+  Então a participação some da lista, e ela pode pedir de novo
+- Cenário: recusar quem já foi aprovado
+  Dado que "victor" já é membro aprovado
+  Quando peço para recusar a participação dele
+  Então vejo a mensagem "Só é possível recusar cadastros pendentes" e nada muda
+- Cenário: suspender e reativar
+  Dado que "victor" é membro com 3 objetos
+  Quando o suspendo
+  Então ele não consegue mais trabalhar nesta comunidade, mas continua entrando nas outras em que é aprovado
+  E, quando o reativo, ele volta a ver os mesmos 3 objetos
+- Cenário: último administrador
+  Dado que sou o único administrador aprovado da comunidade
+  Quando tento me suspender, me rebaixar a Membro ou me remover
+  Então vejo a mensagem "É preciso manter pelo menos um administrador na comunidade" e nada muda
+- Cenário: promover e rebaixar
+  Dado que "victor" é membro aprovado
+  Quando o promovo a administrador
+  Então ele passa a ver as telas de administração desta comunidade
+  E não posso promover quem ainda está pendente ou suspenso sem antes aprová-lo ou reativá-lo
+- Cenário: nada fora da minha comunidade
+  Dado que "victor" também participa da comunidade "Escola Horizonte"
+  Quando abro a lista de membros de "Condomínio Aurora"
+  Então vejo só a participação dele nela, sem saber de quais outras comunidades ele participa
+  E não posso desativar a conta dele nem trocar a senha
+
+### HU29 — Participar de outra comunidade
+
+Como membro, quero pedir para participar de outra comunidade com a mesma conta, para usar o sistema em mais de um grupo.
+Regras relacionadas: RN96, RN101, RN103
+Critérios de aceite:
+
+- Cenário: pedir participação
+  Dado que estou conectado e participo só de "Condomínio Aurora"
+  Quando, em "Minhas comunidades", escolho "Participar de outra comunidade" e busco "hori"
+  E escolho "Escola Horizonte"
+  Então "Escola Horizonte" aparece em "Minhas comunidades" como pendente, e meus dados de "Condomínio Aurora" continuam como estavam
+- Cenário: pedir de novo
+  Dado que minha participação em "Escola Horizonte" está pendente ou aprovada
+  Quando peço participação nela outra vez
+  Então nada de novo é criado e vejo a situação atual
+- Cenário: depois de recusada
+  Dado que o administrador de "Escola Horizonte" recusou meu pedido
+  Quando peço participação de novo
+  Então o pedido volta a ficar pendente
+- Cenário: participação suspensa
+  Dado que o administrador de "Escola Horizonte" suspendeu minha participação
+  Quando peço participação nela
+  Então vejo "Sua participação nesta comunidade está suspensa. Fale com o administrador da comunidade" e nada muda
+- Cenário: comunidade inválida
+  Quando mando um pedido sem comunidade, com comunidade que não existe ou desativada
+  Então vejo a mensagem "Escolha a comunidade" e nada é salvo
+- Cenário: sem nenhuma participação ativa
+  Dado que todas as minhas participações foram recusadas ou suspensas
+  Quando entro
+  Então vejo só a tela "Participar de uma comunidade", com a mesma busca
+
+### HU30 — Escolher a comunidade em que trabalho
+
+Como membro de mais de uma comunidade (ou administrador da plataforma), quero escolher em qual comunidade estou trabalhando, para ver e alterar só os dados dela.
+Regras relacionadas: RN72, RN99, RN102
+Critérios de aceite:
+
+- Cenário: escolher a comunidade
+  Dado que sou membro aprovado de "Condomínio Aurora" e de "Escola Horizonte"
+  Quando escolho "Escola Horizonte" no seletor do menu lateral
+  Então volto para o Início e vejo só os objetos, contatos e empréstimos dessa comunidade
+- Cenário: conta de trabalho é zerada
+  Dado que, como administrador da comunidade, escolhi a conta "victor" em "Condomínio Aurora"
+  Quando troco para outra comunidade
+  Então a conta de trabalho deixa de estar escolhida
+- Cenário: uma comunidade só
+  Dado que participo de uma única comunidade
+  Então o seletor de comunidade não aparece
+- Cenário: primeira entrada
+  Dado que participo de duas comunidades e trabalhei por último em "Escola Horizonte"
+  Quando entro de novo
+  Então começo em "Escola Horizonte"
+- Cenário: cabeçalho forjado
+  Dado que minha participação em "Escola Horizonte" está pendente, suspensa, ou que não participo dela
+  Quando um pedido de dados chega com essa comunidade
+  Então é recusado com "Você não tem permissão para esta ação" e nada é mostrado nem alterado
+- Cenário: identificador de outra comunidade
+  Dado que estou em "Condomínio Aurora" e conheço o identificador de um objeto de "Escola Horizonte"
+  Quando tento abrir, alterar ou excluir esse objeto
+  Então o objeto é tratado como inexistente e nada muda em "Escola Horizonte"
+- Cenário: plataforma vê todas
+  Dado que sou administrador da plataforma
+  Então o seletor lista todas as comunidades ativas, e em cada uma trabalho com as regras da RN105
 
 ## 7. Estados do empréstimo
 
@@ -1220,12 +1390,35 @@ Os dois últimos exemplos usam a sugestão inicial da RN58; se o dono mudar a co
 | email | texto | sim | único, RN02 |
 | username | texto (3–30) | sim | nome de usuário; único sem diferenciar maiúsculas (RN74) |
 | senha | texto | sim | mínimo de 8 caracteres (RN02); guardada de forma cifrada, nunca em texto puro |
-| perfil | enumeração | sim | Administrador, Dono ou Contato (RN63) |
+| administrador_plataforma | booleano | sim | começa falso; verdadeiro para a equipe de TI (RN98, RN106). *(Substitui o antigo perfil, RN63)* |
 | ativa | booleano | sim | começa ativa; conta desativada não entra (RN66) |
-| carnaval_nao_util | booleano | sim | RN57; começa marcado (RN58) |
-| cinzas_nao_util | booleano | sim | RN57; começa desmarcado (RN58) |
-| corpus_christi_nao_util | booleano | sim | RN57; começa marcado (RN58) |
 | criado_em | data e hora | sim | gerado pelo sistema |
+
+**Comunidade** (RN96)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | identificador | sim | gerado pelo sistema |
+| nome | texto | sim | único sem diferenciar maiúsculas (RN96) |
+| ativa | booleano | sim | começa ativa; comunidade desativada não aceita entrada nem pedidos (RN96) |
+| criado_em | data e hora | sim | gerado pelo sistema |
+
+**Participação** (RN97)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| conta_id | referência a Conta | sim | única por conta e comunidade |
+| comunidade_id | referência a Comunidade | sim | |
+| papel | enumeração | sim | Administrador ou Membro (RN98) |
+| situacao | enumeração | sim | Pendente, Aprovada ou Suspensa (RN97) |
+| carnaval_nao_util | booleano | sim | RN57; começa marcado (RN58); por comunidade |
+| cinzas_nao_util | booleano | sim | RN57; começa desmarcado (RN58); por comunidade |
+| corpus_christi_nao_util | booleano | sim | RN57; começa marcado (RN58); por comunidade |
+| pedido_em | data e hora | sim | |
+| decidido_em | data e hora | não | quando foi aprovada, recusada ou suspensa |
+| decidido_por | referência a Conta | não | quem decidiu (RN100, RN101) |
+
+**Isolamento:** todas as tabelas de dados abaixo (objeto, foto do objeto, contato, convite, empréstimo, renovação, aviso de devolução, foto da devolução, tentativa de código, data não útil, ajustes e datas editadas de ponto facultativo e permissões) têm também `comunidade_id` (obrigatório, referência a Comunidade) e política de Row-Level Security (RN99). Conta, Comunidade e Participação ficam fora do RLS e são filtradas no código.
 
 **Objeto**
 
@@ -1341,10 +1534,12 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 | conteudo | imagem (WebP) | sim | a do aviso, na confirmação, ou a anexada pelo dono; tratada como na RN79 |
 | atualizada_em | data e hora | sim | |
 
-**Permissão do perfil Dono**
+**Permissão do papel (por comunidade)** (RN68)
 
 | Atributo | Tipo | Obrigatório | Observação |
 | --- | --- | --- | --- |
+| comunidade_id | referência a Comunidade | sim | cada comunidade tem as suas (RN68, RN99) |
+| papel | enumeração | sim | Administrador ou Membro |
 | acao | enumeração | sim | uma das ações da RN68; uma linha por ação |
 | permitida | booleano | sim | começa permitida (RN69) |
 
@@ -1377,14 +1572,14 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 | ano | inteiro | sim | as datas valem só nesse ano |
 | datas | lista de datas (1 ou 2) | sim | sem linha para o ano, valem as calculadas (RN25) |
 
-**Não gravados:** os feriados nacionais e as datas dos pontos facultativos são calculados pelo sistema (RN25); ficam gravados só a escolha do dono (na Conta), os ajustes que ele faz nos pontos (RN57) e as outras datas não úteis que ele cadastra (RN78); o painel é calculado a partir dos empréstimos em aberto (RN44); o histórico é a consulta dos empréstimos de um objeto (RN50).
+**Não gravados:** os feriados nacionais e as datas dos pontos facultativos são calculados pelo sistema (RN25); ficam gravados só a escolha do dono (na Participação, por comunidade), os ajustes que ele faz nos pontos (RN57) e as outras datas não úteis que ele cadastra (RN78); o painel é calculado a partir dos empréstimos em aberto (RN44); o histórico é a consulta dos empréstimos de um objeto (RN50).
 
 **Relacionamentos**
 
 - Objeto 1 — 0..1 Foto do objeto (RN79)
-- Conta 1 — N Objeto; Conta 1 — N Contato; Conta 1 — N Outra data não útil (RN78); Conta 1 — N Ajuste e Datas editadas de ponto facultativo (RN57)
-- Empréstimo: objeto e contato sempre da mesma conta (RN73)
-- Permissão do perfil Dono: tabela única do sistema, sem ligação com uma conta (RN68)
+- Conta 1 — N Participação N — 1 Comunidade (RN97); Comunidade 1 — N todos os dados (objeto, contato, empréstimo etc., RN99); Participação 1 — N Objeto e Contato do membro naquela comunidade; Conta 1 — N Outra data não útil e Ajuste e Datas editadas de ponto facultativo, sempre dentro de uma comunidade (RN57, RN78)
+- Empréstimo: objeto e contato sempre da mesma conta e da mesma comunidade (RN73)
+- Permissão do papel: uma por comunidade, papel e ação (RN68); comunidade nova recebe os padrões (RN96)
 - Objeto 1 — N Empréstimo (no máximo 1 em aberto, RN05)
 - Contato 1 — N Empréstimo
 - Contato 1 — 0..1 Convite do contato (RN81)
@@ -1402,13 +1597,28 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 | Entrar com e-mail ou nome de usuário inexistente, ou senha errada | "Usuário ou senha incorretos" | RN04 |
 | 60 minutos sem nenhuma ação, com a tela aberta | Volta para a tela de entrar: "Sua sessão expirou. Entre novamente" | RN76 |
 | Pedido enviado com sessão vencida (ex.: tela aberta em outra aba) | Recusado, nada é salvo, e a tela volta para a de entrar | RN76 |
-| Visitante tenta criar conta de outro perfil (ex.: chamando o servidor direto com o perfil Administrador) | Recusado; a conta criada pelo visitante é Dono ou Contato, conforme a escolha "Sou dono" ou "Peguei emprestado" | RN77 |
-| Criar conta com "Sou dono" e código de convite (ex.: pedido enviado direto ao servidor) | Recusado; o código só vale com "Peguei emprestado" | RN77 |
-| Criar conta com código inválido e e-mail já usado | Primeiro aparece só "Código de convite inválido ou expirado" (com os outros erros de preenchimento); o e-mail já usado é conferido depois | RN77 |
+| Visitante tenta escolher o papel ou mandar tipo, perfil ou código de convite no cadastro (ex.: chamando o servidor direto) | Recusado com "Dados inválidos"; a conta criada pelo visitante é sempre Membro, com participação pendente | RN77 |
+| Criar conta sem comunidade, ou com comunidade inexistente ou desativada | "Escolha a comunidade", junto com os outros erros de preenchimento; nada é salvo | RN77 |
+| Entrar com conta que só tem participação pendente | "Seu cadastro ainda está aguardando aprovação"; não entra | RN77, RN100 |
+| Entrar sem nenhuma participação ativa (recusadas, suspensas ou em comunidades desativadas) | Entra só na tela "Participar de uma comunidade" | RN77, RN103 |
 | Criar conta com a confirmação diferente da senha | "As senhas não conferem" | RN77 |
 | Entrar com conta desativada e senha correta | "Conta desativada. Fale com o administrador do sistema" | RN66 |
 | Conta desativada enquanto estava conectada | Perde o acesso na próxima ação e volta para a tela de entrar | RN66 |
-| Desativar ou trocar para Dono o último administrador ativo | "É preciso manter pelo menos um administrador ativo" | RN67 |
+| Desativar ou rebaixar o último administrador da plataforma ativo | "É preciso manter pelo menos um administrador da plataforma ativo" | RN67, RN106 |
+| Suspender, rebaixar ou remover o último administrador aprovado de uma comunidade | "É preciso manter pelo menos um administrador na comunidade" | RN101 |
+| Recusar participação que não está pendente | "Só é possível recusar cadastros pendentes" | RN100 |
+| Pedir participação numa comunidade em que está suspenso | "Sua participação nesta comunidade está suspensa. Fale com o administrador da comunidade" | RN101, RN103 |
+| Pedir participação sem comunidade, com comunidade inexistente ou desativada | "Escolha a comunidade" | RN103 |
+| Criar comunidade sem nome, ou com nome já usado (mesmo com outras maiúsculas) | "Informe o nome da comunidade"; "Já existe uma comunidade com este nome" | RN96 |
+| Indicar como administrador uma conta que não existe | "Conta não encontrada" | RN104 |
+| Pedido de dados sem comunidade, ou com comunidade em que a conta está pendente, suspensa, não participa ou que foi desativada (ex.: cabeçalho forjado) | "Você não tem permissão para esta ação"; não revela se a comunidade existe | RN99 |
+| Id de objeto, contato, empréstimo, foto ou data de outra comunidade, estando em outra | Tratado como inexistente; nada muda na outra comunidade | RN99 |
+| `?conta=` de uma conta que não participa da comunidade do pedido | "Conta não encontrada" | RN72, RN99 |
+| Consulta ao banco sem filtro de comunidade (ex.: um filtro esquecido numa rota nova) | Só volta a comunidade do pedido; sem comunidade definida, nenhuma linha | RN99 |
+| Administrador da plataforma cadastra dado numa comunidade em que não participa, sem escolher a conta | "Escolha a conta em que vai trabalhar" | RN105 |
+| Administrador de uma comunidade tenta desativar a conta de um membro ou trocar a senha | "Você não tem permissão para esta ação" | RN64 |
+| Código de convite de outra comunidade | "Código de convite inválido ou expirado" | RN107 |
+| Suspender o membro | Objetos, contatos e empréstimos dele ficam guardados e voltam com a reativação | RN101 |
 | Dono faz ação sem permissão (ex.: pedido enviado direto ao servidor) | "Você não tem permissão para esta ação"; nada é salvo | RN71 |
 | Permissão retirada enquanto o dono está com a tela aberta | O pedido seguinte é recusado com "Você não tem permissão para esta ação" | RN69, RN71 |
 | Dono tenta ver dados de outra conta (ex.: pelo endereço de um objeto de outra conta) | Tratado como inexistente | RN03 |
@@ -1487,7 +1697,7 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 | Contato ligado é excluído pelo dono | A ligação é desfeita; os empréstimos dele somem da área "Peguei emprestado" e ficam no histórico do dono como "Contato removido" | RN54, RN83 |
 | Ligação desfeita com a tela do empréstimo aberta na conta de quem pegou | O próximo pedido trata o empréstimo como inexistente | RN83, RN88 |
 | Quem pegou emprestado abre (ou pede a foto de) um empréstimo de outra pessoa pelo endereço | Tratado como inexistente | RN88 |
-| Quem pegou emprestado pede a lista de objetos, contatos ou empréstimos do dono | "Você não tem permissão para esta ação" | RN63, RN88 |
+| Quem pegou emprestado abre um objeto, contato ou empréstimo do dono pelo endereço | Tratado como inexistente: a conta só vê, na área "Peguei emprestado", os empréstimos dos contatos ligados a ela | RN88 |
 | Conta do dono desativada | Os empréstimos dela continuam aparecendo, só para leitura, para quem pegou emprestado | RN66, RN88 |
 | Informar devolução sem foto | "Anexe uma foto do objeto"; nada é salvo | RN89 |
 | Informar devolução de novo com aviso pendente | "A devolução deste empréstimo já foi informada" | RN89 |
@@ -1503,8 +1713,8 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 - **Desempenho:** a lista de objetos, a de empréstimos, a tela inicial e o histórico de um objeto abrem em até 2 segundos com até 1.000 objetos e 5.000 empréstimos cadastrados na conta.
 - **Usabilidade:** a data limite e os dias faltantes aparecem juntos e na hora, enquanto o dono digita o prazo (RN23). Datas no formato DD/MM/AAAA. O painel fica no topo da tela inicial, sem precisar abrir outra tela.
 - **Acessibilidade:** campos com rótulos legíveis por leitor de tela, contraste mínimo WCAG 2.1 AA, e situações (Vigente/Atrasado/Encerrado) e itens do painel indicados por texto, não só por cor ou ícone.
-- **Privacidade (LGPD):** os contatos são dados pessoais de terceiros. O sistema guarda apenas o necessário (nome e, se o dono quiser, telefone e e-mail), não compartilha esses dados, exige login para qualquer acesso (RN01) e separa os dados por conta (RN03). Além do dono, só as contas de perfil Administrador acessam esses dados, para dar suporte (RN72). Quem pegou emprestado vê só os empréstimos do contato ligado à conta dele, com o nome de usuário e o e-mail do dono, e nunca o que o dono cadastrou sobre o contato (RN88); a ligação só acontece por um código gerado pelo dono (RN81, D44), porque o sistema não confirma e-mails. Ao excluir um contato, saem do sistema o cadastro, o vínculo com os empréstimos (RN54) e os textos livres dos empréstimos dele (RN55), porque podem conter informação pessoal ("Bruno perdeu o jogo na mudança"). Antes da exclusão, o sistema informa ao dono o que será apagado.
-- **Segurança:** senhas guardadas de forma cifrada; acesso apenas por conexão segura (HTTPS).
+- **Privacidade (LGPD):** os contatos são dados pessoais de terceiros. O sistema guarda apenas o necessário (nome e, se o dono quiser, telefone e e-mail), não compartilha esses dados, exige login para qualquer acesso (RN01) e separa os dados por conta e por comunidade (RN03, RN99). Além do dono, só o administrador da comunidade, na dela, e a plataforma acessam esses dados, para dar suporte (RN72, RN105); o administrador de uma comunidade não vê de quais outras o membro participa (RN98). Quem pegou emprestado vê só os empréstimos do contato ligado à conta dele, com o nome de usuário e o e-mail do dono, e nunca o que o dono cadastrou sobre o contato (RN88); a ligação só acontece por um código gerado pelo dono (RN81, D44), porque o sistema não confirma e-mails. Ao excluir um contato, saem do sistema o cadastro, o vínculo com os empréstimos (RN54) e os textos livres dos empréstimos dele (RN55), porque podem conter informação pessoal ("Bruno perdeu o jogo na mudança"). Antes da exclusão, o sistema informa ao dono o que será apagado.
+- **Segurança:** senhas guardadas de forma cifrada; acesso apenas por conexão segura (HTTPS). Isolamento entre comunidades em duas camadas, filtro no código e Row-Level Security no PostgreSQL com `FORCE ROW LEVEL SECURITY`, que vale para o usuário da API, sem superusuário nem BYPASSRLS (RN99).
 - **Horário de referência:** todos os cálculos de vencimento, atraso e prazo próximo e o "hoje" das validações de data usam o horário de Brasília (America/Sao_Paulo), independentemente do fuso do computador (RN22, RN24).
 - **Calendário de feriados:** os feriados nacionais e as datas dos pontos facultativos, fixos e móveis, são calculados pelo sistema para qualquer ano, sem tabela mantida à mão (RN25). Só a escolha e os ajustes do dono sobre os pontos facultativos (RN57) e as outras datas não úteis que ele cadastra (RN78) são gravados, separados por conta.
 - **Testabilidade:** o cálculo de vencimento efetivo, situação, dias faltantes, dias de atraso e prazo próximo depende apenas das datas do empréstimo e de um momento atual recebido como entrada, nunca lido diretamente do relógio do servidor. Os exemplos de vencimento efetivo da seção 7, os casos de borda da seção 9 e os cenários datados das histórias de usuário são os casos de teste de aceite dessas regras e devem ser escritos antes da implementação.
@@ -1547,20 +1757,33 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 | D31 | Mudar os pontos facultativos recalcula os empréstimos em aberto, mas não as devoluções já registradas, cujos dias de atraso ficam gravados | Recalcular também o histórico; aplicar a mudança só a empréstimos novos | O dono vê o efeito da escolha na hora nos empréstimos em andamento, e o histórico não muda depois de fechado. É a única exceção à D05 |
 | D32 | O dono pode excluir qualquer empréstimo, em aberto ou encerrado, com confirmação; não há função de desfazer devolução | Excluir só empréstimos em aberto; função "desfazer devolução" que reabre o empréstimo | Definição do dono: ele tem controle total do acervo. Um único mecanismo corrige qualquer registro errado; uma devolução indevida é corrigida excluindo o empréstimo e registrando-o de novo com a data original |
 | D33 | A lista de objetos mostra com quem está cada objeto emprestado e até quando | Mostrar só o status "Emprestado" | Atende diretamente à proposta de valor ("saber onde está cada objeto") sem abrir outra tela |
-| D34 | Dois perfis, Administrador e Dono; o administrador cadastra contas e define o perfil de cada uma (o visitante cria só conta de Dono, D41). Revista pela D45, que acrescenta o perfil Contato | Um perfil só; perfil escolhido por quem cria a conta | Definição do dono: o administrador controla quem tem acesso a tudo |
+| D34 | Dois perfis, Administrador e Dono; o administrador cadastra contas e define o perfil de cada uma (o visitante cria só conta de Dono, D41). Revista pela D45, que acrescenta o perfil Contato, e pelas D53 e D54, que trocam os perfis por papéis de comunidade | Um perfil só; perfil escolhido por quem cria a conta | Definição do dono: o administrador controla quem tem acesso a tudo |
 | D35 | O administrador vê e altera os dados de qualquer conta, escolhendo a conta em que vai trabalhar | Administrador só gerencia contas, sem ver os dados; administrador só consulta | Definição do dono: controle geral do sistema. O acesso a dados pessoais de contatos passa a incluir os administradores, e a seção 10 (LGPD) registra isso |
-| D36 | As permissões são por perfil, em uma lista fixa de ações; o perfil Administrador tem sempre todas, e a consulta é sempre liberada ao dono | Permissões por conta; permissões também para o administrador; consulta configurável | Definição do dono ("o administrador determina o que cada perfil pode fazer"). Fixar o administrador evita que o sistema fique sem ninguém capaz de gerenciá-lo; sem consulta, a conta de dono não teria uso |
+| D36 | (Revista pelas D49 e D54: por papel e por comunidade, RN68.) As permissões são por perfil, em uma lista fixa de ações; o perfil Administrador tem sempre todas, e a consulta é sempre liberada ao dono | Permissões por conta; permissões também para o administrador; consulta configurável | Definição do dono ("o administrador determina o que cada perfil pode fazer"). Fixar o administrador evita que o sistema fique sem ninguém capaz de gerenciá-lo; sem consulta, a conta de dono não teria uso |
 | D37 | A primeira conta administradora é criada na instalação, pela configuração do servidor | Primeira conta criada vira administradora; tela de instalação | A conta criada pelo visitante nunca é Administrador (RN77), então o primeiro administrador precisa existir antes; a configuração do servidor não fica exposta na internet |
 | D38 | Conta é desativada, não excluída; sempre há pelo menos um administrador ativo | Excluir a conta e os dados; permitir ficar sem administrador | Desativar é reversível e não apaga histórico; sem administrador ninguém cadastraria contas |
 | D39 | A entrada aceita o e-mail ou o nome de usuário da conta | Só e-mail; só nome de usuário | Definição do dono: nome de usuário é mais curto de digitar, e o e-mail continua valendo |
 | D40 | A sessão termina após 60 minutos sem uso; cada ação recomeça a contagem | Prazo fixo de 60 minutos a partir da entrada; sessão sem prazo | Definição do dono: quem está usando não é desconectado no meio do trabalho, e o computador esquecido aberto se desconecta sozinho |
-| D41 | O visitante cria a própria conta (e-mail, nome de usuário, senha e confirmação), sempre com perfil Dono, e depois entra pela tela de entrar (revista pela D45: ele escolhe entre "Sou dono" e "Peguei emprestado") | Só o administrador cadastra contas; entrar automaticamente depois de criar; visitante escolhe o perfil | Definição do dono: qualquer pessoa começa a usar sem depender do administrador; o perfil fixo impede que um visitante vire administrador |
+| D41 | O visitante cria a própria conta (e-mail, nome de usuário, senha e confirmação), sempre com perfil Dono, e depois entra pela tela de entrar (revista pela D45: ele escolhe entre "Sou dono" e "Peguei emprestado"; revista de novo pelas D51 e D53: ele escolhe a comunidade e nasce Membro pendente) | Só o administrador cadastra contas; entrar automaticamente depois de criar; visitante escolhe o perfil | Definição do dono: qualquer pessoa começa a usar sem depender do administrador; o perfil fixo impede que um visitante vire administrador |
 | D42 | Uma lista só de datas não úteis por conta: os pontos facultativos (calculados todo ano, que o dono exclui, inclui e edita — datas editadas valem só no ano) e as outras datas que o dono cadastra (data, nome e justificativa opcional, válidas só no dia informado). A configuração de uma conta não interfere em outra | Manter as 3 marcas separadas da lista; transformar os pontos em datas comuns, recadastradas todo ano; incluir feriados estaduais e municipais calculados pelo sistema | Definição do dono: tudo num lugar só, ajustável à realidade de cada dono, sem precisar recadastrar os pontos todo ano |
 | D43 | A foto do objeto entra no MVP: uma foto opcional por objeto, cadastrada pelo dono para mostrar o estado dele, guardada pelo próprio sistema (reduzida, em WebP e sem metadados) e vista só com login; a tela inicial ganha cartões dos empréstimos em aberto com a foto (RN79, RN80) | Manter a imagem na v1.1 (D28); guardar as fotos num serviço externo de imagens; várias fotos por objeto | Pedido do dono: a foto mostra o estado do objeto ao emprestar. Guardar no próprio sistema mantém a separação por conta (RN03) sem serviço novo; outras fotos (ex.: na devolução) podem vir depois |
 | D44 | Quem pegou emprestado liga a conta dele ao contato do dono por um código de convite, gerado pelo dono no contato, de uso único e válido por 7 dias. A ligação vale para todo o histórico do contato, e o dono pode desfazê-la (RN81–RN85) | Ligar pelo e-mail do contato igual ao da conta; o dono informar o nome de usuário do amigo | O sistema não confirma e-mails: ligar pelo e-mail deixaria qualquer um ver os empréstimos de outra pessoa, e um erro de digitação no nome de usuário mostraria o empréstimo a um estranho. Com o código, só vê quem o recebeu do dono, e o mesmo mecanismo serve para vários donos. A mesma mensagem para todo código recusado e o limite de tentativas impedem descobrir códigos por tentativa e erro |
-| D45 | Uma conta por pessoa: o perfil Contato é escolhido na criação de conta ("Peguei emprestado") e pode passar a Dono ("Quero emprestar meus objetos"); contas de perfil Dono e Administrador também têm a área "Peguei emprestado" (RN63, RN77, RN94) | Perfis separados, com duas contas para quem empresta e também pega emprestado | Um login só para cada pessoa, com os mesmos dados; quem começou só pegando emprestado passa a emprestar sem perder as ligações |
+| D45 | (Revista pela D53: não há mais perfis Dono e Contato nem "Quero emprestar meus objetos"; a ideia de uma conta por pessoa continua, D50.) Uma conta por pessoa: o perfil Contato é escolhido na criação de conta ("Peguei emprestado") e pode passar a Dono ("Quero emprestar meus objetos"); contas de perfil Dono e Administrador também têm a área "Peguei emprestado" (RN63, RN77, RN94) | Perfis separados, com duas contas para quem empresta e também pega emprestado | Um login só para cada pessoa, com os mesmos dados; quem começou só pegando emprestado passa a emprestar sem perder as ligações |
 | D46 | Quem pegou emprestado vê os empréstimos em aberto e o histórico dos contatos ligados a ele, com o dono de cada um e os prazos do calendário do dono, mas nada mais do dono nem o que o dono cadastrou sobre o contato. A única ação é informar a devolução, com foto obrigatória; a devolução só é registrada quando o dono confirma, com a data informada, e o dono também pode recusar (RN86–RN93) | Só os empréstimos em aberto; quem pegou emprestado registrar a devolução sozinho; devolução informada sem foto | Pedido do dono: todos os envolvidos usam o sistema, sem acesso ao resto dos dados do dono. A foto garante o estado do objeto na devolução, e a confirmação mantém o dono no controle do acervo. Contar o atraso até a data informada evita que a demora do dono em confirmar prejudique quem devolveu |
 | D47 | Uma data não útil pode ser um período (data inicial e data final opcional, de até 60 dias), exibido em uma linha; nenhum dia pode estar em duas datas ou períodos da conta (RN78) | Cadastrar os dias um a um; período sem limite de tamanho | Feriados e recessos de vários dias seguidos são cadastrados de uma vez. O limite evita que um engano na data final (por exemplo, no ano) torne meses inteiros não úteis, e a regra sem sobreposição mantém a lista sem repetições |
+| D48 | Um banco de dados só, com a comunidade gravada em cada registro (`comunidade_id` em todas as tabelas de dados) | Um banco por comunidade (cliente) | Definição do dono: etapas seguintes (vitrine entre comunidades, aluguel pago) viram acréscimos e não reescrita; um banco por cliente daria isolamento físico, mas operação N vezes maior |
+| D49 | Isolamento em duas camadas (abordagem B): filtro por comunidade no código **e** Row-Level Security no PostgreSQL, com `ENABLE` e `FORCE ROW LEVEL SECURITY`, porque a API conecta como dona das tabelas (RN99) | A: só filtro no código; C: um schema por comunidade | Definição do dono: "nenhuma comunidade interfere na outra" vira garantia do banco, não só do cuidado de quem escreve cada consulta; com o filtro sozinho, um filtro esquecido vira vazamento entre clientes. C atrapalharia a conta com várias comunidades e repetiria cada mudança do esquema N vezes |
+| D50 | Uma conta por pessoa, que pode participar de várias comunidades, por uma tabela de participação com papel e situação (RN97) | Uma conta por comunidade | Definição do dono: um login só, e a etapa 2 (entre comunidades) fica preparada; uma conta por comunidade duplicaria a pessoa |
+| D51 | Na criação da conta, a pessoa escolhe a comunidade (busca a partir de 3 letras) e o cadastro fica pendente até o administrador da comunidade aprovar (RN77, RN100) | Entrada livre; código de convite da comunidade; só a plataforma cadastra | Definição do dono: comunidades fechadas, em que o administrador decide quem entra |
+| D52 | O calendário (pontos facultativos e datas não úteis) é por comunidade, e as regras de devolução seguem o calendário do dono, sem regras por objeto (RN97). O dono pode pedir o objeto de volta ou deixar de emprestar a qualquer momento | Calendário único da conta; regras de devolução por objeto | Definição do dono: o mesmo dono pode ter calendários diferentes em comunidades diferentes, sem uma configuração interferir na outra |
+| D53 | Os perfis Dono e Contato deixam de existir: todo membro empresta e pega emprestado; "Quero emprestar meus objetos" (RN94) e a HU26 saem (RN63) | Manter os perfis dentro de cada comunidade | Definição do dono: com comunidades, a divisão entre quem empresta e quem pega perde o sentido |
+| D54 | Três papéis: administrador da plataforma (equipe de TI, acesso a tudo e a todos), administrador da comunidade (só a própria) e membro. O administrador da comunidade nunca mexe na conta (desativar, senha) nem vê de quais outras comunidades o membro participa (RN98) | Administrador da comunidade também gerencia contas | Definição do dono: desativar a conta ou trocar a senha derrubaria a pessoa em comunidades que não são dele |
+| D55 | Decisão do Claude, para o dono conferir: as políticas de RLS aceitam **apenas** a comunidade do pedido, sem exceção para o administrador da plataforma (RN99) | Política com exceção "plataforma vê tudo" | Uma exceção no RLS seria o caminho de vazamento que a abordagem B quer fechar; nesta parte nenhuma tela lê dados de várias comunidades de uma vez. Relatórios entre comunidades, se vierem, terão desenho próprio |
+| D56 | Decisão do Claude, para o dono conferir: o primeiro administrador de uma comunidade nova é indicado pela plataforma, na tela Comunidades, por e-mail ou nome de usuário (conta existente ou nova); a tela Contas continua da plataforma e cria contas sempre com comunidade e papel iniciais (RN64, RN104) | Ficar com a comunidade sem administrador; o próprio criador da conta virar administrador | Toda comunidade precisa de alguém que aprove os cadastros desde o início, e o papel inicial substitui o antigo perfil |
+| D57 | Decisão do Claude, para o dono conferir: o administrador da comunidade (ou a plataforma) promove e rebaixa só membros já aprovados (RN104) | Promover também quem está pendente | Evita dar poder de administrador a quem ainda não foi aceito |
+| D58 | Decisão do Claude, para o dono conferir: o administrador da plataforma, numa comunidade em que não participa, usa as permissões do papel Administrador dela, não tem dados próprios ali e só trabalha nos dados de um membro escolhido; não aparece na lista de Membros (RN105) | Criar um participante fantasma; dar acesso sem escolher a conta | Dá suporte sem entrar para a comunidade e sem misturar dados de contas |
+| D59 | Decisão do Claude, para o dono conferir: só outro administrador da plataforma dá ou tira essa condição, e não se desativa nem se rebaixa o último ativo (RN106, RN67) | Qualquer um promover; permitir ficar sem administrador da plataforma | Mesma lógica da D38, agora no nível da plataforma |
+| D60 | Decisão do Claude, para o dono conferir: o código de convite só vale dentro da comunidade em que a pessoa trabalha; o de outra comunidade dá "Código de convite inválido ou expirado" (RN107) | Procurar o código em todas as comunidades | Procurar em todas exigiria uma consulta fora do RLS, uma exceção ao isolamento. Com o pedido de empréstimo (parte 3), o contato passará a nascer já ligado, e o convite perde importância |
 
 ## 12. Questões em aberto
 
