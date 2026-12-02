@@ -11,6 +11,14 @@ const TODOS_OS_MODULOS = ['objetos', 'contatos', 'emprestimos', 'pontos_facultat
 
 export const COMUNIDADE_A: ComunidadeDaConta = { id: 'cm-a', nome: 'Residencial Aurora', papel: 'Membro', modulos: TODOS_OS_MODULOS }
 export const COMUNIDADE_B: ComunidadeDaConta = { id: 'cm-b', nome: 'Vila Brisa', papel: 'Membro', modulos: ['objetos', 'contatos'] }
+/** Uso pessoal: a conta é administradora da própria comunidade, que aparece como "Uso pessoal". */
+export const COMUNIDADE_PESSOAL: ComunidadeDaConta = {
+  id: 'cm-p', nome: 'Uso pessoal', papel: 'Administrador', modulos: TODOS_OS_MODULOS, pessoal: true, convidado: false,
+}
+/** Convidado: só "Peguei emprestado", sem participação; `nome` já vem como a API manda. */
+export const COMUNIDADE_CONVIDADO: ComunidadeDaConta = {
+  id: 'cm-v', nome: 'Empréstimos de victor', papel: 'Convidado', modulos: ['peguei_emprestado'], pessoal: true, convidado: true,
+}
 const SEM_PENDENTES: Conta['pendentes'] = []
 
 /** Membro da comunidade A. */
@@ -32,6 +40,17 @@ export const CONTA_MEMBRO_2C: Conta = {
 export const CONTA_SEM_COMUNIDADE: Conta = {
   id: 'c-sem', email: 'sem@ex.com', username: 'sem', administrador_plataforma: false,
   comunidades: [], pendentes: [{ id: 'cm-b', nome: 'Vila Brisa' }],
+}
+
+/** Só uso pessoal (dono sem comunidade). */
+export const CONTA_PESSOAL: Conta = {
+  id: 'c-pessoal', email: 'pessoal@ex.com', username: 'pessoal', administrador_plataforma: false,
+  comunidades: [COMUNIDADE_PESSOAL], pendentes: SEM_PENDENTES,
+}
+/** Só convidado: não participa de nenhuma comunidade, mas foi ligada a um contato de "victor". */
+export const CONTA_CONVIDADO: Conta = {
+  id: 'c-conv', email: 'conv@ex.com', username: 'conv', administrador_plataforma: false,
+  comunidades: [COMUNIDADE_CONVIDADO], pendentes: SEM_PENDENTES,
 }
 
 /** Resposta de GET /participacoes com só o administrador da comunidade A (seletor "Trabalhando na conta"). */
@@ -76,11 +95,14 @@ export function apiFalsa(rotas: Rotas): Pedido[] {
   return pedidos
 }
 
-/** Abre o sistema já logado (Dono, por padrão) no caminho dado, com todas as rotas reais. */
-export function montarLogado(caminho: string, conta: Conta = CONTA_DONO) {
+/**
+ * Abre o sistema já logado (Dono, por padrão) no caminho dado, com todas as rotas reais.
+ * A conta pode ter entradas `pessoal`/`convidado`; `comunidadeId` escolhe a comunidade (padrão: a primeira).
+ */
+export function montarLogado(caminho: string, conta: Conta = CONTA_DONO, comunidadeId?: string) {
   guardarSessao('token-teste', new Date(Date.now() + 3_600_000).toISOString())
   guardarConta(conta)
-  guardarComunidade(conta.comunidades[0]?.id ?? null)
+  guardarComunidade(comunidadeId ?? conta.comunidades[0]?.id ?? null)
   return render(
     <SessaoProvider>
       <MemoryRouter initialEntries={[caminho]}>

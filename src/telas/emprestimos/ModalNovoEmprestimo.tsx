@@ -5,6 +5,7 @@ import { ListaErros, ModalFormulario } from '../../componentes/Modal'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { useDados } from '../../util/useDados'
+import '../../estilos/emprestimos.css'
 import type { ItemEmprestimo, OpcoesEmprestimo, Previa } from './tipos'
 
 export type PropsNovoEmprestimo = {
@@ -98,7 +99,7 @@ export function ModalNovoEmprestimo({ objetoId, aoFechar }: PropsNovoEmprestimo)
         Prazo em dias
         <input type="number" name="prazo_dias" min={1} step={1} inputMode="numeric" value={prazo} onChange={e => setPrazo(e.target.value)} />
       </label>
-      <p className="previa" aria-live="polite">{textoPrevia ?? ''}</p>
+      <p className="previa previa-prazo" aria-live="polite">{textoPrevia ?? ''}</p>
       <label>
         Observação (opcional)
         <textarea name="observacao" maxLength={500} placeholder="Ex.: vou precisar de volta no dia 10" />

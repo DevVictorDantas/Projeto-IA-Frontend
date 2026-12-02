@@ -18,6 +18,6 @@ export function useComunidade(): Comunidade {
   const lista = conta?.comunidades ?? []
   const atual = lista.find(c => c.id === guardada) ?? lista[0] ?? null
   const escolher = useCallback((id: string) => guardarComunidade(id), [])
-  const admin = atual?.papel === 'Administrador' || (conta?.administrador_plataforma ?? false)
+  const admin = !atual?.convidado && (atual?.papel === 'Administrador' || (conta?.administrador_plataforma ?? false))
   return { atual, escolher, admin }
 }

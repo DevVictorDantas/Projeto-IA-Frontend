@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CONTA_ADMIN, PARTICIPACOES_ADMIN, CONTA_DONO, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+import { lerComunidade } from '../../api/cliente'
 import { limparFotos } from '../../util/fotos'
 import { DEVOLVIDO, SEM_LIGACAO, lista, pegado } from './exemplos'
 
@@ -55,7 +56,8 @@ describe('Peguei emprestado — lista', () => {
     let ligado = false
     const pedidos = apiFalsa({
       'GET /peguei-emprestado': () => ({ corpo: ligado ? lista() : SEM_LIGACAO }),
-      'POST /peguei-emprestado/ligacoes': () => { ligado = true; return { corpo: { dono: { username: 'victor' } } } },
+      'POST /convites/usar': () => { ligado = true; return { corpo: { comunidade: { id: 'cm-a', nome: 'Residencial Aurora' }, dono: { username: 'victor' } } } },
+      'GET /auth/eu': { corpo: CONTA_DONO },
     })
     montarLogado('/peguei-emprestado', CONTA_DONO)
     await screen.findByText(SEM_LIGACAO.mensagem_sem_ligacao!)
@@ -69,18 +71,45 @@ describe('Peguei emprestado — lista', () => {
     expect(await screen.findByRole('region', { name: 'Em aberto' })).toBeInTheDocument()
   })
 
-  it('"Tenho um código" avisa que o código só vale na comunidade atual (RN107)', async () => {
-    apiFalsa({ 'GET /peguei-emprestado': { corpo: SEM_LIGACAO } })
+  it('"Tenho um código" não manda a comunidade atual (vale em qualquer uma)', async () => {
+    const pedidos = apiFalsa({
+      'GET /peguei-emprestado': { corpo: SEM_LIGACAO },
+      'POST /convites/usar': { corpo: { comunidade: { id: 'cm-a', nome: 'Residencial Aurora' }, dono: { username: 'victor' } } },
+      'GET /auth/eu': { corpo: CONTA_DONO },
+    })
     montarLogado('/peguei-emprestado', CONTA_DONO)
     await screen.findByText(SEM_LIGACAO.mensagem_sem_ligacao!)
     await userEvent.click(screen.getAllByRole('button', { name: 'Tenho um código' })[0])
-    expect(within(screen.getByRole('dialog')).getByText('O código só vale na comunidade Residencial Aurora.')).toBeInTheDocument()
+    const janela = screen.getByRole('dialog', { name: 'Tenho um código' })
+    expect(within(janela).queryByText(/só vale na comunidade/)).not.toBeInTheDocument()
+    await userEvent.type(within(janela).getByLabelText(/^Código do convite/), 'k7pm-29qx')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    await screen.findByText('Agora você vê o que pegou emprestado de victor.')
+    expect(pedidos.find(p => p.metodo === 'POST')?.cabecalhos.has('X-Comunidade')).toBe(false)
+  })
+
+  it('o código de outra comunidade recarrega a sessão e troca para ela', async () => {
+    const OUTRA = { id: 'cm-v', nome: 'Empréstimos de victor', papel: 'Convidado', modulos: ['peguei_emprestado'], pessoal: true, convidado: true }
+    const pedidos = apiFalsa({
+      'GET /peguei-emprestado': { corpo: SEM_LIGACAO },
+      'POST /convites/usar': { corpo: { comunidade: { id: 'cm-v', nome: 'Empréstimos de victor' }, dono: { username: 'victor' } } },
+      'GET /auth/eu': { corpo: { ...CONTA_DONO, comunidades: [...CONTA_DONO.comunidades, OUTRA] } },
+    })
+    montarLogado('/peguei-emprestado', CONTA_DONO)
+    await screen.findByText(SEM_LIGACAO.mensagem_sem_ligacao!)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Tenho um código' })[0])
+    await userEvent.type(within(screen.getByRole('dialog')).getByLabelText(/^Código do convite/), 'k7pm-29qx')
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }))
+    await screen.findByText('Agora você vê o que pegou emprestado de victor.')
+    await vi.waitFor(() => expect(lerComunidade()).toBe('cm-v'))
+    // a lista é pedida de novo, já na comunidade nova
+    await vi.waitFor(() => expect(pedidos.filter(p => p.caminho === '/peguei-emprestado').at(-1)?.cabecalhos.get('X-Comunidade')).toBe('cm-v'))
   })
 
   it('código inválido: a mensagem aparece na janela', async () => {
     apiFalsa({
       'GET /peguei-emprestado': { corpo: SEM_LIGACAO },
-      'POST /peguei-emprestado/ligacoes': { status: 422, corpo: { detail: 'Código de convite inválido ou expirado', erros: ['Código de convite inválido ou expirado'] } },
+      'POST /convites/usar': { status: 422, corpo: { detail: 'Código de convite inválido ou expirado', erros: ['Código de convite inválido ou expirado'] } },
     })
     montarLogado('/peguei-emprestado', CONTA_DONO)
     await screen.findByText(SEM_LIGACAO.mensagem_sem_ligacao!)

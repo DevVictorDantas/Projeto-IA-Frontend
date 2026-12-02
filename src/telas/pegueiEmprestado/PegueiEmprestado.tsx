@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FotoObjeto } from '../../componentes/FotoObjeto'
+import { Icone } from '../../componentes/Icone'
 import { ListaErros } from '../../componentes/Modal'
+import { Avatar, CabecalhoPagina, EstadoVazio, Esqueleto, Pessoa } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import '../../estilos/inicio.css'
@@ -10,6 +12,7 @@ import '../../estilos/peguei-emprestado.css'
 import { formatarData } from '../../util/datas'
 import { useDados } from '../../util/useDados'
 import { TagSituacao } from '../emprestimos/TagSituacao'
+import { useIrParaComunidade } from '../../sessao/useIrParaComunidade'
 import { ModalCodigo } from './ModalCodigo'
 import type { ItemPegueiEmprestado, ListaPegueiEmprestado } from './tipos'
 
@@ -26,22 +29,31 @@ export function FotoDoPegado({ item, classe }: { item: ItemPegueiEmprestado; cla
   )
 }
 
+/** Barra de cor do cartão: atrasado (vermelho), devolução informada (âmbar), vigente (verde). */
+function tomDoPegado(e: ItemPegueiEmprestado) {
+  if (e.situacao === 'Atrasado') return 'sit-atrasado'
+  if (e.aviso_devolucao) return 'sit-informada'
+  return 'sit-vigente'
+}
+
 function EmAberto({ itens, mensagem }: { itens: ItemPegueiEmprestado[]; mensagem: string | null }) {
   return (
     <section className="abertos" aria-labelledby="t-pe-abertos">
       <h2 id="t-pe-abertos">Em aberto</h2>
       {itens.length === 0 ? (
-        <p className="vazio">{mensagem}</p>
+        <div className="cartao">
+          <EstadoVazio icone="pegueiEmprestado" mensagem={mensagem ?? ''} />
+        </div>
       ) : (
         <ul className="cartoes-emprestimo">
           {itens.map(e => (
             <li key={e.id}>
-              <Link className="cartao-emprestimo" to={`/peguei-emprestado/${e.id}`}>
+              <Link className={`cartao-emprestimo ${tomDoPegado(e)}`} to={`/peguei-emprestado/${e.id}`}>
                 <FotoDoPegado item={e} />
                 <span className="corpo">
                   <span className="objeto">{e.objeto.nome}</span>
-                  <span className="contato">de {e.dono.username}</span>
-                  <span className="prazo">{e.texto_lista}</span>
+                  <span className="contato"><Avatar nome={e.dono.username} tamanho="p" /><span>de {e.dono.username}</span></span>
+                  <span className="prazo"><Icone nome="calendario" /><span>{e.texto_lista}</span></span>
                   <TagSituacao emprestimo={e} />
                 </span>
               </Link>
@@ -59,7 +71,7 @@ function Historico({ itens, mensagem }: { itens: ItemPegueiEmprestado[]; mensage
       <h2 id="t-pe-historico">Histórico</h2>
       <div className="cartao tabela">
         {itens.length === 0 ? (
-          <p className="vazio">{mensagem}</p>
+          <EstadoVazio icone="relogio" mensagem={mensagem ?? ''} />
         ) : (
           <table>
             <thead>
@@ -74,8 +86,13 @@ function Historico({ itens, mensagem }: { itens: ItemPegueiEmprestado[]; mensage
             <tbody>
               {itens.map(e => (
                 <tr key={e.id}>
-                  <td className="titulo-linha"><Link className="link" to={`/peguei-emprestado/${e.id}`}>{e.objeto.nome}</Link></td>
-                  <td data-rotulo="Dono">{e.dono.username}</td>
+                  <td className="titulo-linha">
+                    <span className="objeto-linha">
+                      <FotoDoPegado item={e} classe="mini" />
+                      <Link className="link" to={`/peguei-emprestado/${e.id}`}>{e.objeto.nome}</Link>
+                    </span>
+                  </td>
+                  <td data-rotulo="Dono"><Pessoa nome={e.dono.username} /></td>
                   <td data-rotulo="Data do empréstimo">{formatarData(e.data_emprestimo)}</td>
                   <td data-rotulo="Prazo e devolução">{e.texto_lista}</td>
                   <td data-rotulo="Situação"><TagSituacao emprestimo={e} /></td>
@@ -100,6 +117,7 @@ export function PegueiEmprestado() {
   const avisar = useAviso()
   const lista = useDados<ListaPegueiEmprestado>(comConta('/peguei-emprestado'))
   const [janela, setJanela] = useState<Janela>(null)
+  const irParaComunidade = useIrParaComunidade()
 
   const botaoCodigo = (
     <button type="button" className="prim" onClick={() => setJanela('codigo')}>Tenho um código</button>
@@ -108,20 +126,20 @@ export function PegueiEmprestado() {
   const dados = lista.dados
   return (
     <>
-      <div className="cabeca">
-        <h1>Peguei emprestado</h1>
-        <div className="linha acoes-cabeca">
-          {botaoCodigo}
-        </div>
-      </div>
+      <CabecalhoPagina
+        icone="pegueiEmprestado"
+        titulo="Peguei emprestado"
+        subtitulo="O que você pegou emprestado e o histórico das devoluções"
+      >
+        {botaoCodigo}
+      </CabecalhoPagina>
       {lista.erro ? (
         <ListaErros erros={lista.erro} />
       ) : !dados ? (
-        <p className="carregando">Carregando…</p>
+        <Esqueleto linhas={3} tipo="cartoes" />
       ) : dados.mensagem_sem_ligacao ? (
         <div className="cartao sem-ligacao">
-          <p>{dados.mensagem_sem_ligacao}</p>
-          {botaoCodigo}
+          <EstadoVazio icone="mao" mensagem={dados.mensagem_sem_ligacao}>{botaoCodigo}</EstadoVazio>
         </div>
       ) : (
         <>
@@ -133,8 +151,10 @@ export function PegueiEmprestado() {
       {janela === 'codigo' && (
         <ModalCodigo
           aoFechar={() => setJanela(null)}
-          aoLigar={dono => {
-            avisar(`Agora você vê o que pegou emprestado de ${dono}.`)
+          aoLigar={async ({ comunidade, dono }) => {
+            // A conta pode ter ganhado acesso novo: recarrega a sessão e, se o código é de outra comunidade, troca para ela.
+            await irParaComunidade(comunidade.id)
+            avisar(`Agora você vê o que pegou emprestado de ${dono.username}.`)
             lista.recarregar()
           }}
         />

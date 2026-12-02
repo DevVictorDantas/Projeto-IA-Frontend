@@ -31,16 +31,62 @@ function rotas(extra = {}) {
 }
 
 describe('Objetos (HU02–HU05)', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('abre em grade: cartões com nome (link), categoria e etiqueta de status', async () => {
+    apiFalsa(rotas())
+    montarLogado('/objetos')
+    const link = await screen.findByRole('link', { name: 'Dom Casmurro' })
+    expect(link).toHaveAttribute('href', '/objetos/o2')
+    const cartao = link.closest('li')!
+    expect(cartao).toHaveClass('cartao-objeto')
+    expect(cartao).toHaveTextContent('Livro')
+    expect(within(cartao).getByText(/Emprestado/)).toHaveClass('tag', 'atrasado')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ver em grade' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('3 objetos · 1 emprestado')).toBeInTheDocument()
+  })
+
+  it('alterna para lista (tabela) e volta para grade, lembrando a escolha', async () => {
+    apiFalsa(rotas())
+    const { unmount } = montarLogado('/objetos')
+    await screen.findByRole('link', { name: 'Abbey Road' })
+    await userEvent.click(screen.getByRole('button', { name: 'Ver em lista' }))
+    expect(screen.getByRole('button', { name: 'Ver em lista' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(localStorage.getItem('emprestaAi.visaoObjetos')).toBe('lista')
+    unmount()
+
+    apiFalsa(rotas())
+    montarLogado('/objetos')
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver em grade' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Abbey Road' }).closest('li')).toHaveClass('cartao-objeto')
+  })
+
+  it('funciona sem localStorage (abre em grade e alterna mesmo assim)', async () => {
+    const bloqueado = () => { throw new Error('bloqueado') }
+    vi.stubGlobal('localStorage', { getItem: bloqueado, setItem: bloqueado, removeItem: bloqueado, clear: bloqueado })
+    apiFalsa(rotas())
+    montarLogado('/objetos')
+    await screen.findByRole('link', { name: 'Abbey Road' })
+    await userEvent.click(screen.getByRole('button', { name: 'Ver em lista' }))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+  })
 
   it('lista com o status de cada objeto, inclusive com quem está (RN10)', async () => {
     apiFalsa(rotas())
     montarLogado('/objetos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver em lista' }))
     const linha = (await screen.findByRole('link', { name: 'Dom Casmurro' })).closest('tr')!
     expect(linha).toHaveTextContent('Emprestado — com Ana Souza até 17/11/2026 (atrasado)')
     expect(within(linha).getByText(/Emprestado/)).toHaveClass('tag', 'atrasado')
     expect(screen.getByRole('link', { name: 'Abbey Road' })).toHaveAttribute('href', '/objetos/o1')
-    expect(screen.getByText('Extraviado')).toHaveClass('tag', 'extraviado')
+    expect(within(screen.getByRole('table')).getByText('Extraviado')).toHaveClass('tag', 'extraviado')
   })
 
   it('lista vazia mostra a mensagem da API no lugar da tabela', async () => {
@@ -48,6 +94,15 @@ describe('Objetos (HU02–HU05)', () => {
     montarLogado('/objetos')
     expect(await screen.findByText('Nenhum objeto cadastrado')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  it('filtro por situação abre com as três marcadas e manda situacao repetido', async () => {
+    const pedidos = apiFalsa(rotas())
+    montarLogado('/objetos')
+    await screen.findByRole('link', { name: 'Abbey Road' })
+    expect(pedidos[0].query.getAll('situacao')).toEqual(['Disponível', 'Emprestado', 'Extraviado'])
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Extraviado' }))
+    await waitFor(() => expect(pedidos.at(-1)?.query.getAll('situacao')).toEqual(['Disponível', 'Emprestado']))
   })
 
   it('filtro por categoria pede só a categoria escolhida (HU03)', async () => {

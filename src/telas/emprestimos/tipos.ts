@@ -1,7 +1,9 @@
 // Formatos devolvidos pela API de empréstimos (../backend/app/rotas/emprestimos.py, função _item).
 
-export type SituacaoFiltro = 'Vigente' | 'Atrasado' | 'Encerrado'
-export const SITUACOES: SituacaoFiltro[] = ['Vigente', 'Atrasado', 'Encerrado']
+export type SituacaoFiltro = 'Vigente' | 'Atrasado' | 'Encerrado' | 'Cancelado'
+export const SITUACOES: SituacaoFiltro[] = ['Vigente', 'Atrasado', 'Encerrado', 'Cancelado']
+/** Situações marcadas quando não há escolha guardada: cancelados só aparecem se o usuário marcar "Cancelado". */
+export const SITUACOES_PADRAO: SituacaoFiltro[] = ['Vigente', 'Atrasado', 'Encerrado']
 
 export const ESTADOS = ['Novo', 'Ótimo', 'Bom', 'Regular', 'Danificado'] // RN08
 
@@ -23,7 +25,7 @@ export type ItemEmprestimo = {
   prazo_dias: number
   data_limite: string
   vencimento_efetivo: string | null
-  /** Ativo, Atrasado, Devolvido ou Não devolvido */
+  /** Ativo, Atrasado, Devolvido, Não devolvido ou Cancelado */
   situacao: string
   situacao_filtro: SituacaoFiltro
   texto_prazo: string | null
@@ -37,11 +39,14 @@ export type ItemEmprestimo = {
   observacao: string | null
   justificativa_devolucao: string | null
   motivo_nao_devolucao: string | null
+  /** Instante (ISO) do cancelamento; null se não cancelado. */
+  cancelado_em: string | null
   acoes: {
     renovar: boolean
     registrar_devolucao: boolean
     registrar_nao_devolucao: boolean
     editar_observacao: boolean
+    cancelar: boolean
     /** Há devolução informada por quem pegou emprestado: confirmar (abre a devolução preenchida) ou recusar. */
     confirmar_devolucao?: boolean
     recusar_aviso?: boolean
@@ -51,7 +56,7 @@ export type ItemEmprestimo = {
   aviso_devolucao?: AvisoDevolucaoDono | null
   /** A devolução registrada tem foto (GET /emprestimos/{id}/foto-devolucao). */
   tem_foto_devolucao?: boolean
-  confirmacao_exclusao: string
+  confirmacao_cancelamento: string
 }
 
 export type Renovacao = {

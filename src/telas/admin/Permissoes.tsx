@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
+import { Icone } from '../../componentes/Icone'
 import { ListaErros } from '../../componentes/Modal'
+import { CabecalhoPagina, Esqueleto } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useComunidade } from '../../contexto/comunidade'
 import { useDados } from '../../util/useDados'
@@ -23,6 +25,11 @@ const OPERACOES = [
   { chave: 'excluir', rotulo: 'Excluir' },
   { chave: 'exclusivo_dono', rotulo: 'Exclusivo dono' },
 ] as const
+
+/** Rótulo da operação no módulo: em Empréstimos, "excluir" é cancelar (o empréstimo nunca é apagado). */
+function rotuloOperacao(modulo: Modulo, operacao: (typeof OPERACOES)[number]): string {
+  return modulo === 'emprestimos' && operacao.chave === 'excluir' ? 'Cancelar' : operacao.rotulo
+}
 
 const PERFIS = ['Administrador', 'Membro'] as const
 
@@ -67,7 +74,10 @@ function CartaoPerfil({ perfil, salvo, aoSalvar }: { perfil: string; salvo: Perm
   return (
     <section className="cartao permissoes" aria-labelledby={idTitulo}>
       <div className="linha entre">
-        <h2 id={idTitulo}>Perfil {perfil}</h2>
+        <div className="titulo-perfil">
+          <span className="selo-linha" aria-hidden="true"><Icone nome={perfil === 'Administrador' ? 'permissoes' : 'contatos'} /></span>
+          <h2 id={idTitulo}>Perfil {perfil}</h2>
+        </div>
         <div className="linha">
           {alterado && <span className="tag tolerancia">Alterações não salvas</span>}
           <button type="button" className="prim" onClick={() => void salvar()} disabled={salvando}>Salvar perfil</button>
@@ -90,7 +100,8 @@ function CartaoPerfil({ perfil, salvo, aoSalvar }: { perfil: string; salvo: Perm
                   <td key={o.chave} className="marca-col">
                     <input
                       type="checkbox"
-                      aria-label={`${m.rotulo}: ${o.rotulo.toLowerCase()}`}
+                      aria-label={`${m.rotulo}: ${rotuloOperacao(m.chave, o).toLowerCase()}`}
+                      title={rotuloOperacao(m.chave, o)}
                       checked={marcas[m.chave][o.chave]}
                       onChange={e => marcar(m.chave, o.chave, e.target.checked)}
                     />
@@ -113,16 +124,18 @@ export function Permissoes() {
 
   return (
     <>
-      <div className="cabeca">
-        <h1>Permissões</h1>
-      </div>
+      <CabecalhoPagina
+        icone="permissoes"
+        titulo="Permissões"
+        subtitulo="O que cada papel pode fazer em cada módulo da comunidade"
+      />
       <p className="nota permissoes-nota">
         Papéis da comunidade <strong>{atual?.nome}</strong>: marque o que cada um pode fazer em cada módulo. <strong>Exclusivo dono</strong> marcado: o papel também vê e altera
         os dados das outras contas da comunidade; desmarcado: só os da própria conta. As mudanças valem na próxima ação de cada conta
         e só são gravadas ao clicar em <strong>Salvar perfil</strong>. Aprovar membros e mudar permissões é sempre do administrador.
       </p>
       {todas.erro && <div className="aviso erro" role="alert">{todas.erro[0]}</div>}
-      {!todas.dados && !todas.erro && <p className="suave">Carregando…</p>}
+      {!todas.dados && !todas.erro && <div className="cartao"><Esqueleto linhas={5} /></div>}
       {todas.dados && PERFIS.filter(p => todas.dados![p]).map(p => (
         <CartaoPerfil
           key={p}

@@ -21,6 +21,17 @@ describe('Comunidades (plataforma)', () => {
     expect(within(linha('Vila Brisa')).getByText('Desativada')).toBeInTheDocument()
   })
 
+  it('o uso pessoal aparece com a marca "Pessoal", sem renomear nem indicar administrador', async () => {
+    apiFalsa({ 'GET /comunidades': { corpo: [AURORA, { id: 'cm-p', nome: 'Uso pessoal de ana', ativa: true, membros: 1, pendentes: 0, pessoal: true }] } })
+    montarLogado('/comunidades', CONTA_ADMIN)
+    const pessoal = await screen.findByRole('row', { name: /Uso pessoal de ana/ })
+    expect(within(pessoal).getByText('Pessoal')).toBeInTheDocument()
+    expect(within(pessoal).queryByRole('button', { name: 'Renomear' })).not.toBeInTheDocument()
+    expect(within(pessoal).queryByRole('button', { name: 'Indicar administrador' })).not.toBeInTheDocument()
+    expect(within(pessoal).getByRole('button', { name: 'Desativar' })).toBeInTheDocument()
+    expect(within(linha('Residencial Aurora')).getByRole('button', { name: 'Renomear' })).toBeInTheDocument()
+  })
+
   it('quem não é da plataforma volta para o início', async () => {
     const pedidos = apiFalsa({ 'GET /painel': { corpo: { hoje: '', vencem_em_breve: { itens: [], mensagem: '' }, atrasados: { itens: [], mensagem: '' }, cadastros_pendentes: 0 } } })
     montarLogado('/comunidades', CONTA_DONO)

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { api } from '../../api/cliente'
 import { Icone } from '../../componentes/Icone'
 import { ModalConfirmar, ModalFormulario } from '../../componentes/Modal'
+import { CabecalhoPagina, Esqueleto, Pessoa } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { useSessao } from '../../sessao/contexto'
@@ -48,18 +49,23 @@ export function Contas() {
 
   return (
     <>
-      <div className="cabeca">
-        <h1>Contas</h1>
+      <CabecalhoPagina
+        icone="contas"
+        titulo="Contas"
+        subtitulo={contas.dados
+          ? `${contas.dados.length} ${contas.dados.length === 1 ? 'conta cadastrada' : 'contas cadastradas'} na plataforma`
+          : 'Contas de todas as comunidades da plataforma'}
+      >
         <button type="button" className="prim" onClick={() => setJanela({ tipo: 'nova' })}>
           <Icone nome="mais" />Nova conta
         </button>
-      </div>
+      </CabecalhoPagina>
 
       <section className="cartao tabela" aria-label="Lista de contas">
         {contas.erro ? (
           <p className="vazio" role="alert">{contas.erro[0]}</p>
         ) : !contas.dados ? (
-          <p className="vazio">Carregando…</p>
+          <div className="esqueleto-cartao"><Esqueleto linhas={4} /></div>
         ) : (
           <table>
             <thead>
@@ -68,7 +74,7 @@ export function Contas() {
             <tbody>
               {contas.dados.map(c => (
                 <tr key={c.id}>
-                  <td className="titulo-linha">{c.username}{c.id === eu?.id && <span className="suave pequeno"> (você)</span>}</td>
+                  <td className="titulo-linha"><Pessoa nome={c.username} detalhe={c.id === eu?.id ? '(você)' : undefined} /></td>
                   <td data-rotulo="E-mail">{c.email}</td>
                   <td data-rotulo="Situação">
                     <span className="tags">

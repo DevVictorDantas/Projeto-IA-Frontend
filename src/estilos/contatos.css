@@ -8,7 +8,9 @@
 .cartao.tabela .nota-cartao { padding: 12px 20px 16px; margin: 0; border-top: 1px solid var(--borda); }
 /* Convite do contato (quem pegou emprestado passa a usar o sistema) */
 .tag.usa-sistema { background: var(--azul-claro); color: var(--azul-fundo); margin-top: 4px; }
-.convite .codigo-convite { font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; margin: 0 0 4px; font-variant-numeric: tabular-nums; }
+.convite .codigo-convite { font-size: 1.6rem; font-weight: 700; letter-spacing: .12em; margin: 0 0 8px; font-variant-numeric: tabular-nums;
+                          text-align: center; padding: 14px 12px; border: 2px dashed #b9d9f3; border-radius: var(--raio-p);
+                          background: var(--azul-claro-2); color: var(--azul-fundo); overflow-wrap: anywhere; }
 .convite .linha { margin: 4px 0 0; }
 @media (max-width: 760px) {
   .convite .linha button { flex: 1 1 auto; justify-content: center; }

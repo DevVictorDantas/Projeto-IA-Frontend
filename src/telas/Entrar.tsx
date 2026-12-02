@@ -46,7 +46,7 @@ export function Entrar() {
     <div className="auth-tela">
       <LadoMarca />
       <section className="auth-form">
-        <div className="caixa">
+        <div className="caixa caixa-auth">
           <h1>Entrar</h1>
           <p className="sub">Acesse o seu acervo com o e-mail ou o nome de usuário.</p>
           {estado?.mensagem && !mensagens.length && <p className="aviso ok" role="status">{estado.mensagem}</p>}

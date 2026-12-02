@@ -1,3 +1,4 @@
+import { CabecalhoPagina } from '../componentes/Visual'
 import { DatasNaoUteis } from './configuracoes/DatasNaoUteis'
 import '../estilos/contatos.css'
 
@@ -9,9 +10,7 @@ import '../estilos/contatos.css'
 export function Configuracoes() {
   return (
     <>
-      <div className="cabeca">
-        <h1>Configurações</h1>
-      </div>
+      <CabecalhoPagina icone="config" titulo="Configurações" subtitulo="Dias que não contam no prazo dos empréstimos" />
       <DatasNaoUteis />
     </>
   )

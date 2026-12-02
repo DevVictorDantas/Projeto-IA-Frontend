@@ -33,6 +33,10 @@ describe('detalhe do empréstimo', () => {
     expect(screen.getByLabelText('Observação')).toHaveValue('capa rasgada')
     const renov = screen.getByRole('heading', { name: 'Renovações' }).parentElement!
     expect(within(renov).getByRole('row', { name: /10\/11\/2026 7 10\/11\/2026 17\/11\/2026/ })).toBeInTheDocument()
+    // linha do tempo ao lado dos dados, com a barra dos dias enquanto está em aberto
+    const tempo = screen.getByRole('region', { name: 'Linha do tempo' })
+    expect(within(tempo).getByRole('progressbar', { name: 'Dias do prazo' })).toBeInTheDocument()
+    expect(within(tempo).getByText('Renovado (+7 dias)')).toBeInTheDocument()
   })
 
   it('empréstimo inexistente mostra a mensagem da API', async () => {
@@ -48,11 +52,11 @@ describe('detalhe do empréstimo', () => {
     expect(screen.getByRole('button', { name: 'Registrar devolução' })).toBeInTheDocument()
   })
 
-  it('encerrado: só excluir, observação só para leitura e dados da devolução', async () => {
+  it('encerrado: só cancelar, observação só para leitura e dados da devolução', async () => {
     await abrir({ 'GET /emprestimos/e3': { corpo: { ...DEVOLVIDO, observacao: 'ok', renovacoes: [] } } }, '/emprestimos/e3')
     expect(screen.queryByRole('button', { name: 'Registrar devolução' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /não devolução/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Excluir empréstimo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cancelar empréstimo' })).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Observação' })).not.toBeInTheDocument()
     expect(screen.getByText('19/11/2026')).toBeInTheDocument()
     expect(screen.getByText('Devolvido com atraso de 1 dia')).toBeInTheDocument()
@@ -140,36 +144,31 @@ describe('detalhe do empréstimo', () => {
     expect(pedidos.find(p => p.metodo === 'PATCH')!.corpo).toEqual({ observacao: 'nova' })
   })
 
-  it('exclui depois da confirmação com o texto da RN60 e volta para a lista (HU17)', async () => {
-    const pedidos = await abrir({
-      'GET /emprestimos/e1': { corpo: detalhe() },
-      'DELETE /emprestimos/e1': { status: 204 },
+  it('cancela depois da confirmação, recarrega o detalhe e mostra o aviso', async () => {
+    const cancelado = detalhe({
+      situacao: 'Cancelado', situacao_filtro: 'Cancelado', cancelado_em: '2026-11-05T15:00:00-03:00', texto_prazo: null,
+      acoes: { renovar: false, registrar_devolucao: false, registrar_nao_devolucao: false, editar_observacao: false, cancelar: false },
     })
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir empréstimo' }))
+    let cancelou = false
+    const pedidos = await abrir({
+      'GET /emprestimos/e1': () => ({ corpo: cancelou ? cancelado : detalhe() }),
+      'POST /emprestimos/e1/cancelamento': () => { cancelou = true; return { corpo: cancelado } },
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar empréstimo' }))
     const janela = screen.getByRole('dialog')
-    expect(within(janela).getByText('Excluir o empréstimo de Dom Casmurro para Ana Souza? Ele sai do histórico e não pode ser recuperado.')).toBeInTheDocument()
-    await userEvent.click(within(janela).getByRole('button', { name: 'Excluir' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Empréstimos' })).toBeInTheDocument()
-    expect(screen.getByText('Empréstimo excluído.')).toBeInTheDocument()
-    expect(pedidos.some(p => p.metodo === 'DELETE')).toBe(true)
+    expect(within(janela).getByText(detalhe().confirmacao_cancelamento)).toBeInTheDocument()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Cancelar empréstimo' }))
+    expect(await screen.findByText('Empréstimo cancelado.')).toBeInTheDocument()
+    expect(await screen.findByText('Cancelado em')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: /Dom Casmurro/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cancelar empréstimo' })).not.toBeInTheDocument()
+    expect(pedidos.some(p => p.metodo === 'POST' && p.caminho.includes('/cancelamento'))).toBe(true)
+    expect(pedidos.some(p => p.metodo === 'DELETE')).toBe(false)
   })
 
-  it('o aviso some ao sair da tela e não volta quando se retorna a ela', async () => {
-    await abrir({
-      'GET /emprestimos/e1': { corpo: detalhe() },
-      'DELETE /emprestimos/e1': { status: 204 },
-      'GET /painel': { corpo: { hoje: '2026-11-02', vencem_em_breve: { itens: [], mensagem: 'x' }, atrasados: { itens: [], mensagem: 'y' } } },
-    })
-    await userEvent.click(screen.getByRole('button', { name: 'Excluir empréstimo' }))
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Excluir' }))
-    expect(await screen.findByText('Empréstimo excluído.')).toBeInTheDocument()
-    const menu = screen.getByRole('navigation', { name: 'Principal' })
-    await userEvent.click(within(menu).getByRole('link', { name: 'Início' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Início' })).toBeInTheDocument()
-    expect(screen.queryByText('Empréstimo excluído.')).not.toBeInTheDocument()
-    await userEvent.click(within(menu).getByRole('link', { name: 'Empréstimos' }))
-    expect(await screen.findByRole('heading', { level: 1, name: 'Empréstimos' })).toBeInTheDocument()
-    expect(screen.queryByText('Empréstimo excluído.')).not.toBeInTheDocument()
+  it('sem acoes.cancelar não mostra o botão', async () => {
+    await abrir({ 'GET /emprestimos/e1': { corpo: detalhe({ acoes: { ...detalhe().acoes, cancelar: false } }) } })
+    expect(screen.queryByRole('button', { name: 'Cancelar empréstimo' })).not.toBeInTheDocument()
   })
 
   it('administrador: ações vão com ?conta= (RN72)', async () => {
@@ -266,5 +265,64 @@ describe('devolução informada por quem pegou emprestado e foto da devolução'
     }, '/emprestimos/e3')
     expect(await screen.findByRole('img', { name: 'Foto da devolução de Abbey Road' })).toBeInTheDocument()
     expect(screen.getByText('Foto do objeto')).toBeInTheDocument()
+  })
+})
+
+const CONTATO_K1 = {
+  id: 'k1', conta_id: 'c-dono', nome: 'Ana Souza', telefone: null, email: null, observacao: null,
+  emprestimos_em_aberto: 1, emprestimos_em_aberto_texto: '1 empréstimo em aberto', emprestimos_encerrados: 0,
+  tem_atraso: false, aviso_exclusao: '', usa_o_sistema: false, conta_ligada: null,
+  convite: null as { codigo: string; expira_em: string } | null,
+}
+
+describe('convite a partir do empréstimo (D71)', () => {
+  it('contato sem conta ligada: "Gerar código de convite" gera o código e abre a janela do convite', async () => {
+    const pedidos = await abrir({
+      'GET /emprestimos/e1': { corpo: detalhe() },
+      'GET /contatos/k1': { corpo: CONTATO_K1 },
+      'POST /contatos/k1/convite': { corpo: { codigo: 'ABCD-1234', expira_em: '2026-11-22T12:00:00Z', texto: '' } },
+    })
+    expect(await screen.findByText(/Quer que Ana Souza acompanhe este empréstimo pelo Empresta Aí\?/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Gerar código de convite' }))
+    const janela = await screen.findByRole('dialog', { name: 'Convite para Ana Souza' })
+    expect(within(janela).getByText('ABCD-1234')).toBeInTheDocument()
+    expect(pedidos.filter(p => p.metodo === 'POST' && p.caminho === '/contatos/k1/convite')).toHaveLength(1)
+  })
+
+  it('com convite vigente, só mostra o código (sem gerar outro)', async () => {
+    const pedidos = await abrir({
+      'GET /emprestimos/e1': { corpo: detalhe() },
+      'GET /contatos/k1': { corpo: { ...CONTATO_K1, convite: { codigo: 'WXYZ-9876', expira_em: '2026-11-22T12:00:00Z' } } },
+    })
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerar código de convite' }))
+    expect(within(await screen.findByRole('dialog')).getByText('WXYZ-9876')).toBeInTheDocument()
+    expect(pedidos.some(p => p.metodo === 'POST')).toBe(false)
+  })
+
+  it('contato com conta ligada: frase de acompanhamento, sem botão', async () => {
+    await abrir({
+      'GET /emprestimos/e1': { corpo: detalhe() },
+      'GET /contatos/k1': { corpo: { ...CONTATO_K1, usa_o_sistema: true } },
+    })
+    expect(await screen.findByText('Ana Souza acompanha este empréstimo pelo Empresta Aí.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Gerar código de convite' })).not.toBeInTheDocument()
+  })
+
+  it('o link de voltar leva a "Emprestei"', async () => {
+    await abrir({ 'GET /emprestimos/e1': { corpo: detalhe() } })
+    expect(screen.getByRole('button', { name: 'Emprestei' })).toBeInTheDocument()
+  })
+})
+
+describe('frases de ajuda nas janelas (D71)', () => {
+  it.each([
+    ['Renovar', 'Use para combinar uma nova data limite com o contato.'],
+    ['Registrar devolução', 'Use quando o objeto voltou para você.'],
+    ['Registrar perda/não devolução', 'Use quando o objeto não vai voltar (perdido, quebrado, não devolvido). O empréstimo fica encerrado no histórico.'],
+    ['Cancelar empréstimo', 'Use quando o empréstimo foi registrado por engano ou não aconteceu. Ele continua no histórico do objeto, marcado como cancelado.'],
+  ])('"%s" mostra a frase no topo', async (botao, frase) => {
+    await abrir({ 'GET /emprestimos/e1': { corpo: detalhe() } })
+    await userEvent.click(screen.getByRole('button', { name: botao }))
+    expect(within(screen.getByRole('dialog')).getByText(frase)).toHaveClass('ajuda-modal')
   })
 })

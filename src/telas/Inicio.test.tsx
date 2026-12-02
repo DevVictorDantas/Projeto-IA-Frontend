@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
+import { CONTA_ADMIN, CONTA_CONVIDADO, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
 import { limparFotos } from '../util/fotos'
 import { ATRASADO, COM_AVISO, OPCOES, detalhe, item } from './emprestimos/exemplos'
 
@@ -165,6 +165,31 @@ describe('Início — cartões dos empréstimos em aberto (RN80)', () => {
   })
 })
 
+describe('Início — indicadores', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('mostram emprestados agora (da lista em aberto), atrasados e vencem em breve (do painel), sem pedidos a mais', async () => {
+    const pedidos = apiFalsa({
+      'GET /painel': { corpo: PAINEL },
+      'GET /emprestimos': { corpo: { filtros: ['Vigente', 'Atrasado'], itens: [ATRASADO, item()], mensagem: null } },
+    })
+    montarLogado('/')
+    const resumo = await screen.findByLabelText('Resumo')
+    const valor = (rotulo: string) => within(resumo).getByText(rotulo).previousElementSibling?.textContent
+    await waitFor(() => expect(valor('Emprestados agora')).toBe('2'))
+    expect(valor('Atrasados')).toBe('2')
+    expect(valor('Vencem em breve')).toBe('1')
+    expect(pedidos.filter(p => p.caminho === '/emprestimos')).toHaveLength(1)
+    expect(pedidos.filter(p => p.caminho === '/painel')).toHaveLength(1)
+  })
+
+  it('o subtítulo mostra a data de hoje do painel', async () => {
+    apiFalsa({ 'GET /painel': { corpo: VAZIO } })
+    montarLogado('/')
+    expect(await screen.findByText('Hoje é domingo, 15 de novembro de 2026')).toBeInTheDocument()
+  })
+})
+
 describe('Início — devolução informada', () => {
   afterEach(() => vi.unstubAllGlobals())
 
@@ -200,5 +225,86 @@ describe('Início — cadastros pendentes', () => {
     montarLogado('/')
     await screen.findByRole('region', { name: 'Atrasados' })
     expect(screen.queryByText(/aguardando aprovação/)).not.toBeInTheDocument()
+  })
+})
+
+describe('Início — primeiros passos (D71)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+
+  const LISTA = (itens: unknown[] = []) => ({ filtros: [], itens, mensagem: null, categorias: [] })
+  const CONTATO = { id: 'k1', nome: 'Ana', usa_o_sistema: false, convite: null }
+
+  it('conta sem nada: mostra as 3 etapas, nenhuma feita', async () => {
+    apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: LISTA() },
+      'GET /objetos': { corpo: LISTA() },
+      'GET /contatos': { corpo: LISTA() },
+    })
+    montarLogado('/')
+    const cartao = await screen.findByRole('region', { name: 'Primeiros passos' })
+    expect(cartao).toHaveTextContent('0 de 3 concluídas')
+    expect(within(cartao).getByRole('link', { name: 'Ir para Meus objetos' })).toHaveAttribute('href', '/objetos')
+    expect(within(cartao).getByRole('link', { name: 'Ir para Contatos' })).toHaveAttribute('href', '/contatos')
+    await userEvent.click(within(cartao).getByRole('button', { name: 'Novo empréstimo' }))
+    expect(screen.getByRole('dialog', { name: 'Novo empréstimo' })).toBeInTheDocument()
+  })
+
+  it('marca como feita a etapa cumprida (objeto cadastrado, contato com conta ligada)', async () => {
+    apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: LISTA() },
+      'GET /objetos': { corpo: LISTA([{ id: 'o1', nome: 'Livro' }]) },
+      'GET /contatos': { corpo: LISTA([{ ...CONTATO, usa_o_sistema: true }]) },
+    })
+    montarLogado('/')
+    const cartao = await screen.findByRole('region', { name: 'Primeiros passos' })
+    expect(cartao).toHaveTextContent('2 de 3 concluídas')
+    const etapas = within(cartao).getAllByRole('listitem')
+    expect(etapas[0]).toHaveClass('feita')
+    expect(etapas[0]).toHaveTextContent('Feito')
+    expect(etapas[1]).not.toHaveClass('feita')
+    expect(etapas[2]).toHaveClass('feita')
+    expect(within(cartao).queryByRole('link', { name: 'Ir para Meus objetos' })).not.toBeInTheDocument()
+  })
+
+  it('com empréstimo em aberto não aparece e não faz pedidos a mais', async () => {
+    const pedidos = apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: { filtros: [], itens: [item()], mensagem: null } },
+    })
+    montarLogado('/')
+    await screen.findByRole('region', { name: 'Empréstimos em aberto' })
+    await screen.findAllByText('Dom Casmurro')
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument()
+    expect(pedidos.filter(p => p.caminho === '/objetos' || p.caminho === '/contatos')).toHaveLength(0)
+    expect(pedidos.filter(p => p.caminho === '/emprestimos')).toHaveLength(1)
+  })
+
+  it('"Ocultar" esconde o cartão e a escolha fica guardada', async () => {
+    apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: LISTA() },
+      'GET /objetos': { corpo: LISTA() },
+      'GET /contatos': { corpo: LISTA() },
+    })
+    const { unmount } = montarLogado('/')
+    const cartao = await screen.findByRole('region', { name: 'Primeiros passos' })
+    await userEvent.click(within(cartao).getByRole('button', { name: 'Ocultar' }))
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument()
+    unmount()
+    montarLogado('/')
+    await screen.findByText('Nenhum empréstimo atrasado')
+    await screen.findByText('Nenhum empréstimo em aberto')
+    expect(screen.queryByRole('region', { name: 'Primeiros passos' })).not.toBeInTheDocument()
+  })
+
+  it('convidado não vê os primeiros passos', async () => {
+    apiFalsa({
+      'GET /peguei-emprestado': { corpo: { em_aberto: { itens: [], mensagem: 'Nenhum empréstimo em aberto' }, historico: { itens: [], mensagem: 'Nenhum empréstimo encerrado' }, ligacoes: [], mensagem_sem_ligacao: null } },
+    })
+    montarLogado('/', CONTA_CONVIDADO)
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByText('Primeiros passos')).not.toBeInTheDocument()
   })
 })

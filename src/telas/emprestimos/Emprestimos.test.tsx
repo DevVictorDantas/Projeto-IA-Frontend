@@ -43,6 +43,22 @@ describe('lista de empréstimos (HU12)', () => {
     expect(situacoes(segunda.find(p => p.caminho === '/emprestimos')!)).toEqual(['Vigente', 'Atrasado'])
   })
 
+  it('"Cancelado" vem desmarcado; marcá-lo pede a situação e mostra a tag', async () => {
+    const CANCELADO = item({
+      id: 'e9', situacao: 'Cancelado', situacao_filtro: 'Cancelado', cancelado_em: '2026-11-05T15:00:00-03:00',
+      texto_prazo: null, texto_lista: '17/11/2026 — cancelado em 05/11/2026',
+    })
+    const pedidos = apiFalsa({ 'GET /emprestimos': p => ({ corpo: { ...LISTA, itens: situacoes(p).includes('Cancelado') ? [CANCELADO] : [DEVOLVIDO] } }) })
+    montarLogado('/emprestimos')
+    await screen.findByRole('button', { name: 'Abbey Road' })
+    expect(screen.getByRole('checkbox', { name: 'Cancelado' })).not.toBeChecked()
+    expect(situacoes(pedidos.find(p => p.caminho === '/emprestimos')!)).not.toContain('Cancelado')
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Cancelado' }))
+    const linha = (await screen.findByText('17/11/2026 — cancelado em 05/11/2026')).closest('tr')!
+    expect(within(linha).getByText('Cancelado')).toHaveClass('cancelado')
+    expect(situacoes(pedidos.at(-1)!)).toContain('Cancelado')
+  })
+
   it('empréstimo com devolução informada mostra a tag na lista', async () => {
     apiFalsa({ 'GET /emprestimos': { corpo: { ...LISTA, itens: [COM_AVISO] } } })
     montarLogado('/emprestimos')

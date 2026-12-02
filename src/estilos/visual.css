@@ -1,0 +1,100 @@
+/* Repaginação visual (02/12/2026): peças compartilhadas (componentes/Visual.tsx) e acabamento geral.
+   Mantém a identidade do protótipo (azul, Roboto, cantos arredondados). */
+:root {
+  --sombra-hover: 0 10px 32px rgba(15, 23, 42, .10);
+  --gradiente-azul: linear-gradient(135deg, #0098fc 0%, #0b74c8 100%);
+  --av0: #0b74c8; --av1: #17663a; --av2: #8a4b00; --av3: #7c3aed; --av4: #b42318; --av5: #0f766e;
+}
+
+/* Conteúdo centralizado e mais largo (antes: 1180px colado à esquerda) */
+main { max-width: 1440px; margin: 0 auto; }
+footer.rodape { max-width: 1440px; margin: 0 auto; width: 100%; }
+
+/* Entrada suave das telas */
+@keyframes surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+main > * { animation: surgir .28s ease-out both; }
+main > *:nth-child(2) { animation-delay: .04s; }
+main > *:nth-child(3) { animation-delay: .08s; }
+main > *:nth-child(n+4) { animation-delay: .12s; }
+
+/* Cartões que reagem ao mouse */
+.cartao { transition: box-shadow .2s, transform .2s, border-color .2s; }
+a.cartao-emprestimo, .cartao-objeto, .indicador[href] { transition: box-shadow .2s, transform .2s, border-color .2s; }
+a.cartao-emprestimo:hover, .cartao-objeto:hover, a.indicador:hover { transform: translateY(-2px); box-shadow: var(--sombra-hover); }
+
+/* Cabeçalho de página com selo */
+.cabeca-pagina { flex-wrap: wrap; align-items: center; margin-bottom: 24px; }
+.titulo-pagina { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.selo-pagina { width: 48px; height: 48px; border-radius: 14px; background: var(--gradiente-azul); color: #fff;
+               display: grid; place-items: center; flex: none; box-shadow: 0 6px 16px rgba(11, 116, 200, .28); }
+.selo-pagina svg.ic { width: 24px; height: 24px; stroke-width: 2; }
+.titulo-pagina h1 { margin: 0; }
+.titulo-pagina .subtitulo { margin: 2px 0 0; color: var(--suave); font-size: 14px; }
+.acoes-pagina { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* Avatares com iniciais */
+.avatar { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 600; flex: none; letter-spacing: .02em; }
+.avatar-p { width: 30px; height: 30px; font-size: 12px; }
+.avatar-m { width: 40px; height: 40px; font-size: 14px; }
+.avatar-g { width: 56px; height: 56px; font-size: 19px; }
+.avatar-cor0 { background: var(--av0); } .avatar-cor1 { background: var(--av1); } .avatar-cor2 { background: var(--av2); }
+.avatar-cor3 { background: var(--av3); } .avatar-cor4 { background: var(--av4); } .avatar-cor5 { background: var(--av5); }
+.pessoa { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.pessoa-texto { display: flex; flex-direction: column; min-width: 0; }
+.pessoa-nome { overflow-wrap: anywhere; }
+.pessoa-detalhe { color: var(--suave); font-size: 13px; }
+
+/* Estado vazio */
+.estado-vazio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 32px 16px; }
+.selo-vazio { width: 64px; height: 64px; border-radius: 50%; background: var(--azul-claro); color: var(--azul);
+              display: grid; place-items: center; margin-bottom: 6px; }
+.selo-vazio svg.ic { width: 30px; height: 30px; stroke-width: 1.6; }
+.estado-vazio .vazio { margin: 0; font-weight: 600; color: var(--texto); }
+.estado-vazio .dica-vazio { margin: 0; color: var(--suave); font-size: 14px; max-width: 42ch; }
+.estado-vazio .acao-vazio { margin-top: 10px; }
+
+/* Esqueleto de carregamento */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@keyframes brilho { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.esqueleto { display: grid; gap: 12px; }
+.esqueleto .osso { display: block; border-radius: var(--raio-p); min-height: 18px;
+                   background: linear-gradient(90deg, var(--cinza-bg) 25%, #f6f7f9 50%, var(--cinza-bg) 75%);
+                   background-size: 200% 100%; animation: brilho 1.4s linear infinite; }
+.esqueleto-linhas .osso:nth-child(3n+2) { width: 82%; }
+.esqueleto-linhas .osso:nth-child(3n) { width: 64%; }
+.esqueleto-cartoes { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.esqueleto-cartoes .osso { min-height: 220px; border-radius: var(--raio); }
+
+/* Indicadores (números grandes) */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.indicador { display: flex; align-items: center; gap: 14px; padding: 18px 20px; background: var(--sup); border: 1px solid var(--borda);
+             border-radius: var(--raio); box-shadow: var(--sombra); color: var(--texto); text-decoration: none; position: relative; overflow: hidden; }
+.indicador:focus-visible { outline: 3px solid var(--azul-acao); outline-offset: 2px; }
+.indicador-icone { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; flex: none;
+                   background: var(--fundo-tom); color: var(--cor-tom); }
+.indicador-icone svg.ic { width: 24px; height: 24px; }
+.indicador-texto { display: flex; flex-direction: column; min-width: 0; }
+.indicador-valor { font-size: 1.9rem; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; }
+.indicador-rotulo { color: var(--suave); font-size: 14px; }
+.tom-azul { --cor-tom: var(--azul-acao); --fundo-tom: var(--azul-claro); }
+.tom-verde { --cor-tom: var(--verde); --fundo-tom: var(--verde-bg); }
+.tom-vermelho { --cor-tom: var(--vermelho); --fundo-tom: var(--vermelho-bg); }
+.tom-ambar { --cor-tom: var(--ambar); --fundo-tom: var(--ambar-bg); }
+.tom-cinza { --cor-tom: var(--cinza); --fundo-tom: var(--cinza-bg); }
+
+@media (max-width: 760px) {
+  .cabeca-pagina { margin-bottom: 16px; }
+  .selo-pagina { width: 40px; height: 40px; border-radius: 12px; }
+  .selo-pagina svg.ic { width: 20px; height: 20px; }
+  .acoes-pagina { width: 100%; }
+  .indicadores { grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .indicador { padding: 12px; gap: 10px; flex-direction: column; align-items: flex-start; }
+  .indicador-icone { width: 36px; height: 36px; }
+  .indicador-valor { font-size: 1.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main > *, .esqueleto .osso { animation: none; }
+  .cartao, a.cartao-emprestimo, .cartao-objeto, .indicador { transition: none; }
+  a.cartao-emprestimo:hover, .cartao-objeto:hover, a.indicador:hover { transform: none; }
+}

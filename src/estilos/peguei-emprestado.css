@@ -1,11 +1,35 @@
-/* Área "Peguei emprestado" (cartões reaproveitam estilos/inicio.css) */
-.acoes-cabeca { justify-content: flex-end; }
-.cartao.sem-ligacao { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-.cartao.sem-ligacao p { margin: 0; }
+/* Área "Peguei emprestado" (repaginação 02/12/2026). Os cartões "Em aberto" reaproveitam estilos/inicio.css. */
+.cartao.sem-ligacao { padding: 8px 16px; }
+.cartao.sem-ligacao .estado-vazio .vazio { max-width: 52ch; }
+.abertos > .cartao .estado-vazio, .historico-pegado .estado-vazio { padding: 28px 16px; }
 .historico-pegado { margin-top: 28px; }
-.sub-pegado { margin: 4px 0 16px; }
+
+/* Histórico: miniatura do objeto ao lado do nome */
+.objeto-linha { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.objeto-linha .foto-objeto.mini { width: 48px; height: 48px; flex: none; aspect-ratio: 1; border-radius: 8px; }
+.objeto-linha .foto-objeto.mini.sem-foto .ic { width: 22px; height: 22px; }
+.objeto-linha .link { overflow-wrap: anywhere; }
+
+/* Detalhe */
+.dono-pegado { display: inline-flex; align-items: center; gap: 8px; }
+.avisos-pegado { margin-bottom: 20px; }
+.avisos-pegado .aviso { margin: 0; }
+.detalhe-pegado { display: grid; grid-template-columns: minmax(260px, 340px) 1fr; gap: 20px; align-items: start; }
+.detalhe-pegado .cartao { min-width: 0; }
+.detalhe-pegado h2 { margin: 0 0 16px; font-size: 1.05rem; }
+.fotos-pegado .fotos-emprestimo { margin: 0; flex-direction: column; }
+.fotos-pegado .fotos-emprestimo figure { width: 100%; }
+.detalhe-pegado dl.dados { grid-template-columns: minmax(140px, 200px) 1fr; }
+.detalhe-pegado dl.dados dd { overflow-wrap: anywhere; }
+
+@media (max-width: 960px) {
+  .detalhe-pegado { grid-template-columns: 1fr; }
+  .fotos-pegado .fotos-emprestimo { flex-direction: row; }
+  .fotos-pegado .fotos-emprestimo figure { width: 220px; max-width: 100%; }
+}
 @media (max-width: 760px) {
-  .acoes-cabeca { width: 100%; justify-content: stretch; }
-  .acoes-cabeca button { flex: 1 1 auto; justify-content: center; }
   .historico-pegado { margin-top: 20px; }
+  .fotos-pegado .fotos-emprestimo { gap: 12px; }
+  .fotos-pegado .fotos-emprestimo figure { width: calc(50% - 6px); }
+  .detalhe-pegado dl.dados { grid-template-columns: 1fr; }
 }

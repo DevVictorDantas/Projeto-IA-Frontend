@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
 import { Icone } from '../../componentes/Icone'
 import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
+import { CabecalhoPagina, Esqueleto, EstadoVazio, Pessoa } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import '../../estilos/contatos.css'
@@ -54,13 +55,13 @@ export function Contatos() {
 
   return (
     <>
-      <div className="cabeca">
-        <h1>Contatos</h1>
+      <CabecalhoPagina icone="contatos" titulo="Contatos" subtitulo="Pessoas para quem você empresta, com convite para acompanharem pelo sistema">
         <button type="button" className="prim" onClick={() => setJanela({ tipo: 'novo' })}>
           <Icone nome="mais" />Novo contato
         </button>
-      </div>
+      </CabecalhoPagina>
       {lista.erro && <ListaErros erros={lista.erro} />}
+      {!lista.dados && !lista.erro && <div className="cartao"><Esqueleto linhas={4} /></div>}
       {lista.dados && (
         <div className="cartao tabela">
           {itens.length ? (
@@ -78,13 +79,17 @@ export function Contatos() {
                 {itens.map(k => (
                   <tr key={k.id}>
                     <td className="titulo-linha">
-                      <strong>{k.nome}</strong>
-                      {k.observacao && <div className="suave pequeno">{k.observacao}</div>}
-                      {k.usa_o_sistema ? (
-                        <div><span className="tag usa-sistema">{k.conta_ligada ? `Usa o sistema como ${k.conta_ligada}` : 'Usa o sistema'}</span></div>
-                      ) : k.convite && (
-                        <div className="suave pequeno">Convite {k.convite.codigo} — vale até {formatarInstante(k.convite.expira_em)}</div>
-                      )}
+                      <Pessoa
+                        nome={k.nome}
+                        detalhe={(k.observacao || k.usa_o_sistema || k.convite) && <>
+                          {k.observacao && <span className="bloco">{k.observacao}</span>}
+                          {k.usa_o_sistema ? (
+                            <span className="bloco"><span className="tag usa-sistema">{k.conta_ligada ? `Usa o sistema como ${k.conta_ligada}` : 'Usa o sistema'}</span></span>
+                          ) : k.convite && (
+                            <span className="bloco">Convite {k.convite.codigo} — vale até {formatarInstante(k.convite.expira_em)}</span>
+                          )}
+                        </>}
+                      />
                     </td>
                     <td data-rotulo="Telefone">{k.telefone || '—'}</td>
                     <td data-rotulo="E-mail">{k.email || '—'}</td>
@@ -108,7 +113,7 @@ export function Contatos() {
               </tbody>
             </table>
           ) : (
-            <p className="vazio">{lista.dados.mensagem}</p>
+            <EstadoVazio icone="contatos" mensagem={lista.dados.mensagem ?? ''} dica="Cadastre quem pega seus objetos emprestados para registrar os empréstimos." />
           )}
         </div>
       )}

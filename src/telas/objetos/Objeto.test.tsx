@@ -24,6 +24,11 @@ const PERDIDO = {
   motivo_nao_devolucao: 'Perdeu na mudança', aberto: false, renovacoes: [],
 }
 
+const CANCELADO = {
+  ...DEVOLVIDO, id: 'e8', contato: 'Bia Costa', situacao: 'Cancelado', cancelado_em: '2026-11-05T15:00:00-03:00',
+  data_encerramento: null, aberto: false, houve_atraso: 'Não', estado_retorno: null, renovacoes: [],
+}
+
 function rotas(extra = {}, objeto = OBJETO, itens: unknown[] = [DEVOLVIDO, PERDIDO]) {
   return {
     'GET /objetos/o1': { corpo: objeto },
@@ -137,7 +142,7 @@ describe('Detalhe e histórico do objeto (HU14)', () => {
     })
     montarLogado('/objetos/o1')
     expect(await screen.findByText('Objeto não encontrado')).toBeInTheDocument()
-    expect(screen.getByText('Objetos', { selector: '.voltar a' })).toHaveAttribute('href', '/objetos')
+    expect(screen.getByText('Meus objetos', { selector: '.voltar a' })).toHaveAttribute('href', '/objetos')
   })
 
   it('excluir volta para a lista de objetos', async () => {
@@ -166,5 +171,27 @@ describe('Detalhe e histórico do objeto (HU14)', () => {
     montarLogado('/objetos/o1', CONTA_ADMIN)
     await screen.findByRole('heading', { level: 1, name: 'Dom Casmurro' })
     await waitFor(() => expect(pedidos.filter(p => p.caminho.startsWith('/objetos/o1')).every(p => p.query.get('conta') === 'c-admin')).toBe(true))
+  })
+
+  it('histórico: empréstimo cancelado mostra a tag e a data do cancelamento', async () => {
+    apiFalsa(rotas({}, OBJETO, [CANCELADO]))
+    montarLogado('/objetos/o1')
+    expect(await screen.findByText('Cancelado', { selector: '.tag' })).toBeInTheDocument()
+    expect(screen.getByText(/Cancelado em 05\/11\/2026/)).toBeInTheDocument()
+  })
+
+  it('histórico em linha do tempo: marcador pela situação e avatar do contato', async () => {
+    apiFalsa(rotas({}, OBJETO, [DEVOLVIDO, PERDIDO, CANCELADO]))
+    montarLogado('/objetos/o1')
+    const lista = (await screen.findByRole('heading', { level: 3, name: 'Ana Souza' })).closest('ul')!
+    expect(lista).toHaveClass('linha-do-tempo')
+    const itens = within(lista).getAllByRole('listitem')
+    expect(itens.map(li => li.className)).toEqual([
+      expect.stringContaining('marca-devolvido'),
+      expect.stringContaining('marca-nao-devolvido'),
+      expect.stringContaining('marca-cancelado'),
+    ])
+    expect(itens[0].querySelector('.avatar')).toHaveTextContent('AS')
+    expect(screen.getByRole('region', { name: 'Histórico' })).toBeInTheDocument()
   })
 })

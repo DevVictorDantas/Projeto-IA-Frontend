@@ -1,8 +1,11 @@
 import { useEffect, useId, useState } from 'react'
 import { ErroApi, api } from '../../api/cliente'
+import { FotoObjeto } from '../../componentes/FotoObjeto'
 import { ModalFormulario } from '../../componentes/Modal'
+import { Pessoa } from '../../componentes/Visual'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import '../../estilos/objetos.css'
+import '../../estilos/emprestimos.css'
 import { TIPOS_FOTO, errosDoArquivo } from '../../util/arquivoFoto'
 import { formatarData } from '../../util/datas'
 import { hojeBrasilia, somarDias } from './datas'
@@ -13,6 +16,24 @@ type Props = {
   aoFechar(): void
   /** Recebe o empréstimo atualizado devolvido pela API. */
   aoSalvar(atualizado: ItemEmprestimo): void
+}
+
+/** Frase curta no topo das janelas: para que serve a ação (D71). */
+function Ajuda({ children }: { children: string }) {
+  return <p className="ajuda-modal">{children}</p>
+}
+
+/** Faixa no topo das janelas de ação: miniatura do objeto e com quem ele está (só visual). */
+function ResumoEmprestimo({ emprestimo }: { emprestimo: ItemEmprestimo }) {
+  return (
+    <div className="resumo-modal">
+      <FotoObjeto objeto={emprestimo.objeto} classe="miniatura-objeto" alt="" />
+      <div className="resumo-modal-texto">
+        <strong>{emprestimo.objeto.nome}</strong>
+        <Pessoa nome={emprestimo.contato.nome} />
+      </div>
+    </div>
+  )
 }
 
 /** HU09 — Renovar (RN29–RN31). A prévia é só a conta "data limite atual + N"; as regras ficam na API. */
@@ -31,12 +52,14 @@ export function ModalRenovar({ emprestimo, aoFechar, aoSalvar }: Props) {
 
   return (
     <ModalFormulario titulo={`Renovar — ${emprestimo.objeto.nome}`} botao="Renovar" aoEnviar={enviar} aoFechar={aoFechar}>
+      <Ajuda>Use para combinar uma nova data limite com o contato.</Ajuda>
+      <ResumoEmprestimo emprestimo={emprestimo} />
       <p>Data limite atual: <strong>{formatarData(emprestimo.data_limite)}</strong></p>
       <label>
         Dias adicionais
         <input type="number" name="dias_adicionais" min={1} step={1} inputMode="numeric" value={dias} onChange={e => setDias(e.target.value)} />
       </label>
-      <p className="previa" aria-live="polite">{previa}</p>
+      <p className="previa previa-prazo" aria-live="polite">{previa}</p>
     </ModalFormulario>
   )
 }
@@ -93,6 +116,8 @@ export function ModalDevolucao({ emprestimo, confirmar = false, aoFechar, aoSalv
       aoEnviar={enviar}
       aoFechar={aoFechar}
     >
+      <Ajuda>Use quando o objeto voltou para você.</Ajuda>
+      <ResumoEmprestimo emprestimo={emprestimo} />
       {aviso && (
         <p className="suave pequeno">
           Preenchida com a devolução informada por {aviso.username}. Os dias de atraso são contados até a data informada.
@@ -160,6 +185,8 @@ export function ModalNaoDevolucao({ emprestimo, aoFechar, aoSalvar }: Props) {
       aoEnviar={enviar}
       aoFechar={aoFechar}
     >
+      <Ajuda>Use quando o objeto não vai voltar (perdido, quebrado, não devolvido). O empréstimo fica encerrado no histórico.</Ajuda>
+      <ResumoEmprestimo emprestimo={emprestimo} />
       <label>
         Data em que o objeto deveria ter sido devolvido
         <input type="date" name="data_prevista_devolucao" defaultValue={emprestimo.data_limite} />
@@ -169,6 +196,23 @@ export function ModalNaoDevolucao({ emprestimo, aoFechar, aoSalvar }: Props) {
         <textarea name="motivo" maxLength={500} />
       </label>
       <p className="suave pequeno">O objeto passará ao status "Extraviado" e não poderá mais ser emprestado.</p>
+    </ModalFormulario>
+  )
+}
+
+/**
+ * Cancelar empréstimo (RN60): confirmação com o texto pronto da API (`confirmacao_cancelamento`) e a frase de ajuda.
+ * Usa ModalFormulario (e não ModalConfirmar) porque este só aceita uma mensagem de texto, sem a frase de ajuda.
+ */
+export function ModalCancelar({ emprestimo, aoConfirmar, aoFechar }: {
+  emprestimo: ItemEmprestimo
+  aoConfirmar(): Promise<void>
+  aoFechar(): void
+}) {
+  return (
+    <ModalFormulario titulo="Cancelar empréstimo" botao="Cancelar empréstimo" classeBotao="perigo" rotuloFechar="Voltar" aoEnviar={aoConfirmar} aoFechar={aoFechar}>
+      <Ajuda>Use quando o empréstimo foi registrado por engano ou não aconteceu. Ele continua no histórico do objeto, marcado como cancelado.</Ajuda>
+      <p>{emprestimo.confirmacao_cancelamento}</p>
     </ModalFormulario>
   )
 }

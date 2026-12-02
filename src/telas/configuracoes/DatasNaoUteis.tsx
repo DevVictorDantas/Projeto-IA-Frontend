@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 import { ErroApi, api } from '../../api/cliente'
 import { Icone } from '../../componentes/Icone'
 import { ListaErros, ModalConfirmar, ModalFormulario } from '../../componentes/Modal'
+import { Esqueleto, EstadoVazio } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { formatarData } from '../../util/datas'
@@ -114,6 +115,7 @@ export function DatasNaoUteis() {
         </button>
       </div>
       {(datas.erro || pontos.erro) && <ListaErros erros={[...(pontos.erro ?? []), ...(datas.erro ?? [])]} />}
+      {!carregado && !datas.erro && !pontos.erro && <div className="esqueleto-cartao"><Esqueleto linhas={3} /></div>}
       {carregado && (linhas.length ? (
         <table>
           <thead>
@@ -127,7 +129,7 @@ export function DatasNaoUteis() {
           <tbody>
             {linhas.map(l => l.tipo === 'ponto' ? (
               <tr key={l.ponto.chave}>
-                <td className="num titulo-linha">{datasDoPonto(l.ponto)}</td>
+                <td className="num titulo-linha"><span className="data-chip"><Icone nome="calendario" />{datasDoPonto(l.ponto)}</span></td>
                 <td data-rotulo="Nome"><strong>{l.ponto.nome}</strong></td>
                 <td data-rotulo="Justificativa">
                   {l.ponto.justificativa && <div>{l.ponto.justificativa}</div>}
@@ -144,7 +146,7 @@ export function DatasNaoUteis() {
               </tr>
             ) : (
               <tr key={l.item.id}>
-                <td className="num titulo-linha">{textoDaData(l.item)}</td>
+                <td className="num titulo-linha"><span className="data-chip"><Icone nome="calendario" />{textoDaData(l.item)}</span></td>
                 <td data-rotulo="Nome"><strong>{l.item.nome}</strong></td>
                 <td data-rotulo="Justificativa">{l.item.justificativa || '—'}</td>
                 <td className="acoes">
@@ -156,7 +158,7 @@ export function DatasNaoUteis() {
           </tbody>
         </table>
       ) : (
-        <p className="vazio">{datas.dados?.mensagem}</p>
+        <EstadoVazio icone="calendario" mensagem={datas.dados?.mensagem ?? ''} />
       ))}
       <p className="suave pequeno nota-cartao">
         A alteração vale na hora para os empréstimos em aberto; devoluções já registradas mantêm os dias de atraso gravados.

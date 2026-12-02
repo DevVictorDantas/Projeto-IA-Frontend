@@ -11,6 +11,8 @@ function Situacao({ situacao, texto_prazo }: ComSituacao) {
       : <span className="tag vigente">Vigente</span>
   }
   if (situacao === 'Atrasado') return <span className="tag atrasado">Atrasado</span>
+  // Cancelado: cinza e riscado, para não depender só da cor.
+  if (situacao === 'Cancelado') return <span className="tag cancelado">Cancelado</span>
   return <span className="tag encerrado">{situacao}</span>
 }
 

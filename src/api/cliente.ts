@@ -122,7 +122,12 @@ function mensagensDoErro(corpo: unknown): string[] {
 }
 
 /** Corpo JSON (objeto qualquer) ou FormData (envio de arquivo, ex.: a foto do objeto, RN79). */
-export type OpcoesPedido = { metodo?: string; corpo?: unknown }
+export type OpcoesPedido = {
+  metodo?: string
+  corpo?: unknown
+  /** Não manda X-Comunidade (rotas da conta, como POST /uso-pessoal e POST /convites/usar). */
+  semComunidade?: boolean
+}
 
 /** Faz o pedido com o token e guarda o token renovado (RN76). Erros de rede viram ErroApi(0). */
 async function pedir(caminho: string, opcoes: OpcoesPedido): Promise<{ resposta: Response; comSessao: boolean }> {
@@ -136,7 +141,7 @@ async function pedir(caminho: string, opcoes: OpcoesPedido): Promise<{ resposta:
   const cabecalhos = new Headers()
   if (sessao) cabecalhos.set('Authorization', `Bearer ${sessao.token}`)
   const comunidade = lerComunidade()
-  if (comunidade) cabecalhos.set('X-Comunidade', comunidade)
+  if (comunidade && !opcoes.semComunidade) cabecalhos.set('X-Comunidade', comunidade)
   // FormData: sem Content-Type, para o navegador definir o multipart com o boundary.
   if (opcoes.corpo !== undefined && !formulario) cabecalhos.set('Content-Type', 'application/json')
 

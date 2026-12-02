@@ -1,17 +1,17 @@
-import { SITUACOES, type SituacaoFiltro } from './tipos'
+import { SITUACOES, SITUACOES_PADRAO, type SituacaoFiltro } from './tipos'
 
 // FORA DA ESPEC (decisão do dono, substitui a RN43): no primeiro acesso a lista abre sem filtro
-// (todas as situações); depois mantém as situações que o usuário marcou.
+// (Vigente, Atrasado e Encerrado; "Cancelado" só se marcado); depois mantém as situações que o usuário marcou.
 const CHAVE = 'emprestaAi.filtroEmprestimos'
 
 export function lerFiltro(): SituacaoFiltro[] {
   try {
     const bruto = localStorage.getItem(CHAVE)
-    if (bruto === null) return [...SITUACOES]
+    if (bruto === null) return [...SITUACOES_PADRAO]
     const lista = JSON.parse(bruto)
-    return Array.isArray(lista) ? SITUACOES.filter(s => lista.includes(s)) : [...SITUACOES]
+    return Array.isArray(lista) ? SITUACOES.filter(s => lista.includes(s)) : [...SITUACOES_PADRAO]
   } catch {
-    return [...SITUACOES]
+    return [...SITUACOES_PADRAO]
   }
 }
 

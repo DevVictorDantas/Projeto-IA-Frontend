@@ -26,7 +26,10 @@ function Janela({ titulo, aoFechar, children }: Base) {
   return (
     <div className="fundo" ref={fundo} onKeyDown={e => { if (e.key === 'Escape') aoFechar() }}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby={idTitulo}>
-        <h2 id={idTitulo}>{titulo}</h2>
+        {/* Cabeçalho com um traço de destaque; o corpo e o rodapé (.botoes) vêm de cada janela */}
+        <div className="modal-cabeca">
+          <h2 id={idTitulo}>{titulo}</h2>
+        </div>
         {children}
       </div>
     </div>
@@ -52,9 +55,15 @@ export function ModalFormulario({
   aoEnviar,
   aoFechar,
   desabilitado = false,
+  classeBotao = 'prim',
+  rotuloFechar = 'Cancelar',
   children,
 }: Base & {
   botao?: string
+  /** "prim" (padrão) ou "perigo" (ação que encerra algo, ex.: cancelar empréstimo). */
+  classeBotao?: 'prim' | 'perigo'
+  /** Rótulo do botão que fecha sem enviar (ex.: "Voltar" quando a ação já se chama "Cancelar…"). */
+  rotuloFechar?: string
   aoEnviar(dados: FormData): Promise<void>
   /** Desativa o botão de salvar (ex.: contato bloqueado, RN20: "não deixa salvar"). */
   desabilitado?: boolean
@@ -80,8 +89,8 @@ export function ModalFormulario({
         <ListaErros erros={erros} />
         {children}
         <div className="botoes">
-          <button type="button" className="sec" onClick={aoFechar}>Cancelar</button>
-          <button type="submit" className="prim" disabled={enviando || desabilitado}>{botao}</button>
+          <button type="button" className="sec" onClick={aoFechar}>{rotuloFechar}</button>
+          <button type="submit" className={classeBotao} disabled={enviando || desabilitado}>{botao}</button>
         </div>
       </form>
     </Janela>

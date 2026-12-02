@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { api } from '../../api/cliente'
 import { ModalConfirmar } from '../../componentes/Modal'
+import { CabecalhoPagina, Esqueleto, EstadoVazio, Pessoa } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
+import { useComunidade } from '../../contexto/comunidade'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { useSessao } from '../../sessao/contexto'
 import { useAtualizarConta } from '../../sessao/useAtualizarConta'
@@ -21,6 +23,7 @@ export function Membros() {
   const avisar = useAviso()
   const { recarregarContas } = useContaTrabalho()
   const { conta } = useSessao()
+  const { atual } = useComunidade()
   const atualizar = useAtualizarConta()
   const lista = useDados<Lista>('/participacoes')
   const [recusando, setRecusando] = useState<Participacao | null>(null)
@@ -44,17 +47,24 @@ export function Membros() {
 
   return (
     <>
-      <div className="cabeca"><h1>Membros</h1></div>
+      <CabecalhoPagina
+        icone="contatos"
+        titulo="Membros"
+        subtitulo={atual ? <>Cadastros, papéis e situação de quem participa de <strong>{atual.nome}</strong></> : undefined}
+      />
       {lista.erro ? (
         <p className="vazio" role="alert">{lista.erro[0]}</p>
       ) : !lista.dados ? (
-        <p className="carregando">Carregando…</p>
+        <div className="cartao"><Esqueleto linhas={4} /></div>
       ) : (
         <>
-          <h2 id="t-pendentes">Cadastros pendentes</h2>
+          <div className="titulo-secao">
+            <h2 id="t-pendentes">Cadastros pendentes</h2>
+            {lista.dados.pendentes.length > 0 && <span className="contador-secao alerta num">{lista.dados.pendentes.length}</span>}
+          </div>
           <section className="cartao tabela" aria-labelledby="t-pendentes">
             {lista.dados.pendentes.length === 0 ? (
-              <p className="vazio">Nenhum cadastro aguardando aprovação</p>
+              <EstadoVazio icone="check" mensagem="Nenhum cadastro aguardando aprovação" />
             ) : (
               <table>
                 <thead>
@@ -63,7 +73,7 @@ export function Membros() {
                 <tbody>
                   {lista.dados.pendentes.map(p => (
                     <tr key={p.id}>
-                      <td className="titulo-linha">{p.username}</td>
+                      <td className="titulo-linha"><Pessoa nome={p.username} /></td>
                       <td data-rotulo="E-mail">{p.email}</td>
                       <td data-rotulo="Pedido em">{data(p.pedido_em)}</td>
                       <td className="acoes">
@@ -77,7 +87,10 @@ export function Membros() {
             )}
           </section>
 
-          <h2 id="t-membros">Membros</h2>
+          <div className="titulo-secao">
+            <h2 id="t-membros">Membros</h2>
+            <span className="contador-secao num">{lista.dados.membros.length}</span>
+          </div>
           <section className="cartao tabela" aria-labelledby="t-membros">
             <table>
               <thead>
@@ -86,7 +99,7 @@ export function Membros() {
               <tbody>
                 {lista.dados.membros.map(p => (
                   <tr key={p.id}>
-                    <td className="titulo-linha">{p.username}</td>
+                    <td className="titulo-linha"><Pessoa nome={p.username} /></td>
                     <td data-rotulo="E-mail">{p.email}</td>
                     <td data-rotulo="Papel e situação">
                       <span className={`tag ${p.situacao === 'Aprovada' ? 'vigente' : 'encerrado'}`}>{p.papel} — {p.situacao}</span>

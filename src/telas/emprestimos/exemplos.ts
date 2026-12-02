@@ -24,14 +24,15 @@ export function item(mudancas: Partial<ItemEmprestimo> = {}): ItemEmprestimo {
     observacao: null,
     justificativa_devolucao: null,
     motivo_nao_devolucao: null,
+    cancelado_em: null,
     acoes: {
-      renovar: true, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true,
+      renovar: true, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true, cancelar: true,
       confirmar_devolucao: false, recusar_aviso: false,
     },
     aviso_renovacao: null,
     aviso_devolucao: null,
     tem_foto_devolucao: false,
-    confirmacao_exclusao: 'Excluir o empréstimo de Dom Casmurro para Ana Souza? Ele sai do histórico e não pode ser recuperado.',
+    confirmacao_cancelamento: 'Cancelar o empréstimo de Dom Casmurro para Ana Souza? Ele continua no histórico do objeto, marcado como cancelado, e deixa de contar para o status do objeto, os prazos e o painel.',
     ...mudancas,
   }
 }
@@ -45,7 +46,7 @@ export const ATRASADO = item({
   situacao_filtro: 'Atrasado',
   texto_prazo: 'Atrasado há 3 dias',
   texto_lista: '06/11/2026 — Atrasado há 3 dias',
-  acoes: { renovar: false, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true },
+  acoes: { renovar: false, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true, cancelar: true },
   aviso_renovacao: 'Empréstimos atrasados não podem ser renovados',
 })
 
@@ -59,7 +60,7 @@ export const DEVOLVIDO = item({
   estado_retorno: 'Regular',
   data_devolucao: '2026-11-19',
   dias_atraso_devolucao: 1,
-  acoes: { renovar: false, registrar_devolucao: false, registrar_nao_devolucao: false, editar_observacao: false },
+  acoes: { renovar: false, registrar_devolucao: false, registrar_nao_devolucao: false, editar_observacao: false, cancelar: true },
 })
 
 export function detalhe(mudancas: Partial<DetalheEmprestimo> = {}): DetalheEmprestimo {
@@ -86,7 +87,7 @@ export const OPCOES: OpcoesEmprestimo = {
 export const COM_AVISO = item({
   aviso_devolucao: { data_devolucao: '2026-11-30', comentario: 'Deixei na portaria', informado_em: '2026-12-01T09:00:00-03:00', username: 'ana.souza' },
   acoes: {
-    renovar: true, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true,
+    renovar: true, registrar_devolucao: true, registrar_nao_devolucao: true, editar_observacao: true, cancelar: true,
     confirmar_devolucao: true, recusar_aviso: true,
   },
 })

@@ -6,6 +6,7 @@ import { ContextoContaTrabalho, caminhoComConta, type MembroDaComunidade, type C
 import { guardarUltimaComunidade, podeConsultar, useSessao, type Modulo } from '../sessao/contexto'
 import { useDados } from '../util/useDados'
 import { Icone, Marca, type NomeIcone } from './Icone'
+import { Avatar, Esqueleto } from './Visual'
 
 const CHAVE_MENU = 'emprestaAi.menuCompacto'
 
@@ -20,20 +21,22 @@ function lerMenuCompacto(): boolean {
 type Item = { para: string; rotulo: string; icone: NomeIcone }
 
 // Cada item aparece se a conta pode consultar o módulo dele (vem em `conta.modulos`).
-const ITENS: (Item & { modulo: Modulo })[] = [
+const ITENS: (Item & { modulo?: Modulo })[] = [
   { para: '/', rotulo: 'Início', icone: 'inicio', modulo: 'emprestimos' },
-  { para: '/objetos', rotulo: 'Objetos', icone: 'objetos', modulo: 'objetos' },
+  { para: '/objetos', rotulo: 'Meus objetos', icone: 'objetos', modulo: 'objetos' },
+  // Vitrine: não depende de módulo, só de ter comunidade escolhida.
+  { para: '/comunidade', rotulo: 'Explorar comunidade', icone: 'objetos' },
   { para: '/contatos', rotulo: 'Contatos', icone: 'contatos', modulo: 'contatos' },
-  { para: '/emprestimos', rotulo: 'Empréstimos', icone: 'emprestimos', modulo: 'emprestimos' },
+  { para: '/emprestimos', rotulo: 'Emprestei', icone: 'emprestimos', modulo: 'emprestimos' },
   { para: '/configuracoes', rotulo: 'Configurações', icone: 'config', modulo: 'pontos_facultativos' },
   { para: '/peguei-emprestado', rotulo: 'Peguei emprestado', icone: 'pegueiEmprestado', modulo: 'peguei_emprestado' },
 ]
 
-const ITEM_MEMBROS: Item = { para: '/membros', rotulo: 'Membros', icone: 'contas' }
-const ITEM_COMUNIDADES: Item = { para: '/comunidades', rotulo: 'Comunidades', icone: 'contas' }
+const ITEM_MEMBROS: Item = { para: '/membros', rotulo: 'Membros', icone: 'contatos' }
+const ITEM_COMUNIDADES: Item = { para: '/comunidades', rotulo: 'Comunidades', icone: 'grade' }
 const ITEM_CONTAS: Item = { para: '/contas', rotulo: 'Contas', icone: 'contas' }
 const ITEM_PERMISSOES: Item = { para: '/permissoes', rotulo: 'Permissões', icone: 'permissoes' }
-const ITEM_MINHAS: Item = { para: '/minhas-comunidades', rotulo: 'Minhas comunidades', icone: 'contatos' }
+const ITEM_MINHAS: Item = { para: '/minhas-comunidades', rotulo: 'Minhas comunidades', icone: 'comunidade' }
 
 const CHAVE_CONTA_TRABALHO = 'emprestaAi.contaTrabalho'
 
@@ -59,6 +62,7 @@ export function Casca() {
   const local = useLocation()
   const navegar = useNavigate()
   const { atual: comunidade, escolher: escolherComunidade, admin } = useComunidade()
+  const pessoal = comunidade?.pessoal ?? false
   const plataforma = conta?.administrador_plataforma ?? false
   const [compacto, setCompacto] = useState(lerMenuCompacto)
   // Celular: gaveta do menu aberta na tela em que foi aberta (trocar de tela fecha).
@@ -144,6 +148,7 @@ export function Casca() {
     </NavLink>
   )
   const rotAlternar = compacto ? 'Ampliar menu' : 'Compactar menu'
+  const adminComunidade = admin && !!comunidade && !pessoal
 
   return (
     <ContextoAviso value={avisar}>
@@ -183,15 +188,23 @@ export function Casca() {
           <Marca />
         </div>
         <nav aria-label="Principal" onClick={e => { if ((e.target as HTMLElement).closest('a')) fecharMenu() }}>
-          {ITENS.filter(i => podeConsultar(comunidade, i.modulo)).map(link)}
-          {admin && comunidade && link(ITEM_MEMBROS)}
+          {ITENS.filter(i => (i.modulo ? podeConsultar(comunidade, i.modulo) : !!comunidade && !pessoal && !comunidade.convidado)).map(link)}
+          {link(ITEM_MINHAS)}
+          {(adminComunidade || plataforma) && <div className="grupo" aria-hidden="true">Administração</div>}
+          {adminComunidade && link(ITEM_MEMBROS)}
           {plataforma && link(ITEM_COMUNIDADES)}
           {plataforma && link(ITEM_CONTAS)}
-          {admin && comunidade && link(ITEM_PERMISSOES)}
-          {link(ITEM_MINHAS)}
+          {adminComunidade && link(ITEM_PERMISSOES)}
         </nav>
         <div className="conta">
-          <span className="email">{conta?.email}</span>
+          {/* Cartão da conta: avatar com as iniciais, nome de usuário e e-mail */}
+          <div className="cartao-conta" title={compacto ? conta?.email : undefined}>
+            <Avatar nome={conta?.username || conta?.email || '?'} tamanho="m" />
+            <span className="conta-texto">
+              <span className="usuario">{conta?.username}</span>
+              <span className="email">{conta?.email}</span>
+            </span>
+          </div>
           {admin && <span className="perfil">{plataforma ? 'Administrador da plataforma' : 'Administrador'}</span>}
           {conta && (conta.comunidades.length > 1 || plataforma) && comunidade && (
             <label className="conta-trabalho">
@@ -201,7 +214,7 @@ export function Casca() {
               </select>
             </label>
           )}
-          {admin && comunidade && telaDeDados(local.pathname) && (
+          {admin && comunidade && !pessoal && telaDeDados(local.pathname) && (
             <label className="conta-trabalho">
               Trabalhando na conta
               <select value={contaTrabalho.contaId ?? ''} onChange={e => escolherConta(e.target.value)}>
@@ -211,7 +224,7 @@ export function Casca() {
               </select>
             </label>
           )}
-          <button type="button" className="sec" onClick={() => void sair()} title={compacto ? 'Sair' : undefined}>
+          <button type="button" className="sec sair" onClick={() => void sair()} title={compacto ? 'Sair' : undefined}>
             <Icone nome="sair" />
             <span className="rot">Sair</span>
           </button>
@@ -223,7 +236,7 @@ export function Casca() {
             <div className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>{aviso.mensagem}</div>
           )}
           {/* Administrador: só mostra a tela depois de saber a lista de membros (a conta de trabalho vai em todo pedido). */}
-          {admin && comunidade && listaPronta !== idComunidade ? <p className="carregando">Carregando…</p> : <Outlet key={comunidade?.id ?? ''} />}
+          {admin && comunidade && listaPronta !== idComunidade ? <Esqueleto linhas={4} /> : <Outlet key={comunidade?.id ?? ''} />}
         </main>
       </div>
     </div>

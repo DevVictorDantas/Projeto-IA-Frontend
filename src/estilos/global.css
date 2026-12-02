@@ -56,6 +56,24 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
 .lateral .conta { margin-top: auto; border-top: 1px solid var(--borda); padding: 14px 10px 0; display: flex; flex-direction: column; gap: 10px; }
 .lateral .conta .email { font-size: 13px; color: var(--suave); overflow-wrap: anywhere; }
 .lateral .conta button { align-self: flex-start; }
+/* O menu se ajusta à altura da tela: em telas mais baixas, menos espaço entre os itens, para tudo
+   (inclusive o Sair) caber sem rolar. Se ainda assim não couber, o menu rola (overflow-y abaixo). */
+@media (min-width: 761px) and (max-height: 900px) {
+  .lateral { padding: 14px 14px; }
+  .topo-lateral { padding-bottom: 12px; }
+  .lateral nav a { padding: 7px 12px; }
+  .lateral .conta { padding-top: 10px; gap: 6px; }
+  .lateral .conta button { padding-top: 6px; padding-bottom: 6px; }
+}
+@media (min-width: 761px) and (max-height: 720px) {
+  .lateral { padding: 10px 12px; }
+  .topo-lateral { padding-bottom: 6px; }
+  .lateral .alternar { width: 38px; height: 38px; }
+  .marca .selo { width: 30px; height: 30px; }
+  .lateral nav { gap: 0; }
+  .lateral nav a { padding: 5px 12px; font-size: 14px; }
+  .lateral .conta { padding-top: 8px; gap: 4px; }
+}
 /* Três traços (compactar/ampliar) à esquerda da marca, como no Gmail */
 .topo-lateral { display: flex; align-items: center; gap: 4px; padding: 0 0 20px; }
 .topo-lateral .marca { padding: 0 6px; }
@@ -63,7 +81,7 @@ svg.ic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor
                      border-radius: 50%; cursor: pointer; color: var(--suave); }
 .lateral .alternar:hover { background: var(--sup-2); color: var(--texto); }
 .lateral nav a, .lateral .conta button, .marca { white-space: nowrap; }
-.lateral { overflow: hidden; }
+.lateral { overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }  /* menu longo (administrador) rola até o Sair */
 
 /* Menu compactado: só ícones. Os ícones ficam no mesmo lugar (sem centralizar), para não pularem
    durante a animação; nomes e logo esmaecem e o que sobra é cortado pela largura do menu. */
@@ -92,7 +110,7 @@ main { width: 100%; max-width: 1180px; padding: 28px 32px; flex: 1; }
 
 /* Botões em pílula */
 button.prim, button.sec, button.perigo { border-radius: 100px; padding: 8px 18px; cursor: pointer; border: 1px solid transparent;
-  font-weight: 500; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, border-color .15s; }
+  font-weight: 500; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, border-color .15s, box-shadow .15s, transform .1s; }
 button.prim { background: var(--azul-acao); color: #fff; }
 button.prim:hover { background: var(--azul-acao-esc); }
 button.prim:disabled { background: #a9c7e3; cursor: not-allowed; }
@@ -124,6 +142,7 @@ td.acoes button { margin-left: 6px; padding: 6px 14px; font-size: 14px; }
 .tag.atrasado { background: var(--vermelho-bg); color: var(--vermelho); }
 .tag.emprestado, .tag.tolerancia { background: var(--ambar-bg); color: var(--ambar); }
 .tag.encerrado, .tag.extraviado { background: var(--cinza-bg); color: var(--cinza); }
+.tag.cancelado { background: var(--cinza-bg); color: var(--cinza); text-decoration: line-through; }
 .suave { color: var(--suave); }
 .pequeno { font-size: 13px; }
 
@@ -380,4 +399,163 @@ form .escolha-tipo label.opcao.marcada { border-color: var(--azul-acao); backgro
 @media (max-width: 760px) {
   .fotos-emprestimo { gap: 12px; }
   .fotos-emprestimo figure { width: calc(50% - 6px); }
+}
+
+
+/* ---- Repaginação visual (02/12/2026): casca, botões, tabelas, janelas e telas de entrar ---- */
+
+/* Marca: selo em gradiente (no menu e na barra do celular; no painel azul do login continua branco) */
+.marca .selo { background: var(--gradiente-azul); box-shadow: 0 4px 12px rgba(11, 116, 200, .30); }
+
+/* Menu lateral: fundo levemente degradê e item ativo com barra de destaque na borda */
+.lateral { background: linear-gradient(180deg, var(--sup) 0%, var(--sup) 60%, var(--sup-2) 100%); }
+.lateral nav a:hover svg { color: var(--azul-acao); }
+.lateral nav a[aria-current="page"] { background: linear-gradient(90deg, var(--azul-claro) 0%, var(--azul-claro-2) 100%);
+                                      box-shadow: inset 0 0 0 1px rgba(11, 116, 200, .10); }
+.lateral nav a[aria-current="page"]::before { content: ""; position: absolute; left: -14px; top: 7px; bottom: 7px; width: 4px;
+                                              border-radius: 0 4px 4px 0; background: var(--gradiente-azul); }
+@media (min-width: 761px) and (max-height: 720px) {
+  .lateral nav a[aria-current="page"]::before { left: -12px; top: 5px; bottom: 5px; }
+}
+.lateral nav .grupo { white-space: nowrap; }
+
+/* Rodapé do menu: cartão da conta (avatar, nome de usuário e e-mail) e Sair */
+.lateral .conta { padding: 14px 0 0; }
+.cartao-conta { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; min-width: 0;
+                background: var(--sup); border: 1px solid var(--borda); box-shadow: 0 2px 10px rgba(15, 23, 42, .04); }
+.cartao-conta .conta-texto { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.cartao-conta .usuario { font-weight: 600; font-size: 14px; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lateral .cartao-conta .email { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.lateral .conta .perfil { margin-left: 2px; }
+.lateral .conta .conta-trabalho { padding: 0 2px; }
+.lateral .conta button.sair { align-self: stretch; justify-content: center; }
+.lateral .conta button.sair:hover { color: var(--vermelho); border-color: #f1c4bf; background: var(--vermelho-bg); }
+/* Compactado: só o avatar e o ícone de Sair */
+.casca.compacta .cartao-conta { padding: 4px; border-color: transparent; background: none; box-shadow: none; justify-content: center; }
+.casca.compacta .cartao-conta .conta-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.casca.compacta .lateral .conta button.sair { align-self: center; }
+
+/* Área de conteúdo: faixa azul bem clara no topo, que some no fundo cinza */
+.area { background: linear-gradient(180deg, #eaf4fc 0, rgba(246, 247, 248, 0) 240px) no-repeat; }
+
+/* Botões: sombra no primário e leve afundar ao clicar */
+button.prim { box-shadow: 0 2px 8px rgba(11, 116, 200, .24); }
+button.prim:hover { box-shadow: 0 4px 14px rgba(11, 116, 200, .32); }
+button.prim:disabled { box-shadow: none; }
+button.prim:active:not(:disabled), button.sec:active:not(:disabled), button.perigo:active:not(:disabled) { transform: translateY(1px); }
+button.sec { box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+
+/* Tabelas: cabeçalho mais elegante e linha em destaque no hover */
+thead th { background: linear-gradient(180deg, #f9fbfc 0%, #f3f6f9 100%); font-size: 12px; letter-spacing: .06em;
+           border-bottom-color: var(--borda-forte); padding-top: 11px; padding-bottom: 11px; }
+tbody tr td { transition: background .15s; }
+.cartao.tabela { border-color: #e6eaf0; }
+
+/* Peças das telas de administração, contatos e configurações */
+.esqueleto-cartao { padding: 20px; }
+.titulo-secao { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.titulo-secao h2 { margin: 0; }
+.contador-secao { display: inline-block; min-width: 26px; text-align: center; border-radius: 100px; padding: 1px 9px;
+                  font-size: 13px; font-weight: 600; background: var(--cinza-bg); color: var(--cinza); }
+.contador-secao.alerta { background: var(--ambar-bg); color: var(--ambar); }
+.selo-linha { width: 36px; height: 36px; border-radius: 10px; background: var(--azul-claro); color: var(--azul-acao);
+              display: grid; place-items: center; flex: none; }
+.selo-linha svg.ic { width: 20px; height: 20px; }
+.selo-linha.pessoal { background: var(--verde-bg); color: var(--verde); }
+.nome-comunidade { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.pessoa-detalhe .bloco { display: block; margin-top: 2px; }
+.titulo-perfil { display: flex; align-items: center; gap: 12px; }
+.data-chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.data-chip svg.ic { width: 18px; height: 18px; color: var(--azul); }
+.titulo-com-icone { display: flex; align-items: center; gap: 8px; }
+.titulo-com-icone svg.ic { color: var(--azul); }
+
+/* Minhas comunidades: um cartão com ícone por entrada */
+.secao-comunidades { margin-bottom: 24px; }
+.cartoes-comunidade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.cartoes-comunidade li { display: flex; align-items: center; gap: 14px; padding: 16px 18px; background: var(--sup); border: 1px solid var(--borda);
+                         border-radius: 16px; box-shadow: var(--sombra); min-width: 0; }
+.cartoes-comunidade li.pendente { border-style: dashed; border-color: #f3d19c; background: #fffcf6; }
+.cartoes-comunidade .selo-linha { width: 44px; height: 44px; border-radius: 12px; background: var(--gradiente-azul); color: #fff;
+                                  box-shadow: 0 4px 12px rgba(11, 116, 200, .24); }
+.cartoes-comunidade li.pendente .selo-linha { background: var(--ambar-bg); color: var(--ambar); box-shadow: none; }
+.texto-comunidade { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
+.texto-comunidade .titulo-linha { font-weight: 600; overflow-wrap: anywhere; }
+
+/* Janelas: cabeçalho com traço de destaque, rodapé destacado e entrada suave */
+.modal { --modal-py: 26px; --modal-px: 28px; padding: var(--modal-py) var(--modal-px); border: 1px solid var(--borda); }
+.modal-cabeca { display: flex; align-items: center; gap: 12px; margin: calc(-1 * var(--modal-py)) calc(-1 * var(--modal-px)) 20px;
+                padding: 20px var(--modal-px) 16px; border-bottom: 1px solid var(--borda); border-radius: 24px 24px 0 0;
+                background: linear-gradient(180deg, var(--azul-claro-2) 0%, var(--sup) 100%); }
+.modal .modal-cabeca h2 { margin: 0; overflow-wrap: anywhere; }
+.modal .botoes { margin: 18px calc(-1 * var(--modal-px)) calc(-1 * var(--modal-py)); padding: 14px var(--modal-px);
+                 background: var(--sup-2); border-radius: 0 0 24px 24px; }
+@keyframes fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-entra { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+.fundo { animation: fundo-entra .18s ease-out both; backdrop-filter: blur(2px); }
+.modal { animation: modal-entra .24s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* Entrar e criar conta: painel da marca em gradiente com enfeites, caixa do formulário refinada */
+.auth-marca { position: relative; overflow: hidden; isolation: isolate;
+              background: linear-gradient(150deg, #0b74c8 0%, #005c9e 55%, #004a80 100%); }
+.auth-marca > :not(.enfeite):not(.enfeite-pontos) { position: relative; z-index: 1; }
+.auth-marca .enfeite { position: absolute; border-radius: 50%; pointer-events: none; z-index: 0; }
+.auth-marca .enfeite-1 { width: 460px; height: 460px; right: -160px; top: -140px;
+                         background: radial-gradient(circle, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, 0) 70%); }
+.auth-marca .enfeite-2 { width: 340px; height: 340px; left: -130px; bottom: -150px;
+                         border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .04); }
+.auth-marca .enfeite-pontos { position: absolute; right: 56px; bottom: 56px; width: 144px; height: 96px; pointer-events: none; z-index: 0;
+                              background-image: radial-gradient(rgba(255, 255, 255, .30) 1.5px, transparent 1.6px); background-size: 16px 16px; }
+.auth-marca .marca .selo { box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.auth-marca li .selo-item { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex: none;
+                            background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .18); }
+.auth-marca li .selo-item svg { color: #d6ebfc; width: 18px; height: 18px; }
+.auth-form { background: radial-gradient(circle at 85% 0%, var(--azul-claro-2) 0%, var(--bg) 60%); }
+.auth-form .caixa-auth { position: relative; box-shadow: 0 18px 50px rgba(15, 23, 42, .08); }
+.auth-form .caixa-auth::before { content: ""; position: absolute; top: -1px; left: 34px; right: 34px; height: 4px;
+                                 border-radius: 0 0 4px 4px; background: var(--gradiente-azul); }
+.opcao-modo { transition: border-color .15s, background .15s, box-shadow .15s; }
+.opcao-modo:hover { border-color: var(--borda-forte); }
+.opcao-modo:has(input:checked) { background: var(--azul-claro-2); }
+.opcao-modo .icone-modo { width: 38px; height: 38px; border-radius: 10px; background: var(--azul-claro); color: var(--azul-acao);
+                          display: grid; place-items: center; flex: none; transition: background .15s, color .15s; }
+.opcao-modo:has(input:checked) .icone-modo { background: var(--gradiente-azul); color: #fff; }
+
+@media (max-width: 760px) {
+  .lateral nav a[aria-current="page"]::before { left: -14px; }
+  .casca.compacta .cartao-conta { padding: 10px; border-color: var(--borda); background: var(--sup); justify-content: flex-start; }
+  .casca.compacta .cartao-conta .conta-texto { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .casca.compacta .lateral .conta button.sair { align-self: stretch; }
+  .topo-movel { box-shadow: 0 2px 12px rgba(15, 23, 42, .05); }
+  .area { background-size: 100% 160px; }
+  table:not(.grade) tbody tr:hover td:first-child { box-shadow: none; }
+  .cartoes-comunidade { grid-template-columns: 1fr; gap: 10px; }
+  .cartoes-comunidade li { padding: 14px; }
+  .modal { --modal-py: 20px; --modal-px: 16px; padding: var(--modal-py) var(--modal-px); }
+  .modal-cabeca { padding: 16px var(--modal-px) 14px; border-radius: 18px 18px 0 0; margin-bottom: 16px; }
+  .modal .botoes { border-radius: 0 0 18px 18px; }
+  .auth-marca .enfeite-1 { width: 260px; height: 260px; right: -110px; top: -110px; }
+  .auth-marca .enfeite-2, .auth-marca .enfeite-pontos { display: none; }
+  .auth-form .caixa-auth::before { left: 20px; right: 20px; }
+  .opcao-modo .icone-modo { width: 32px; height: 32px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fundo, .modal { animation: none; }
+  button.prim, button.sec, button.perigo, .opcao-modo, .opcao-modo .icone-modo, tbody tr td { transition: none; }
+  button.prim:active, button.sec:active, button.perigo:active { transform: none; }
+}
+
+/* Criar conta (D71): uso pessoal em destaque; convite e comunidade como opções secundárias, mais discretas. */
+.opcao-modo.principal { padding: 14px 16px; }
+.opcao-modo.principal .texto strong { font-size: 16px; }
+.modos-outros { margin: 6px 0 -2px; font-size: 13px; color: var(--suave); }
+.opcao-modo.secundaria { padding: 8px 12px; gap: 10px; border-style: dashed; background: transparent; }
+.opcao-modo.secundaria:has(input:checked) { border-style: solid; background: var(--azul-claro-2); }
+.opcao-modo.secundaria .icone-modo { width: 28px; height: 28px; border-radius: 8px; }
+.opcao-modo.secundaria .icone-modo svg { width: 16px; height: 16px; }
+.opcao-modo.secundaria .texto strong { font-size: 14px; }
+.opcao-modo.secundaria .texto small { font-size: 12px; }
+@media (max-width: 760px) {
+  .opcao-modo.secundaria .icone-modo { width: 26px; height: 26px; }
 }

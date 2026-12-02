@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { guardarComunidade } from '../api/cliente'
 import {
-  COMUNIDADE_A, COMUNIDADE_B, CONTA_ADMIN, CONTA_DONO, CONTA_MEMBRO_2C, CONTA_SEM_COMUNIDADE, PARTICIPACOES_ADMIN,
+  COMUNIDADE_A, COMUNIDADE_B, COMUNIDADE_CONVIDADO, COMUNIDADE_PESSOAL, CONTA_ADMIN, CONTA_CONVIDADO, CONTA_PESSOAL, CONTA_DONO, CONTA_MEMBRO_2C, CONTA_SEM_COMUNIDADE, PARTICIPACOES_ADMIN,
   apiFalsa, montarLogado,
 } from '../test/apiFalsa'
 
@@ -109,9 +109,9 @@ describe('seletor de comunidade', () => {
   it('o menu segue os módulos da comunidade escolhida', async () => {
     apiFalsa({})
     montarLogado('/configuracoes', CONTA_MEMBRO_2C)
-    expect(nomesDoMenu()).toContain('Empréstimos')
+    expect(nomesDoMenu()).toContain('Emprestei')
     await userEvent.selectOptions(screen.getByLabelText('Comunidade'), 'cm-b')
-    expect(nomesDoMenu()).toEqual(['Objetos', 'Contatos', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Meus objetos', 'Explorar comunidade', 'Contatos', 'Minhas comunidades'])
   })
 })
 
@@ -130,13 +130,13 @@ describe('menu pelos módulos da comunidade e pelo papel', () => {
   it('membro vê o menu de hoje mais "Minhas comunidades", sem Membros, Comunidades nem Contas', () => {
     apiFalsa({})
     montarLogado('/configuracoes', CONTA_DONO)
-    expect(nomesDoMenu()).toEqual(['Início', 'Objetos', 'Contatos', 'Empréstimos', 'Configurações', 'Peguei emprestado', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Início', 'Meus objetos', 'Explorar comunidade', 'Contatos', 'Emprestei', 'Configurações', 'Peguei emprestado', 'Minhas comunidades'])
   })
 
   it('módulo sem permissão de consultar some do menu', () => {
     apiFalsa({})
     montarLogado('/configuracoes', { ...CONTA_DONO, comunidades: [{ ...COMUNIDADE_A, modulos: ['objetos', 'pontos_facultativos'] }] })
-    expect(nomesDoMenu()).toEqual(['Objetos', 'Configurações', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Meus objetos', 'Explorar comunidade', 'Configurações', 'Minhas comunidades'])
   })
 
   it('administrador da comunidade vê "Membros", mas não "Comunidades" nem "Contas"', async () => {
@@ -172,5 +172,66 @@ describe('menu pelos módulos da comunidade e pelo papel', () => {
     apiFalsa({})
     montarLogado('/membros', CONTA_DONO)
     expect(screen.queryByRole('heading', { level: 1, name: 'Membros' })).not.toBeInTheDocument()
+  })
+})
+
+describe('uso pessoal e convidado', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('uso pessoal: sem "Explorar comunidade", Membros, Permissões nem "Trabalhando na conta"', async () => {
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES_ADMIN } })
+    montarLogado('/objetos', CONTA_PESSOAL)
+    expect(nomesDoMenu()).toEqual(['Início', 'Meus objetos', 'Contatos', 'Emprestei', 'Configurações', 'Peguei emprestado', 'Minhas comunidades'])
+    await waitFor(() => expect(screen.queryByText('Carregando…')).not.toBeInTheDocument())
+    expect(screen.queryByLabelText('Trabalhando na conta')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Comunidade')).not.toBeInTheDocument()
+  })
+
+  it('uso pessoal: "/membros" e "/permissoes" voltam para o início', async () => {
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES_ADMIN }, 'GET /painel': { corpo: { hoje: '', vencem_em_breve: { itens: [], mensagem: '' }, atrasados: { itens: [], mensagem: '' }, cadastros_pendentes: 0 } } })
+    montarLogado('/permissoes', CONTA_PESSOAL)
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page'))
+    expect(screen.queryByRole('heading', { level: 1, name: 'Permissões' })).not.toBeInTheDocument()
+  })
+
+  it('convidado: menu só com "Peguei emprestado" e "Minhas comunidades", e cai em "Peguei emprestado"', async () => {
+    apiFalsa({ 'GET /peguei-emprestado': { corpo: PEGUEI_VAZIO } })
+    montarLogado('/', CONTA_CONVIDADO)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
+    expect(nomesDoMenu()).toEqual(['Peguei emprestado', 'Minhas comunidades'])
+  })
+
+  it('convidado: rotas dos outros módulos levam para "Peguei emprestado"', async () => {
+    apiFalsa({ 'GET /peguei-emprestado': { corpo: PEGUEI_VAZIO } })
+    montarLogado('/objetos', CONTA_CONVIDADO)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
+  })
+
+  it('o seletor mostra os nomes da sessão quando há mais de uma entrada', () => {
+    apiFalsa({})
+    montarLogado('/objetos', { ...CONTA_DONO, comunidades: [COMUNIDADE_PESSOAL, COMUNIDADE_A, COMUNIDADE_CONVIDADO] })
+    const seletor = screen.getByLabelText('Comunidade')
+    expect(within(seletor).getAllByRole('option').map(o => o.textContent)).toEqual(['Uso pessoal', 'Residencial Aurora', 'Empréstimos de victor'])
+  })
+
+  it('trocar para a comunidade de convidado mostra só "Peguei emprestado"', async () => {
+    apiFalsa({ 'GET /peguei-emprestado': { corpo: PEGUEI_VAZIO }, 'GET /painel': { corpo: { hoje: '', vencem_em_breve: { itens: [], mensagem: '' }, atrasados: { itens: [], mensagem: '' }, cadastros_pendentes: 0 } } })
+    montarLogado('/objetos', { ...CONTA_DONO, comunidades: [COMUNIDADE_A, COMUNIDADE_CONVIDADO] })
+    await userEvent.selectOptions(screen.getByLabelText('Comunidade'), 'cm-v')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
+    expect(nomesDoMenu()).toEqual(['Peguei emprestado', 'Minhas comunidades'])
+  })
+})
+
+describe('cartão da conta no rodapé do menu', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('mostra o nome de usuário e o e-mail da conta, com o botão Sair', () => {
+    apiFalsa({})
+    montarLogado('/configuracoes', CONTA_DONO)
+    const lateral = document.getElementById('menu-lateral')!
+    expect(within(lateral).getByText('dono')).toBeInTheDocument()
+    expect(within(lateral).getByText('dono@ex.com')).toBeInTheDocument()
+    expect(within(lateral).getByRole('button', { name: 'Sair' })).toBeInTheDocument()
   })
 })

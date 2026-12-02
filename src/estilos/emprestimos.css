@@ -1,12 +1,152 @@
-/* Detalhe do empréstimo: botões de ação (no protótipo, style="margin:16px 0 26px") */
-.acoes-emprestimo { margin: 16px 0 26px; }
+/* Empréstimos (lista, detalhe e janelas). Repaginação de 02/12/2026: miniaturas, chips de situação,
+   duas colunas no detalhe com a linha do tempo e a barra dos dias do prazo. */
+
+/* ---------- Lista ---------- */
+/* Filtro de situação em "chips": a caixa de seleção continua lá (teclado e leitor de tela), escondida sob o chip */
+.chips-situacao { gap: 8px; }
+.chips-situacao legend { margin-right: 10px; line-height: 34px; }
+.chips-situacao label.chip { position: relative; display: inline-flex; align-items: center; gap: 6px; margin: 0;
+  padding: 6px 14px 6px 10px; border: 1px solid var(--borda-forte); border-radius: 100px; background: var(--sup);
+  color: var(--suave); font-size: 14px; font-weight: 500; cursor: pointer; user-select: none;
+  transition: background .15s, border-color .15s, color .15s; }
+.chips-situacao label.chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chips-situacao .chip-marca { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  border: 1.5px solid var(--borda-forte); color: transparent; flex: none; }
+.chips-situacao .chip-marca svg.ic { width: 18px; height: 18px; stroke-width: 2.4; }
+.chips-situacao label.chip:hover { border-color: #b8c1cc; color: var(--texto); }
+.chips-situacao label.chip:has(input:checked) { background: var(--azul-claro); border-color: var(--azul-acao); color: var(--azul-fundo); }
+.chips-situacao label.chip:has(input:checked) .chip-marca { border-color: transparent; color: var(--azul-acao); }
+.chips-situacao label.chip:has(input:focus-visible) { outline: 3px solid var(--azul-acao); outline-offset: 2px; }
+/* Cor da situação no chip marcado (o texto continua dizendo qual é) */
+.chips-situacao label.chip-atrasado:has(input:checked) { background: var(--vermelho-bg); border-color: var(--vermelho); color: var(--vermelho); }
+.chips-situacao label.chip-atrasado:has(input:checked) .chip-marca { color: var(--vermelho); }
+.chips-situacao label.chip-vigente:has(input:checked) { background: var(--verde-bg); border-color: var(--verde); color: var(--verde); }
+.chips-situacao label.chip-vigente:has(input:checked) .chip-marca { color: var(--verde); }
+.chips-situacao label.chip-encerrado:has(input:checked),
+.chips-situacao label.chip-cancelado:has(input:checked) { background: var(--cinza-bg); border-color: var(--cinza); color: var(--cinza); }
+.chips-situacao label.chip-encerrado:has(input:checked) .chip-marca,
+.chips-situacao label.chip-cancelado:has(input:checked) .chip-marca { color: var(--cinza); }
+
+.lista-emprestimos .esqueleto-lista { padding: 20px; }
+.lista-emprestimos .estado-vazio { padding: 40px 16px; }
+.objeto-linha { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.objeto-linha button.link { font-weight: 600; overflow-wrap: anywhere; }
+.miniatura-objeto.foto-objeto { width: 44px; height: 44px; aspect-ratio: 1; flex: none; border-radius: 10px; }
+.miniatura-objeto.foto-objeto.sem-foto .ic { width: 22px; height: 22px; }
+
+/* ---------- Detalhe ---------- */
+.subtitulo-emprestimo { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Ações em destaque, numa faixa logo abaixo do cabeçalho */
+.acoes-emprestimo { margin: -8px 0 20px; gap: 10px; }
+.acoes-emprestimo button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-weight: 500; }
+.acoes-emprestimo button svg.ic { width: 18px; height: 18px; stroke-width: 2.1; }
+
+/* Duas colunas: dados à esquerda, linha do tempo à direita (fixa ao rolar) */
+.detalhe-emprestimo { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 20px; align-items: start; }
+.coluna-dados, .coluna-tempo { min-width: 0; }
+.coluna-tempo { position: sticky; top: 20px; }
+
+.ficha-emprestimo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+.ficha-emprestimo .foto-ficha { width: 100%; object-fit: contain; }
+.ficha-emprestimo .foto-ficha.sem-foto .ic { width: 56px; height: 56px; }
+.ficha-emprestimo .fotos-emprestimo { flex-direction: column; margin: 0; gap: 12px; }
+.ficha-emprestimo .fotos-emprestimo figure { width: 100%; }
+.ficha-emprestimo dl.dados { grid-template-columns: minmax(120px, max-content) minmax(0, 1fr); gap: 10px 18px; }
+.ficha-emprestimo dl.dados dd { overflow-wrap: anywhere; }
+
+/* Linha do tempo */
+.linha-tempo-cartao h2 { margin: 0 0 16px; }
+.linha-tempo { list-style: none; margin: 0; padding: 0; }
+.etapa { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding-bottom: 18px; }
+.etapa:last-child { padding-bottom: 0; }
+/* traço ligando as etapas */
+.etapa:not(:last-child)::before { content: ""; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: var(--borda); }
+.etapa-feito:not(:last-child)::before { background: var(--azul-acao); }
+.etapa-marca { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1;
+  background: var(--azul-acao); color: #fff; }
+.etapa-marca svg.ic { width: 17px; height: 17px; stroke-width: 2.1; }
+.etapa-atual .etapa-marca { background: var(--azul-claro); color: var(--azul-acao); box-shadow: 0 0 0 2px var(--azul-acao) inset; }
+.etapa-alerta .etapa-marca { background: var(--vermelho); }
+.etapa-futuro .etapa-marca { background: var(--sup); color: var(--suave); box-shadow: 0 0 0 2px var(--borda-forte) inset; }
+.etapa-inativo .etapa-marca { background: var(--cinza-bg); color: var(--cinza); }
+.etapa-corpo { min-width: 0; padding-top: 5px; }
+.etapa-titulo { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.etapa-titulo time { color: var(--suave); font-size: 13.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.etapa-detalhe { margin: 2px 0 0; color: var(--suave); font-size: 13.5px; overflow-wrap: anywhere; }
+.etapa-alerta .etapa-titulo strong { color: var(--vermelho); }
+.etapa-futuro .etapa-titulo strong, .etapa-inativo .etapa-titulo strong { color: var(--suave); }
+.etapa-inativo .etapa-titulo time { text-decoration: line-through; }
+
+/* Barra dos dias do prazo (cor vem de .tom-* em visual.css; o texto diz a situação) */
+.barra-prazo { padding: 14px 16px; margin-bottom: 20px; border-radius: var(--raio-p); background: var(--fundo-tom); }
+.barra-prazo-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.barra-prazo-texto { color: var(--cor-tom); font-size: 1.05rem; }
+.barra-prazo-conta { color: var(--suave); font-size: 13px; }
+.barra-prazo-trilho { display: block; width: 100%; height: 10px; border: 0; border-radius: 100px; overflow: hidden;
+  -webkit-appearance: none; appearance: none; background: rgba(15, 23, 42, .10); color: var(--cor-tom); }
+.barra-prazo-trilho::-webkit-progress-bar { background: rgba(15, 23, 42, .10); border-radius: 100px; }
+.barra-prazo-trilho::-webkit-progress-value { background: var(--cor-tom); border-radius: 100px; transition: width .4s ease-out; }
+.barra-prazo-trilho::-moz-progress-bar { background: var(--cor-tom); border-radius: 100px; }
+.barra-prazo-escala { display: flex; justify-content: space-between; margin-top: 6px; color: var(--suave); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
 /* Devolução informada por quem pegou emprestado: texto e botões à esquerda, foto enviada à direita */
 .aviso-devolucao { display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; }
 .aviso-devolucao .corpo-aviso { min-width: 0; }
 .aviso-devolucao .linha { margin-top: 10px; }
 .aviso-devolucao .foto-aviso { width: 160px; flex: none; object-fit: contain; }
+
+/* ---------- Janelas ---------- */
+.resumo-modal { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: -4px 0 16px;
+  border: 1px solid var(--borda); border-radius: var(--raio-p); background: var(--sup-2); }
+.resumo-modal-texto { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.resumo-modal-texto strong { overflow-wrap: anywhere; }
+.previa.previa-prazo { border: 1px solid #b9dcf5; }
+
+/* ---------- Telas médias: a linha do tempo desce para baixo dos dados ---------- */
+@media (max-width: 1080px) {
+  .detalhe-emprestimo { grid-template-columns: minmax(0, 1fr); }
+  .coluna-tempo { position: static; }
+}
+
+/* ---------- Celular (até 760px) ---------- */
 @media (max-width: 760px) {
+  .chips-situacao { gap: 8px; }
+  .chips-situacao legend { line-height: normal; }
+  .chips-situacao label.chip { padding: 6px 12px 6px 8px; font-size: 13.5px; }
+  /* Na lista em cartões, o título da linha (miniatura + nome) já fica no topo do cartão */
+  .lista-emprestimos td.titulo-linha .objeto-linha { display: flex; }
+  .lista-emprestimos .esqueleto-lista { padding: 16px; }
+
+  .acoes-emprestimo { margin: -4px 0 14px; gap: 8px; }
+  .acoes-emprestimo button { flex: 1 1 calc(50% - 8px); justify-content: center; margin: 0; padding: 10px 12px; }
+
+  .ficha-emprestimo { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ficha-emprestimo .foto-ficha { max-width: 240px; }
+  .ficha-emprestimo .fotos-emprestimo { flex-direction: row; }
+  .ficha-emprestimo .fotos-emprestimo figure { width: calc(50% - 6px); }
+  .ficha-emprestimo dl.dados { grid-template-columns: minmax(0, 1fr); gap: 0; }
+
+  .barra-prazo { padding: 12px; }
+
   .aviso-devolucao { flex-direction: column-reverse; }
   .aviso-devolucao .foto-aviso { width: 100%; max-width: 240px; }
   .aviso-devolucao .linha button { flex: 1 1 auto; justify-content: center; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .chips-situacao label.chip { transition: none; }
+  .barra-prazo-trilho::-webkit-progress-value { transition: none; }
+}
+
+/* Frase de ajuda no topo das janelas de renovar, devolução, não devolução e cancelar (D71) */
+.ajuda-modal { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--raio-p); background: var(--azul-claro-2);
+               color: var(--texto); font-size: 14px; line-height: 1.45; }
+
+/* Convite a partir do empréstimo (D71): aviso discreto abaixo das ações */
+.aviso-convite { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 18px; padding: 12px 16px; font-size: 14px;
+                 background: var(--sup); border: 1px solid var(--borda); border-radius: var(--raio-p); color: var(--suave); }
+.aviso-convite svg.ic { width: 18px; height: 18px; flex: none; color: var(--azul-acao); margin-top: 1px; }
+.aviso-convite span { min-width: 0; overflow-wrap: anywhere; }
+.aviso-convite button.link { font-size: inherit; font-weight: 600; }
+.aviso-convite.ligado svg.ic { color: var(--verde); }

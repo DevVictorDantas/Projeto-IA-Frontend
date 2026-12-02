@@ -34,6 +34,16 @@ describe('Permissões por perfil (FORA DA ESPEC)', () => {
     expect(pedidos.find(p => p.caminho === '/permissoes')?.cabecalhos.get('X-Comunidade')).toBe('cm-a')
   })
 
+  it('em Empréstimos a coluna excluir se chama "Cancelar"; nos outros módulos continua "Excluir"', async () => {
+    apiFalsa({ 'GET /permissoes': { corpo: PERMISSOES } })
+    montarLogado('/permissoes', CONTA_ADMIN)
+    await screen.findByRole('region', { name: 'Perfil Membro' })
+    const membro = cartao('Membro')
+    expect(within(membro).getByRole('checkbox', { name: 'Empréstimos: cancelar' })).toBeChecked()
+    expect(within(membro).queryByRole('checkbox', { name: 'Empréstimos: excluir' })).not.toBeInTheDocument()
+    expect(within(membro).getByRole('checkbox', { name: 'Objetos: excluir' })).toBeChecked()
+  })
+
   it('"Salvar perfil" envia o perfil inteiro de uma vez', async () => {
     const pedidos = apiFalsa({
       'GET /permissoes': { corpo: PERMISSOES },

@@ -1,7 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, CONTA_DONO, CONTA_MEMBRO_2C, CONTA_SEM_COMUNIDADE, apiFalsa, montarLogado } from '../test/apiFalsa'
+import { lerComunidade } from '../api/cliente'
+import {
+  COMUNIDADE_CONVIDADO, COMUNIDADE_PESSOAL, CONTA_ADMIN, CONTA_DONO, CONTA_MEMBRO_2C, CONTA_PESSOAL, CONTA_SEM_COMUNIDADE,
+  apiFalsa, montarLogado,
+} from '../test/apiFalsa'
 
 const BRISA = { id: 'cm-b', nome: 'Vila Brisa' }
 
@@ -104,5 +108,53 @@ describe('Minhas comunidades', () => {
     await userEvent.type(screen.getByRole('combobox', { name: 'Comunidade' }), 'xyz')
     expect(await screen.findByText('Nenhuma comunidade encontrada')).toBeInTheDocument()
     expect(screen.getByText('Nenhuma comunidade encontrada').closest('[role="status"]')).not.toBeNull()
+  })
+
+  it('lista o uso pessoal e as comunidades de convidado com a explicação', async () => {
+    apiFalsa({})
+    montarLogado('/minhas-comunidades', { ...CONTA_DONO, comunidades: [COMUNIDADE_PESSOAL, ...CONTA_DONO.comunidades, COMUNIDADE_CONVIDADO] })
+    expect(within(await screen.findByRole('listitem', { name: 'Uso pessoal' })).getByText('Só para os seus empréstimos')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Empréstimos de victor' })).getByText('Convidado — só Peguei emprestado')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Criar meu uso pessoal' })).not.toBeInTheDocument()
+  })
+
+  it('"Criar meu uso pessoal": POST /uso-pessoal, recarrega a sessão, escolhe a comunidade e vai para o início', async () => {
+    const pedidos = apiFalsa({
+      'POST /uso-pessoal': { status: 201, corpo: { comunidade: { id: 'cm-p', nome: 'Uso pessoal' } } },
+      'GET /auth/eu': { corpo: { ...CONTA_DONO, comunidades: [COMUNIDADE_PESSOAL, ...CONTA_DONO.comunidades] } },
+      'GET /painel': { corpo: { hoje: '', vencem_em_breve: { itens: [], mensagem: '' }, atrasados: { itens: [], mensagem: '' }, cadastros_pendentes: 0 } },
+    })
+    montarLogado('/minhas-comunidades', CONTA_DONO)
+    await userEvent.click(screen.getByRole('button', { name: 'Criar meu uso pessoal' }))
+    await waitFor(() => expect(lerComunidade()).toBe('cm-p'))
+    expect(pedidos.find(p => p.caminho === '/uso-pessoal')?.cabecalhos.has('X-Comunidade')).toBe(false)
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Início' })).toHaveAttribute('aria-current', 'page'))
+  })
+
+  it('conta sem nenhuma entrada: "Usar só para os meus empréstimos" cria o uso pessoal e entra', async () => {
+    apiFalsa({
+      'POST /uso-pessoal': { status: 201, corpo: { comunidade: { id: 'cm-p', nome: 'Uso pessoal' } } },
+      'GET /auth/eu': { corpo: { ...CONTA_PESSOAL, id: 'c-sem', pendentes: [] } },
+      'GET /painel': { corpo: { hoje: '', vencem_em_breve: { itens: [], mensagem: '' }, atrasados: { itens: [], mensagem: '' }, cadastros_pendentes: 0 } },
+    })
+    montarLogado('/minhas-comunidades', { ...CONTA_SEM_COMUNIDADE, pendentes: [] })
+    await userEvent.click(screen.getByRole('button', { name: 'Usar só para os meus empréstimos' }))
+    await waitFor(() => expect(lerComunidade()).toBe('cm-p'))
+    expect(await screen.findByRole('link', { name: 'Início' })).toBeInTheDocument()
+  })
+
+  it('"Tenho um código" vincula, escolhe a comunidade devolvida e abre "Peguei emprestado"', async () => {
+    apiFalsa({
+      'POST /convites/usar': { corpo: { comunidade: { id: 'cm-v', nome: 'Empréstimos de victor' }, dono: { username: 'victor' } } },
+      'GET /auth/eu': { corpo: { ...CONTA_SEM_COMUNIDADE, pendentes: [], comunidades: [COMUNIDADE_CONVIDADO] } },
+      'GET /peguei-emprestado': { corpo: { em_aberto: { itens: [], mensagem: '' }, historico: { itens: [], mensagem: '' } } },
+    })
+    montarLogado('/minhas-comunidades', { ...CONTA_SEM_COMUNIDADE, pendentes: [] })
+    await userEvent.click(screen.getByRole('button', { name: 'Tenho um código' }))
+    const janela = screen.getByRole('dialog', { name: 'Tenho um código' })
+    await userEvent.type(within(janela).getByLabelText(/^Código do convite/), 'k7pm-29qx')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Confirmar' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
+    expect(lerComunidade()).toBe('cm-v')
   })
 })

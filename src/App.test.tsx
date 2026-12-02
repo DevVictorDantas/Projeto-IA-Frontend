@@ -49,7 +49,7 @@ describe('casca e rotas', () => {
   it('Membro não vê Membros, Comunidades, Contas nem Permissões no menu', () => {
     logado('Membro')
     montar('/')
-    expect(menu()).toHaveTextContent('Empréstimos')
+    expect(menu()).toHaveTextContent('Emprestei')
     for (const nome of ['Membros', 'Comunidades', 'Contas', 'Permissões']) {
       expect(screen.queryByRole('link', { name: nome })).not.toBeInTheDocument()
     }
@@ -79,7 +79,7 @@ describe('casca e rotas', () => {
   it('o item da tela atual fica marcado', () => {
     logado('Membro')
     montar('/objetos/123')
-    expect(within(menu()).getByRole('link', { name: 'Objetos' })).toHaveAttribute('aria-current', 'page')
+    expect(within(menu()).getByRole('link', { name: 'Meus objetos' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('Sair volta para a tela de entrar', async () => {

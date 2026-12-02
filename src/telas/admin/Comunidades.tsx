@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { api } from '../../api/cliente'
 import { Icone } from '../../componentes/Icone'
 import { ModalConfirmar, ModalFormulario } from '../../componentes/Modal'
+import { CabecalhoPagina, Esqueleto, EstadoVazio } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useAtualizarConta } from '../../sessao/useAtualizarConta'
 import { useDados } from '../../util/useDados'
 
-type Comunidade = { id: string; nome: string; ativa: boolean; membros: number; pendentes: number }
+type Comunidade = { id: string; nome: string; ativa: boolean; membros: number; pendentes: number; pessoal?: boolean }
 
 type Janela =
   | { tipo: 'nova' }
@@ -41,20 +42,19 @@ export function Comunidades() {
 
   return (
     <>
-      <div className="cabeca">
-        <h1>Comunidades</h1>
+      <CabecalhoPagina icone="comunidade" titulo="Comunidades" subtitulo="Grupos da plataforma, seus membros e cadastros pendentes">
         <button type="button" className="prim" onClick={() => setJanela({ tipo: 'nova' })}>
           <Icone nome="mais" />Nova comunidade
         </button>
-      </div>
+      </CabecalhoPagina>
 
       <section className="cartao tabela" aria-label="Lista de comunidades">
         {lista.erro ? (
           <p className="vazio" role="alert">{lista.erro[0]}</p>
         ) : !lista.dados ? (
-          <p className="vazio">Carregando…</p>
+          <div className="esqueleto-cartao"><Esqueleto linhas={4} /></div>
         ) : lista.dados.length === 0 ? (
-          <p className="vazio">Nenhuma comunidade cadastrada</p>
+          <EstadoVazio icone="comunidade" mensagem="Nenhuma comunidade cadastrada" />
         ) : (
           <table>
             <thead>
@@ -63,13 +63,21 @@ export function Comunidades() {
             <tbody>
               {lista.dados.map(c => (
                 <tr key={c.id}>
-                  <td className="titulo-linha">{c.nome}</td>
+                  <td className="titulo-linha">
+                    <span className="nome-comunidade">
+                      <span className={`selo-linha${c.pessoal ? ' pessoal' : ''}`} aria-hidden="true"><Icone nome={c.pessoal ? 'contatos' : 'comunidade'} /></span>
+                      <span>
+                        {c.nome}
+                        {c.pessoal && <> <span className="tag vigente">Pessoal</span></>}
+                      </span>
+                    </span>
+                  </td>
                   <td data-rotulo="Situação"><span className={`tag ${c.ativa ? 'vigente' : 'encerrado'}`}>{c.ativa ? 'Ativa' : 'Desativada'}</span></td>
-                  <td data-rotulo="Membros">{c.membros}</td>
-                  <td data-rotulo="Pendentes">{c.pendentes}</td>
+                  <td data-rotulo="Membros" className="num">{c.membros}</td>
+                  <td data-rotulo="Pendentes" className="num">{c.pendentes > 0 ? <span className="contador-secao alerta">{c.pendentes}</span> : c.pendentes}</td>
                   <td className="acoes">
-                    <button type="button" className="sec" onClick={() => setJanela({ tipo: 'renomear', comunidade: c })}>Renomear</button>
-                    <button type="button" className="sec" onClick={() => setJanela({ tipo: 'administrador', comunidade: c })}>Indicar administrador</button>
+                    {!c.pessoal && <button type="button" className="sec" onClick={() => setJanela({ tipo: 'renomear', comunidade: c })}>Renomear</button>}
+                    {!c.pessoal && <button type="button" className="sec" onClick={() => setJanela({ tipo: 'administrador', comunidade: c })}>Indicar administrador</button>}
                     {c.ativa
                       ? <button type="button" className="perigo" onClick={() => setJanela({ tipo: 'desativar', comunidade: c })}>Desativar</button>
                       : <button type="button" className="sec" onClick={() => void ativar(c)}>Ativar</button>}

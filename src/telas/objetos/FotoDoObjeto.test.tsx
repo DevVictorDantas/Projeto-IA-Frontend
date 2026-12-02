@@ -112,7 +112,8 @@ describe('Foto do objeto (RN79)', () => {
       'DELETE /objetos/o1/foto': { status: 204 },
     })
     montarLogado('/objetos')
-    const linha = (await screen.findByRole('link', { name: 'Abbey Road' })).closest('tr')!
+    // A lista abre em grade: cada objeto é um cartão (li).
+    const linha = (await screen.findByRole('link', { name: 'Abbey Road' })).closest('li')!
     await userEvent.click(within(linha).getByRole('button', { name: 'Editar Abbey Road' }))
     const janela = screen.getByRole('dialog', { name: 'Editar objeto' })
     expect(await within(janela).findByRole('img', { name: 'Foto de Abbey Road' })).toBeInTheDocument()

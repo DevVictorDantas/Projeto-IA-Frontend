@@ -11,6 +11,7 @@ import { Comunidades } from './telas/admin/Comunidades'
 import { Membros } from './telas/admin/Membros'
 import { MinhasComunidades } from './telas/MinhasComunidades'
 import { Permissoes } from './telas/admin/Permissoes'
+import { ObjetosComunidade } from './telas/comunidade/ObjetosComunidade'
 import { Contatos } from './telas/contatos/Contatos'
 import { Emprestimo } from './telas/emprestimos/Emprestimo'
 import { Emprestimos } from './telas/emprestimos/Emprestimos'
@@ -48,7 +49,11 @@ function SoPlataforma({ children }: { children: ReactNode }) {
  */
 function ComComunidade({ children }: { children: ReactNode }) {
   const { conta } = useSessao()
+  const { atual } = useComunidade()
   const local = useLocation()
+  // Convidado só tem "Peguei emprestado"; uso pessoal não tem vitrine, Membros nem Permissões.
+  if (atual?.convidado && !local.pathname.startsWith('/peguei-emprestado')) return <Navigate to="/peguei-emprestado" replace />
+  if (atual?.pessoal && ['/comunidade', '/membros', '/permissoes'].includes(local.pathname)) return <Navigate to="/" replace />
   if (conta && conta.comunidades.length === 0) {
     if (conta.administrador_plataforma && local.pathname === '/') return <Navigate to="/comunidades" replace />
     const livre = conta.administrador_plataforma && ['/comunidades', '/contas'].includes(local.pathname)
@@ -80,6 +85,7 @@ export function Rotas() {
         <Route index element={<ComComunidade><TelaInicial /></ComComunidade>} />
         <Route path="objetos" element={<ComComunidade><Objetos /></ComComunidade>} />
         <Route path="objetos/:id" element={<ComComunidade><Objeto /></ComComunidade>} />
+        <Route path="comunidade" element={<ComComunidade><ObjetosComunidade /></ComComunidade>} />
         <Route path="contatos" element={<ComComunidade><Contatos /></ComComunidade>} />
         <Route path="emprestimos" element={<ComComunidade><Emprestimos /></ComComunidade>} />
         <Route path="emprestimos/:id" element={<ComComunidade><Emprestimo /></ComComunidade>} />

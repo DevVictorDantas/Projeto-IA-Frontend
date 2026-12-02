@@ -3,7 +3,17 @@ import { createContext, useContext } from 'react'
 /** Módulos de permissão; a conta vê no menu os que pode consultar na comunidade atual. */
 export type Modulo = 'objetos' | 'contatos' | 'emprestimos' | 'pontos_facultativos' | 'peguei_emprestado'
 /** Participação Aprovada da conta numa comunidade; `modulos` = o que o papel pode consultar nela. */
-export type ComunidadeDaConta = { id: string; nome: string; papel: 'Administrador' | 'Membro'; modulos: string[] }
+export type ComunidadeDaConta = {
+  id: string
+  /** "Uso pessoal", "Empréstimos de <dono>" (convidado em uso pessoal) ou o nome da comunidade. */
+  nome: string
+  papel: 'Administrador' | 'Membro' | 'Convidado'
+  modulos: string[]
+  /** Uso pessoal: comunidade só da própria conta (sem vitrine, Membros nem Permissões). */
+  pessoal?: boolean
+  /** Acesso só à área "Peguei emprestado", por ligação a um contato (sem participação). */
+  convidado?: boolean
+}
 /** Conta da sessão (login e GET /auth/eu). `pendentes` = comunidades em que a participação aguarda aprovação. */
 export type Conta = {
   id: string
