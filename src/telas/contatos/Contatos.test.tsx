@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CONTA_ADMIN, PARTICIPACOES_ADMIN, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
@@ -61,7 +61,7 @@ describe('Contatos (HU06, HU07)', () => {
     expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const post = pedidos.find(p => p.metodo === 'POST') as Pedido
-    expect(post.corpo).toEqual({ nome: 'Ana Souza', telefone: '(11) 98888-7777', email: '', observacao: '' })
+    expect(post.corpo).toEqual({ nome: 'Ana Souza', telefone: '(11) 98888-7777', email: '', observacao: '', avisar_whatsapp: true })
   })
 
   it('nome vazio e e-mail inválido: mensagens da espec e nada é salvo', async () => {
@@ -252,5 +252,60 @@ describe('Convite no contato', () => {
     expect(await within(await screen.findByRole('row', { name: /Bruno Lima/ })).findByRole('button', { name: 'Gerar convite' })).toBeInTheDocument()
     expect(pedidos.some(p => p.metodo === 'DELETE' && p.caminho === '/contatos/k2/ligacao')).toBe(true)
     expect(screen.queryByText('Usa o sistema')).not.toBeInTheDocument()
+  })
+})
+
+describe('Avisos pelo WhatsApp no contato', () => {
+  it('novo contato: "Avisar este contato pelo WhatsApp" vem marcado e vai no POST', async () => {
+    const pedidos = apiFalsa({
+      'GET /contatos': { corpo: { itens: [], mensagem: 'Nenhum contato cadastrado' } },
+      'POST /contatos': { status: 201, corpo: { ...BRUNO, id: 'k3' } },
+    })
+    montarLogado('/contatos')
+    await userEvent.click(await screen.findByRole('button', { name: 'Novo contato' }))
+    const janela = screen.getByRole('dialog', { name: 'Novo contato' })
+    const caixa = within(janela).getByLabelText('Avisar este contato pelo WhatsApp')
+    expect(caixa).toBeChecked()
+    expect(caixa).toBeEnabled()
+    await userEvent.type(within(janela).getByLabelText('Nome'), 'Carla')
+    await userEvent.click(caixa)
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(pedidos.some(p => p.metodo === 'POST')).toBe(true))
+    expect(pedidos.find(p => p.metodo === 'POST')?.corpo).toMatchObject({ nome: 'Carla', avisar_whatsapp: false })
+  })
+
+  it('editar: a caixa mostra a escolha guardada e envia no PUT', async () => {
+    const pedidos = apiFalsa({
+      'GET /contatos': { corpo: { itens: [{ ...BRUNO, avisar_whatsapp: false, whatsapp_descadastrado: false }], mensagem: null } },
+      'PUT /contatos/k2': { corpo: BRUNO },
+    })
+    montarLogado('/contatos')
+    await userEvent.click(within(await screen.findByRole('row', { name: /Bruno Lima/ })).getByRole('button', { name: 'Editar' }))
+    const janela = screen.getByRole('dialog', { name: 'Editar contato' })
+    const caixa = within(janela).getByLabelText('Avisar este contato pelo WhatsApp')
+    expect(caixa).not.toBeChecked()
+    await userEvent.click(caixa)
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(pedidos.some(p => p.metodo === 'PUT')).toBe(true))
+    expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).toMatchObject({ avisar_whatsapp: true })
+  })
+
+  it('descadastrado (SAIR): avisa na lista e no modal, a caixa fica desabilitada e o PUT não muda a escolha', async () => {
+    const pedidos = apiFalsa({
+      'GET /contatos': { corpo: { itens: [{ ...ANA, avisar_whatsapp: true, whatsapp_descadastrado: true }], mensagem: null } },
+      'PUT /contatos/k1': { corpo: ANA },
+    })
+    montarLogado('/contatos')
+    const linhaAna = await screen.findByRole('row', { name: /Ana Souza/ })
+    expect(within(linhaAna).getByText('Este contato pediu para não receber avisos')).toBeInTheDocument()
+    await userEvent.click(within(linhaAna).getByRole('button', { name: 'Editar' }))
+    const janela = screen.getByRole('dialog', { name: 'Editar contato' })
+    const caixa = within(janela).getByLabelText('Avisar este contato pelo WhatsApp')
+    expect(caixa).toBeDisabled()
+    expect(caixa).not.toBeChecked()
+    expect(within(janela).getByText('Este contato pediu para não receber avisos')).toBeInTheDocument()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(pedidos.some(p => p.metodo === 'PUT')).toBe(true))
+    expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).not.toHaveProperty('avisar_whatsapp')
   })
 })

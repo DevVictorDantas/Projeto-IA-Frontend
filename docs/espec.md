@@ -2,6 +2,8 @@
 
 Aluno: Victor de Sá Dantas | Data: 10/11/2026
 
+Revisão de 18/12/2026 (WhatsApp): **Avisos e menu pelo WhatsApp.** O sistema avisa pelo WhatsApp quem pegou emprestado e o dono quando um empréstimo ou um pedido muda, e responde a um menu por palavras-chave com informação e links para as telas (as ações continuam nas telas). Só para números cadastrados e com consentimento; tudo funciona num simulador local, sem número de verdade, e pode ser ligado a um número real pelo WAHA (RN129–RN139, HU36–HU39, D72–D78). Revisa a seção 2 (o WhatsApp sai do fora do escopo, menos o lembrete de vencimento e as ações pela conversa), o glossário, a matriz de papéis (contato sem conta), o modelo de dados (telefone e avisos na conta, opção no contato, fila, descadastro e telefones dos contatos), os casos de borda e a seção 10.
+
 Revisão de 02/12/2026 (intuitividade): **Nomes do menu, primeiros passos e ajuda.** Só a interface muda, sem nenhuma regra nova: os itens do menu passam a se chamar "Meus objetos", "Explorar comunidade" e "Emprestei" (os endereços continuam os mesmos), o Início ganha o cartão "Primeiros passos", o detalhe do empréstimo sugere o convite, o Criar conta abre no uso pessoal e as janelas de encerramento ganham uma frase de ajuda (D71).
 
 Revisão de 02/12/2026 (uso pessoal e convidado): **Uso pessoal e acesso de convidado.** O dono pode usar o sistema só para os empréstimos que ele faz, sem entrar em nenhuma comunidade (uso pessoal), e quem pegou emprestado acessa o sistema, sem comunidade nem aprovação, só para ver e informar a devolução (convidado). A criação de conta passa a ter três modos (RN119–RN128, HU34–HU35, D66–D70). Revisa as RN63, RN77, RN84, RN96, RN99, RN100, RN102, RN103, RN104, RN105 e RN107, a D60, as HU21 e HU29, a seção 2, o glossário, a matriz de papéis, o modelo de dados e os casos de borda.
@@ -12,7 +14,7 @@ Revisão de 01/12/2026: **Comunidades** (parte 1 do marketplace). A espec passa 
 
 ## Resumo para avaliação
 
-**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta e para quem pegou emprestado acompanhar o que está com ele. Tem 35 histórias de usuário (HU01–HU35), 128 regras de negócio (RN01–RN128, a RN94 foi removida), 71 decisões (D01–D71) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
+**O que é:** especificação, sem código, do MVP do Empresta Aí, um sistema web para o dono controlar os objetos que empresta e para quem pegou emprestado acompanhar o que está com ele. Tem 39 histórias de usuário (HU01–HU39), 139 regras de negócio (RN01–RN139, a RN94 foi removida), 78 decisões (D01–D78) e nenhuma questão em aberto. Todos os prompts usados estão em [prompts.md](prompts.md) (Prompts 01–14).
 
 **Como foi construída:** as funcionalidades vieram dos Prompts 02 a 04. Depois vieram os dois feedbacks (Prompts 05 e 07), o corte para MVP (Prompt 08) e os ajustes finais do dono (Prompts 09 a 12).
 
@@ -46,6 +48,7 @@ Revisão de 01/12/2026: **Comunidades** (parte 1 do marketplace). A espec passa 
 - Comunidades: o produto passa a ser contratado por grupos de pessoas (condomínio, empresa, escola). Um banco só, com a comunidade gravada em cada registro; uma conta pode participar de várias comunidades, com aprovação do administrador de cada uma; nenhuma comunidade vê nem altera dados de outra, garantido no código e pelo Row-Level Security do PostgreSQL; a plataforma (equipe de TI) cria as comunidades e indica os administradores (RN96–RN108, HU27–HU30, D48–D60).
 - Objetos da comunidade e pedidos: os membros veem os objetos de todos os membros aprovados da comunidade, com a data de volta dos emprestados e sem o nome de quem pegou, e pedem para pegar um objeto; o dono aprova ou recusa, e aprovar não cria empréstimo (RN109–RN118, HU31–HU33, D63–D65).
 - Uso pessoal e convidado: o dono pode usar o sistema só para os empréstimos que faz, sem entrar em nenhuma comunidade, e quem pegou emprestado acessa só a área "Peguei emprestado" sem pertencer à comunidade do dono. Por baixo, o uso pessoal continua sendo uma comunidade de uma conta só, para manter o isolamento (RN119–RN128, HU34, HU35, D66–D70).
+- Avisos e menu pelo WhatsApp: quem pegou emprestado e o dono recebem uma mensagem quando um empréstimo é registrado, renovado, devolvido ou cancelado e quando um pedido "Quero pegar" é feito ou respondido; o menu ("Quero emprestar", "Quero pegar emprestado", "Quero reservar", "Quero devolver") responde só a números cadastrados e só a palavras-chave, com informação e links para as telas. Sem IA; para testar e demonstrar, um simulador local dispensa chip de testes, e o WAHA (API não oficial) liga um número real (RN129–RN139, HU36–HU39, D72–D78).
 
 **Onde olhar primeiro:** o risco principal está na lógica de datas. Ela está nas RN22–RN28 e na RN59, nos exemplos de vencimento efetivo da seção 7 e nos casos de borda da seção 9. Todos os exemplos com datas foram conferidos por script contra o calendário de 2026.
 
@@ -84,12 +87,14 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 - Lista de empréstimos com filtro por situação: vigente, atrasado e encerrado.
 - Painel na tela inicial com os empréstimos que vencem em breve (até 2 dias antes da data limite) e os atrasados, e cartões dos empréstimos em aberto com a foto do objeto (RN80).
 - Histórico de cada objeto: empréstimos, contatos, datas, tempo emprestado e atrasos.
+- Avisos pelo WhatsApp a quem pegou emprestado e ao dono, com consentimento, e menu por palavras-chave que orienta com links para as telas; tela "Minha conta" com o telefone e a escolha dos avisos; simulador local de mensagens para testes e demonstração (RN129–RN139).
 
 ### 2.2 Fora do escopo
 
 - Para quem pegou emprestado: pedir renovação, conversar com o dono pelo sistema ou alterar qualquer dado além de informar a devolução (RN89). A ligação da conta ao contato é só por convite (RN81, D44), nunca pelo e-mail.
 - Confirmação do e-mail das contas.
-- Avisos ou alertas enviados aos contatos.
+- Avisos por outros canais além do WhatsApp (e-mail, SMS, notificação do navegador) e lembrete agendado de vencimento ou de atraso, inclusive pelo WhatsApp: os avisos do WhatsApp só saem quando algo acontece com o empréstimo ou o pedido (RN133).
+- Fazer ações pela conversa do WhatsApp (registrar, reservar, renovar ou devolver), atendente com IA, botões ou listas clicáveis na conversa e responder a números não cadastrados ou a mensagens que não são palavra-chave: o menu só orienta, com links para as telas (RN135, RN136, D74, D77).
 - Cobrança, multa ou qualquer transação financeira, inclusive por perda ou atraso.
 - Limite máximo de prazo ou de quantidade de renovações.
 - Empréstimo de um mesmo objeto para mais de uma pessoa ao mesmo tempo.
@@ -107,7 +112,7 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 
 - **v1.1:** outras fotos do objeto (a foto da devolução já está no MVP, RN89–RN93); notificação do navegador às 20:00 para empréstimos atrasados; recuperação de senha por e-mail; objeto extraviado que reaparece e volta a ficar disponível.
 - **v2.0:** reserva de objeto para um contato, com a renovação condicionada à ausência de reserva no período (regra pedida no Prompt 02); feriados estaduais e municipais, se forem necessários.
-- **Marketplace (partes seguintes das comunidades):** a vitrine dentro da comunidade e o pedido "Quero pegar" já estão no MVP (RN109–RN118). Continuam fora: a vitrine entre comunidades, a fila de reserva com bloqueio da renovação, a conversa entre membros sobre um objeto e a integração com WhatsApp; depois, aluguel pago (cobrança, planos e pagamento).
+- **Marketplace (partes seguintes das comunidades):** a vitrine dentro da comunidade e o pedido "Quero pegar" já estão no MVP (RN109–RN118). Continuam fora: a vitrine entre comunidades, a fila de reserva com bloqueio da renovação e a conversa entre membros sobre um objeto (os avisos e o menu pelo WhatsApp já estão no MVP, RN129–RN139; o lembrete de vencimento e as ações pela conversa continuam fora); depois, aluguel pago (cobrança, planos e pagamento).
 
 ## 3. Glossário
 
@@ -161,6 +166,10 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 - **Aviso de prazo próximo:** item da seção "Vencem em breve" do painel.
 - **Alerta de atraso:** item da seção "Atrasados" do painel.
 - **Histórico do objeto:** lista de todos os empréstimos de um objeto, em aberto e encerrados.
+- **Aviso pelo WhatsApp:** mensagem automática enviada a quem pegou emprestado, ao dono ou a quem pediu um objeto quando um empréstimo ou um pedido muda (RN133, RN134).
+- **Menu do WhatsApp:** respostas do sistema às palavras-chave MENU, 1, 2, 3 e 4, com informação e links para as telas (RN135, RN136).
+- **Descadastro (SAIR):** pedido do dono de um número para não receber mais nada pelo WhatsApp; vale para o telefone, até ele mandar VOLTAR (RN132).
+- **Simulador de mensagens:** tela local que mostra as conversas do WhatsApp dos telefones cadastrados sem enviar nada de verdade, para testes e demonstração (RN139).
 
 ## 4. Atores e permissões
 
@@ -169,10 +178,10 @@ Proposta de valor do MVP: ao abrir o sistema, o dono sabe onde está cada objeto
 | Visitante (sem login) | Entrar; buscar comunidades pelo nome; criar a própria conta em um dos três modos (RN126): para controlar os próprios empréstimos (uso pessoal), com um código de convite (convidado) ou escolhendo a comunidade, que fica pendente até o administrador dela aprovar (RN77) | Ver ou alterar qualquer dado (RN01); escolher o papel ou criar conta administradora (RN77); criar comunidade (RN96) |
 | Administrador da plataforma (com login) | Acesso a tudo e a todos (RN98): criar, renomear, ativar e desativar comunidades e indicar os administradores (RN96, RN104); cadastrar contas, redefinir senhas, desativar e reativar contas, dar e tirar a condição de administrador da plataforma (RN64, RN106); em qualquer comunidade, aprovar, recusar e suspender participações e escolher as permissões dos papéis; trabalhar nos dados de um membro (RN72, RN105); nas comunidades em que participa, fazer tudo o que o membro faz; sair | Desativar ou rebaixar o último administrador da plataforma ativo (RN67, RN106); excluir conta; ler dados de várias comunidades de uma vez: o isolamento vale também para ele (RN99); entrar no uso pessoal de outra conta (RN122); as mesmas restrições de negócio do dono (RN05–RN62) |
 | Administrador da comunidade (com login) | Dentro da própria comunidade: aprovar e recusar cadastros pendentes, suspender e reativar membros, promover e rebaixar administradores (RN100, RN101, RN104); escolher as permissões dos papéis (RN68); ver e alterar objetos, contatos e empréstimos de qualquer membro dela (RN72); tudo o que o membro faz; sair | Ver ou alterar qualquer coisa de outra comunidade (RN99); ver de quais outras comunidades um membro participa (RN98); desativar a conta de alguém ou redefinir a senha (RN64); suspender ou rebaixar o último administrador da comunidade (RN101); criar comunidade (RN96) |
-| Membro (com login) | Em cada comunidade em que está aprovado: gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria participação; ver o painel e os históricos; escolher as datas não úteis (RN57, RN78); cancelar empréstimo registrado por engano (RN60); ver os objetos da comunidade, pedir para pegar um objeto de outro membro e cancelar o próprio pedido (RN109, RN112, RN115); aprovar ou recusar os pedidos feitos para os seus objetos (RN116); gerar convite e desfazer a ligação de um contato (RN81, RN83); confirmar ou recusar a devolução informada (RN91, RN92); usar a área "Peguei emprestado" (RN84, RN86, RN89); pedir para participar de outra comunidade (RN103); escolher a comunidade em que trabalha (RN102); sair. As ações de cadastro, alteração e exclusão dependem das permissões do papel Membro na comunidade (RN68) | Ver dados de outra conta ou de outra comunidade (RN03, RN99); fazer ação que o administrador da comunidade não permitiu (RN71); gerenciar contas, participações e permissões (RN64, RN100); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16); ver o nome, telefone, e-mail ou observação que o dono cadastrou para o contato ligado a ele (RN88); ver, na vitrine, com quem está um objeto emprestado ou qualquer dado de contato (RN110); pedir o próprio objeto ou um objeto extraviado (RN114); responder a pedido de objeto de outro membro (RN116) |
+| Membro (com login) | Em cada comunidade em que está aprovado: gerenciar objetos, contatos, empréstimos, renovações, devoluções e registros de não devolução da própria participação; ver o painel e os históricos; escolher as datas não úteis (RN57, RN78); cancelar empréstimo registrado por engano (RN60); ver os objetos da comunidade, pedir para pegar um objeto de outro membro e cancelar o próprio pedido (RN109, RN112, RN115); aprovar ou recusar os pedidos feitos para os seus objetos (RN116); gerar convite e desfazer a ligação de um contato (RN81, RN83); confirmar ou recusar a devolução informada (RN91, RN92); usar a área "Peguei emprestado" (RN84, RN86, RN89); pedir para participar de outra comunidade (RN103); escolher a comunidade em que trabalha (RN102); informar o telefone e ligar os avisos pelo WhatsApp em "Minha conta" e usar o menu pelo WhatsApp (RN129–RN136); sair. As ações de cadastro, alteração e exclusão dependem das permissões do papel Membro na comunidade (RN68) | Ver dados de outra conta ou de outra comunidade (RN03, RN99); fazer ação que o administrador da comunidade não permitiu (RN71); gerenciar contas, participações e permissões (RN64, RN100); excluir objeto ou contato com empréstimo em aberto (RN09, RN11); renovar empréstimo atrasado (RN29); emprestar objeto extraviado (RN41); emprestar para contato com empréstimo atrasado (RN20); registrar empréstimo retroativo sobreposto a um empréstimo anterior (RN16); ver o nome, telefone, e-mail ou observação que o dono cadastrou para o contato ligado a ele (RN88); ver, na vitrine, com quem está um objeto emprestado ou qualquer dado de contato (RN110); pedir o próprio objeto ou um objeto extraviado (RN114); responder a pedido de objeto de outro membro (RN116) |
 | Dono do uso pessoal (com login) | No próprio uso pessoal, que é uma comunidade de uma conta só em que ele é o administrador: gerenciar objetos, contatos, empréstimos, renovações, devoluções e datas não úteis, gerar convites e usar "Peguei emprestado" (RN119, RN121); criar o uso pessoal se ainda não tem, e participar de outras comunidades como qualquer conta (RN103, RN120) | Ter membros, outros administradores, vitrine, pedidos ou permissões no uso pessoal (RN121); renomeá-lo (RN121); ser visto pela plataforma (RN122) |
 | Convidado (com login) | Na comunidade do contato a que está ligado: ver os empréstimos dos contatos ligados à conta, abrir o detalhe e informar a devolução com foto, e usar um código de convite (RN124, RN127); ver "Minhas comunidades" | Qualquer outra área ou ação, inclusive objetos, contatos, empréstimos, vitrine, pedidos, participações e permissões (RN124); trabalhar em outra conta com `?conta=` (RN124); ver dado da comunidade além dos empréstimos dos contatos ligados a ele (RN88) |
-| Contato sem conta ligada | Nada no sistema; aparece apenas como dado cadastrado pelo dono | Acessar, visualizar ou alterar qualquer informação; receber avisos |
+| Contato sem conta ligada | Nada no sistema; aparece como dado cadastrado pelo dono. Pelo WhatsApp, recebe os avisos dos empréstimos dele se o dono deixou "Avisar este contato pelo WhatsApp" marcado (RN129, RN133) e responde SAIR ou VOLTAR (RN132) | Acessar, visualizar ou alterar qualquer informação; usar o menu do WhatsApp (recebe o convite para criar a conta, RN136); religar os avisos depois de ter respondido SAIR só pelo dono (RN132) |
 
 ## 5. Regras de negócio
 
@@ -368,6 +377,52 @@ Cada regra numerada, atômica e testável.
 - RN91 — O botão "Confirmar devolução" abre a janela de registro da devolução (RN32–RN37) já preenchida: data da devolução = a informada, estado de conservação no retorno = o da saída, "Solicitada pelo dono" desmarcado. O dono pode mudar os campos; ao confirmar, valem as mesmas regras e mensagens da devolução, e a foto do aviso passa a ser a foto da devolução (se o dono anexar outra, vale a dele). Confirmação enviada sem data usa a data informada. Os dias de atraso (RN36) são contados até a data da devolução, e não até o dia da confirmação: a demora do dono em confirmar não gera atraso para quem devolveu.
 - RN92 — O botão "Recusar aviso", com confirmação, descarta o aviso e a foto dele: o empréstimo continua em aberto, sem mudança. Quem pegou emprestado vê no detalhe "O dono não confirmou a devolução informada em DD/MM/AAAA" e pode informar a devolução de novo (RN89). Confirmar e recusar seguem a permissão de registrar devolução (RN68).
 - RN93 — Ao registrar a devolução (RN32–RN37), mesmo sem aviso — por exemplo, de contato que não usa o sistema —, o dono pode anexar uma foto da devolução, opcional, com as regras e mensagens da RN79. A foto da devolução aparece, ao lado da foto do objeto, no detalhe do empréstimo e no histórico do objeto (RN51), para o dono, e no detalhe do empréstimo, para quem pegou emprestado (RN87). Ela fica guardada com o empréstimo, mesmo cancelado (RN60), e é excluída junto com o objeto (RN56).
+
+**Avisos e menu pelo WhatsApp**
+
+- RN129 — **Consentimento.** A conta tem telefone opcional e a escolha "Quero receber avisos pelo WhatsApp", **desmarcada** por padrão: só recebe avisos com telefone e a escolha marcada (RN130). O contato tem a escolha "Avisar este contato pelo WhatsApp", no cadastro e na edição do contato, **marcada** por padrão (editar sem enviar a escolha a mantém); contato sem telefone não recebe nada. Contato ligado a uma conta (RN82) usa o telefone e a escolha **da conta**, nunca o telefone do contato, e a janela do contato informa "Este contato usa o sistema: os avisos vão para o telefone da conta dele, se ele os ligou em Minha conta.". Em todos os casos, número descadastrado (RN132) não recebe nada.
+- RN130 — **Telefone da conta ("Minha conta").** A tela "Minha conta" abre pelo cartão da conta no rodapé do menu, para qualquer conta (inclusive o convidado e a conta sem comunidade), e mostra o nome de usuário, o e-mail, o campo "Telefone (WhatsApp)" (com DDD; em branco = sem telefone) e a caixa "Quero receber avisos pelo WhatsApp"; "Salvar" grava e mostra "Dados salvos". Só telefone brasileiro: os caracteres da RN12 (dígitos, espaços, parênteses, "+" e "-") e, depois de normalizado (RN131), 55 + DDD + 8 ou 9 dígitos; senão "Telefone inválido". Avisos marcados sem telefone: "Informe o telefone para receber avisos pelo WhatsApp". Os dois erros aparecem juntos e nada é salvo. Apagar o telefone desliga os avisos. O telefone é **único entre as contas**, comparado com e sem o 9º dígito, para o menu saber quem escreve: "Este telefone já está em uso por outra conta" (409). O telefone do contato continua com a RN12 e pode se repetir entre contatos de donos diferentes.
+- RN131 — **Normalização e 9º dígito.** Telefones são gravados e comparados só com os dígitos, com o DDI 55 acrescentado quando vêm com 10 ou 11 dígitos (ex.: "(11) 98765-4321" vira 5511987654321). Como o WhatsApp às vezes identifica celulares brasileiros sem o 9º dígito, toda comparação (quem escreve, telefone único da conta, descadastro, conversa do simulador) aceita o número com e sem ele: 5511987654321 e 551187654321 são o mesmo telefone. Na tela o telefone aparece formatado.
+- RN132 — **SAIR e VOLTAR.** Quem responde **SAIR** descadastra o número: nada mais é enviado a ele, aviso ou resposta do menu, seja qual for a escolha da conta ou dos contatos com esse telefone. Resposta: "Pronto: este número não vai mais receber avisos do Empresta Aí. Para voltar a receber, responda VOLTAR." (SAIR repetido confirma de novo). O descadastro é do **telefone**, não do contato: na janela do contato com esse número, o dono vê "Este contato pediu para não receber avisos", com a caixa "Avisar este contato pelo WhatsApp" desmarcada e desabilitada, e não consegue religar. Só **VOLTAR**, enviado pelo próprio número, tira o descadastro: "Pronto: este número voltou a receber avisos do Empresta Aí. Para parar, responda SAIR."; se o número é de uma conta com os avisos desligados, a resposta acrescenta, na linha seguinte, "Para receber os avisos da sua conta, ligue "Quero receber avisos pelo WhatsApp" em Minha conta.". VOLTAR não muda a escolha da conta nem a do contato.
+- RN133 — **Quando há aviso e para quem.** "Quem pegou" recebe conforme a RN129; "o dono" e "quem pediu" recebem se a conta tem telefone e avisos ligados.
+  - Empréstimo registrado (HU08): quem pegou e o dono.
+  - Renovação (HU09): quem pegou.
+  - Devolução informada por quem pegou (HU24): o dono.
+  - Devolução registrada ou confirmada pelo dono (HU10, HU25): quem pegou.
+  - Empréstimo cancelado (HU17): quem pegou.
+  - Pedido "Quero pegar" feito (HU32): o dono do objeto.
+  - Pedido aprovado ou recusado (HU33): quem pediu.
+
+  **Não** geram aviso: o registro de não devolução (assunto delicado), a recusa do aviso de devolução, a edição da observação, o cancelamento do pedido por quem pediu, as ações recusadas (nada é salvo, nada é avisado, RN138) e qualquer lembrete de prazo ou de atraso (seção 2.2).
+- RN134 — **Textos dos avisos.** Datas em DD/MM/AAAA; <dono> e <quem pediu> são nomes de usuário; <contato> é o nome que o dono deu ao contato (só o dono o recebe, RN88). Toda mensagem termina com uma linha em branco e "Responda MENU para ver as opções.". Os links seguem a RN137.
+  - Registrado, para quem pegou: "<dono> registrou no Empresta Aí que te emprestou <objeto>. Devolver até <data limite>." e, se o contato está ligado a uma conta, "Veja: <link de Peguei emprestado do empréstimo>".
+  - Registrado, para o dono: "Empréstimo registrado: <objeto> com <contato>, até <data limite>." e "Veja: <link do empréstimo>".
+  - Renovação: "<dono> renovou o empréstimo de <objeto>. Nova data limite: <data limite>." (com o "Veja:" de Peguei emprestado, se ligado).
+  - Devolução informada: "<contato> informou que devolveu <objeto>. Confirme em <link do empréstimo>."
+  - Devolução registrada ou confirmada: "Devolução de <objeto> confirmada. Obrigado!"
+  - Cancelamento: "O empréstimo de <objeto> foi cancelado por <dono>."
+  - Pedido feito: "<quem pediu> quer pegar <objeto>." e "Veja: <link do objeto>".
+  - Pedido respondido: "Seu pedido para pegar <objeto> foi aprovado por <dono>." (ou "recusado") e "Veja: <link de Explorar comunidade>".
+- RN135 — **Quem recebe resposta: só números cadastrados e só palavras-chave.** O sistema responde só a números cadastrados (telefone de uma conta ativa ou de um contato de qualquer dono, comparado com e sem o 9º dígito, RN131) e só quando a mensagem, sem os espaços das pontas e sem diferenciar maiúsculas, é exatamente uma palavra-chave: **MENU**, **1**, **2**, **3**, **4**, **SAIR** ou **VOLTAR**. Qualquer outra mensagem, ou de número desconhecido, é **ignorada**: sem resposta e nada gravado, para o número ligado ao sistema continuar livre para as conversas comuns. Também são ignoradas as mensagens enviadas pelo próprio número ligado, as de grupos, status e canais e as que não são texto (foto, áudio). A palavra-chave aceita é guardada como mensagem recebida. Número descadastrado (RN132) só recebe resposta a SAIR e VOLTAR. Número de conta vale como conta, mesmo que também seja telefone de contato.
+- RN136 — **Menu.** MENU responde:
+
+  ```
+  Empresta Aí 👋 O que você quer fazer?
+  1 - Quero emprestar
+  2 - Quero pegar emprestado
+  3 - Quero reservar
+  4 - Quero devolver
+  ```
+
+  As opções 1 a 4 respondem direto, sem precisar mandar MENU antes; cada resposta começa com o título da opção (ex.: "1 - Quero emprestar") e termina como na RN134. Cada entrada aparece com o nome da sessão (RN128), e cada contagem ou lista usa só o que a conta veria nas telas (papel, módulos, participação Aprovada em comunidade ativa, RN99, RN124).
+  - **1:** para cada entrada em que a conta consulta objetos (uso pessoal e comunidades, não as de convidado): "<entrada>: N objetos disponíveis para emprestar." ("nenhum objeto disponível", "1 objeto disponível"), "Emprestei: <link>" e "Meus objetos: <link>", e no fim "Para registrar, use Novo empréstimo na tela Emprestei.". Sem nenhuma: "Você ainda não tem onde emprestar. Entre no Empresta Aí e comece o uso pessoal ou participe de uma comunidade."
+  - **2:** para cada comunidade (não o uso pessoal nem as de convidado): "<comunidade>: N objetos disponíveis de outros membros." e "Veja: <link de Explorar comunidade>", e no fim "Em Explorar comunidade, escolha o objeto e toque em Quero pegar.". Sem nenhuma: "Você ainda não participa de nenhuma comunidade. Entre no Empresta Aí e peça para participar de uma."
+  - **3:** "Para reservar um objeto que está emprestado, toque em Quero pegar em Explorar comunidade. O dono decide se aceita." e, para cada comunidade, "<comunidade> — seus pedidos pendentes:" com "- <objeto>, de <dono>" em cada linha, ou "<comunidade>: nenhum pedido pendente.", e "Veja: <link de Explorar comunidade>". Sem nenhuma comunidade, a frase de sem comunidade da opção 2.
+  - **4:** "Você está com:" e, por data limite, cada empréstimo em aberto dos contatos ligados à conta (em todas as entradas em que ela consulta "Peguei emprestado", inclusive como convidada): "- <objeto>, de <dono>, devolver até <data limite>" com o link do detalhe em "Peguei emprestado" na linha de baixo; no fim, "Abra o link para informar a devolução.". Nada em aberto: "Você não tem nada emprestado em aberto no Empresta Aí."
+  - **Número só de contato** (sem conta): para MENU e 1 a 4, "Para usar o menu, crie sua conta em <endereço do sistema>/criar-conta e informe este telefone em Minha conta."; SAIR e VOLTAR valem normalmente.
+- RN137 — **Links das mensagens.** Todo link é o endereço do sistema, o caminho da tela e `?comunidade=<identificador da comunidade>`. Ao abrir, se a conta tem acesso a essa comunidade, o sistema passa a trabalhar nela (como na troca do seletor, RN102) antes de carregar a tela; se não tem, ignora o parâmetro e abre a tela na comunidade atual, com as regras de acesso de sempre. Sem sessão, a tela de entrar guarda o caminho pedido e, depois de entrar, volta para ele (com a troca de comunidade).
+- RN138 — **Fila de envio.** Avisos e respostas entram numa fila **na mesma gravação da ação**: se a ação é recusada ou falha, nada é enfileirado. O envio acontece depois, em segundo plano, a cada poucos segundos, e nunca atrasa, impede ou mostra erro na ação feita na tela. Cada mensagem tem até **3 tentativas**; depois fica "Falhou", com o erro guardado, sem novas tentativas. Mensagem para o próprio número ligado ao WAHA falha na hora, sem tentar de novo ("destino é o número conectado", D75).
+- RN139 — **Modos do WhatsApp e simulador.** O servidor escolhe um modo: **desligado** (padrão, e sempre nos testes automáticos: nada é enfileirado nem respondido), **simulador** (as mensagens ficam só no banco e a tela do simulador as mostra; nada sai da máquina) ou **waha** (envio e recebimento por um número real ligado ao WAHA por QR code; as mensagens recebidas chegam assinadas com HMAC, e pedido sem assinatura válida é recusado com "Assinatura inválida"). O **simulador** é a tela `/simulador`, aberta sem login (ferramenta local de demonstração), com a faixa "Simulador — nenhuma mensagem real é enviada" e dois aparelhos lado a lado; cada um escolhe um dos telefones cadastrados (contas e contatos), mostra a conversa em balões, com atalhos para as palavras-chave e campo para escrever, e se atualiza sozinho. A mensagem escrita passa pelas mesmas regras das RN135 e RN136. Fora do modo simulador, a tela mostra "Simulador desligado. Use WHATSAPP_MODO=simulador no backend.".
 
 ## 6. Histórias de usuário
 
@@ -1624,6 +1679,172 @@ Critérios de aceite:
   Quando informo outro código, em "Tenho um código" ou ao criar conta
   Então vejo "Muitas tentativas. Tente novamente mais tarde"
 
+### HU36 — Receber avisos pelo WhatsApp
+
+Como dono ou como quem pegou emprestado, quero receber uma mensagem no WhatsApp quando um empréstimo ou um pedido muda, para saber o que aconteceu sem precisar abrir o sistema.
+Regras relacionadas: RN129, RN131, RN132, RN133, RN134, RN137, RN138
+Critérios de aceite:
+
+- Cenário: empréstimo registrado avisa os dois lados
+  Dado que "victor" tem telefone e os avisos ligados em "Minha conta"
+  E o contato "Ana Souza", sem conta, tem o telefone "(11) 98888-7777" e "Avisar este contato pelo WhatsApp" marcado
+  Quando "victor" registra o empréstimo de "Dom Casmurro" para "Ana Souza" com data limite 30/11/2026
+  Então "Ana Souza" recebe "victor registrou no Empresta Aí que te emprestou Dom Casmurro. Devolver até 30/11/2026."
+  E "victor" recebe "Empréstimo registrado: Dom Casmurro com Ana Souza, até 30/11/2026." com o link do empréstimo
+  E as duas mensagens terminam com "Responda MENU para ver as opções."
+- Cenário: contato ligado usa a escolha da conta
+  Dado que o contato "Ana Souza" está ligado à conta "ana.souza", que tem telefone e os avisos desligados
+  Quando "victor" renova o empréstimo de "Dom Casmurro"
+  Então nenhuma mensagem vai para o telefone do contato nem para o da conta "ana.souza"
+- Cenário: conta ligada com avisos ligados recebe o link de "Peguei emprestado"
+  Dado que a conta "ana.souza", ligada ao contato "Ana Souza", tem telefone e os avisos ligados
+  Quando "victor" renova o empréstimo de "Dom Casmurro" até 07/12/2026
+  Então "ana.souza" recebe "victor renovou o empréstimo de Dom Casmurro. Nova data limite: 07/12/2026." e "Veja:" com o link do empréstimo em "Peguei emprestado"
+- Cenário: contato que o dono não quer avisar
+  Dado que desmarquei "Avisar este contato pelo WhatsApp" no contato "Bruno Lima"
+  Quando registro um empréstimo para "Bruno Lima"
+  Então "Bruno Lima" não recebe mensagem
+- Cenário: não devolução não gera aviso
+  Dado que "Ana Souza" recebe avisos
+  Quando "victor" registra a não devolução de "Dom Casmurro"
+  Então nenhuma mensagem é enviada
+- Cenário: devolução informada avisa o dono
+  Dado que "victor" tem os avisos ligados e "ana.souza" informou a devolução de "Dom Casmurro"
+  Então "victor" recebe "Ana Souza informou que devolveu Dom Casmurro. Confirme em" seguido do link do empréstimo
+- Cenário: pedido "Quero pegar" e resposta
+  Dado que "victor" e "ana.souza" têm os avisos ligados
+  Quando "ana.souza" pede "Dom Casmurro" e "victor" aprova o pedido
+  Então "victor" recebe "ana.souza quer pegar Dom Casmurro." com o link do objeto
+  E "ana.souza" recebe "Seu pedido para pegar Dom Casmurro foi aprovado por victor." com o link de "Explorar comunidade"
+- Cenário: WhatsApp fora do ar não atrapalha o empréstimo
+  Dado que o WAHA está fora do ar
+  Quando registro um empréstimo
+  Então o empréstimo é registrado normalmente, sem erro na tela
+  E a mensagem é tentada até 3 vezes e fica "Falhou"
+- Cenário: ação recusada não avisa
+  Dado que o empréstimo de "Dom Casmurro" está atrasado
+  Quando tento renová-lo e vejo a recusa
+  Então nenhuma mensagem é enfileirada
+- Cenário: link abre na comunidade certa
+  Dado que estou trabalhando no "Uso pessoal" e recebi o link de um empréstimo de "Condomínio Aurora"
+  Quando abro o link
+  Então passo a trabalhar em "Condomínio Aurora" e vejo o empréstimo
+- Cenário: link aberto sem sessão
+  Dado que não estou conectado
+  Quando abro o link de um empréstimo recebido pelo WhatsApp
+  Então vou para a tela de entrar e, depois de entrar, volto para esse empréstimo, na comunidade dele
+
+### HU37 — Usar o menu pelo WhatsApp
+
+Como quem tem conta e telefone cadastrado, quero mandar uma palavra-chave pelo WhatsApp e receber as opções, para saber o que posso fazer e abrir a tela certa.
+Regras relacionadas: RN131, RN132, RN135, RN136, RN137
+Critérios de aceite:
+
+- Cenário: ver o menu
+  Dado que a conta "ana.souza" tem o telefone "(11) 98888-7777"
+  Quando esse número manda "menu"
+  Então recebe "Empresta Aí 👋 O que você quer fazer?" com as opções "1 - Quero emprestar", "2 - Quero pegar emprestado", "3 - Quero reservar" e "4 - Quero devolver"
+- Cenário: palavra-chave com espaços e maiúsculas
+  Quando o número de "ana.souza" manda " Menu "
+  Então recebe o menu, como em "MENU"
+- Cenário: quero devolver
+  Dado que "ana.souza" está com "Dom Casmurro", de "victor", até 30/11/2026
+  Quando manda "4"
+  Então recebe "Você está com:" e "- Dom Casmurro, de victor, devolver até 30/11/2026" com o link do detalhe em "Peguei emprestado" e "Abra o link para informar a devolução."
+- Cenário: nada para devolver
+  Dado que "ana.souza" não tem nada em aberto
+  Quando manda "4"
+  Então recebe "Você não tem nada emprestado em aberto no Empresta Aí."
+- Cenário: quero emprestar
+  Dado que "victor" tem 3 objetos disponíveis no "Uso pessoal"
+  Quando manda "1"
+  Então recebe "Uso pessoal: 3 objetos disponíveis para emprestar." com os links de "Emprestei" e "Meus objetos" e "Para registrar, use Novo empréstimo na tela Emprestei."
+- Cenário: quero reservar
+  Dado que "ana.souza" tem um pedido pendente de "Dom Casmurro", de "victor", em "Condomínio Aurora"
+  Quando manda "3"
+  Então recebe a explicação de que a reserva é o "Quero pegar" e "Condomínio Aurora — seus pedidos pendentes:" com "- Dom Casmurro, de victor"
+- Cenário: convidado não vê a vitrine
+  Dado que "ana.souza" é só convidada no uso pessoal de "victor"
+  Quando manda "2"
+  Então recebe "Você ainda não participa de nenhuma comunidade. Entre no Empresta Aí e peça para participar de uma."
+- Cenário: contato sem conta
+  Dado que "Bruno Lima" é só contato de "victor", com telefone, sem conta
+  Quando o número dele manda "MENU"
+  Então recebe "Para usar o menu, crie sua conta em" seguido do endereço de criar conta e "e informe este telefone em Minha conta."
+- Cenário: mensagem comum é ignorada
+  Quando o número de "ana.souza" manda "Oi, tudo bem?"
+  Então não recebe resposta e nada é gravado
+- Cenário: número desconhecido é ignorado
+  Dado que o número "(21) 97777-6666" não é de nenhuma conta nem contato
+  Quando ele manda "MENU"
+  Então não recebe resposta e nada é gravado
+- Cenário: número sem o 9º dígito
+  Dado que a conta "ana.souza" tem o telefone "(11) 98888-7777"
+  Quando a mensagem "MENU" chega do número 55 11 8888-7777
+  Então "ana.souza" recebe o menu
+- Cenário: sair e voltar
+  Dado que "Bruno Lima" recebe avisos de "victor"
+  Quando o número dele manda "SAIR"
+  Então recebe "Pronto: este número não vai mais receber avisos do Empresta Aí. Para voltar a receber, responda VOLTAR."
+  E não recebe mais avisos nem respostas do menu
+  E, no contato "Bruno Lima", "victor" vê "Este contato pediu para não receber avisos", sem poder religar
+  Quando o número manda "VOLTAR"
+  Então recebe "Pronto: este número voltou a receber avisos do Empresta Aí. Para parar, responda SAIR." e volta a receber os avisos
+
+### HU38 — Informar o telefone e ligar os avisos em "Minha conta"
+
+Como quem tem conta, quero informar o meu telefone e escolher se recebo avisos pelo WhatsApp, para receber as mensagens só se eu quiser.
+Regras relacionadas: RN129, RN130, RN131
+Critérios de aceite:
+
+- Cenário: ligar os avisos
+  Dado que abri "Minha conta" pelo cartão da conta no rodapé do menu
+  Quando informo o telefone "(11) 98765-4321", marco "Quero receber avisos pelo WhatsApp" e salvo
+  Então vejo "Dados salvos" e passo a receber os avisos (RN133)
+- Cenário: conta nova não recebe avisos
+  Dado que acabei de criar a conta
+  Então "Quero receber avisos pelo WhatsApp" está desmarcado
+- Cenário: avisos sem telefone
+  Quando deixo o telefone em branco, marco os avisos e salvo
+  Então vejo "Informe o telefone para receber avisos pelo WhatsApp" e nada é salvo
+- Cenário: telefone inválido
+  Quando informo o telefone "1234" e salvo
+  Então vejo "Telefone inválido" e nada é salvo
+- Cenário: telefone de outra conta
+  Dado que a conta "victor" tem o telefone "(11) 98765-4321"
+  Quando, em outra conta, informo "(11) 8765-4321" (o mesmo número sem o 9º dígito) e salvo
+  Então vejo "Este telefone já está em uso por outra conta" e nada é salvo
+- Cenário: apagar o telefone
+  Dado que tenho telefone e os avisos ligados
+  Quando apago o telefone e salvo
+  Então os avisos ficam desligados
+
+### HU39 — Demonstrar pelo simulador de mensagens
+
+Como dono do projeto, quero simular as conversas do WhatsApp na minha máquina, para testar e apresentar os avisos e o menu sem chip de testes e sem enviar nada de verdade.
+Regras relacionadas: RN135, RN136, RN138, RN139
+Critérios de aceite:
+
+- Cenário: abrir o simulador
+  Dado que o servidor está no modo simulador
+  Quando abro `/simulador`, mesmo sem estar conectado
+  Então vejo a faixa "Simulador — nenhuma mensagem real é enviada" e dois aparelhos, cada um com a lista dos telefones cadastrados (contas e contatos)
+- Cenário: ver o aviso chegar
+  Dado que o aparelho 1 mostra o telefone de "Ana Souza" e o aparelho 2 o de "victor"
+  Quando, em outra aba, "victor" registra o empréstimo de "Dom Casmurro" para "Ana Souza"
+  Então, em poucos segundos, o aviso aparece na conversa de cada aparelho
+- Cenário: usar o menu pelo simulador
+  Dado que o aparelho 1 mostra o telefone de "ana.souza"
+  Quando toco no atalho "MENU" (ou escrevo "menu" e envio)
+  Então a mensagem e a resposta com o menu aparecem na conversa, com os links clicáveis
+- Cenário: mensagem comum no simulador
+  Quando escrevo "Oi" e envio
+  Então nenhuma resposta aparece, como no WhatsApp de verdade (RN135)
+- Cenário: simulador fora do modo
+  Dado que o servidor está no modo desligado ou waha
+  Quando abro `/simulador`
+  Então vejo "Simulador desligado. Use WHATSAPP_MODO=simulador no backend."
+
 ## 7. Estados do empréstimo
 
 Os estados Ativo e Atrasado são calculados a partir do momento atual (horário de Brasília) e do vencimento efetivo. Devolvido, Não devolvido e Cancelado são estados finais gravados pelo dono.
@@ -1677,6 +1898,8 @@ Os dois últimos exemplos usam a sugestão inicial da RN58; se o dono mudar a co
 | senha | texto | sim | mínimo de 8 caracteres (RN02); guardada de forma cifrada, nunca em texto puro |
 | administrador_plataforma | booleano | sim | começa falso; verdadeiro para a equipe de TI (RN98, RN106). *(Substitui o antigo perfil, RN63)* |
 | ativa | booleano | sim | começa ativa; conta desativada não entra (RN66) |
+| telefone | texto | não | só dígitos, com DDI (ex.: 5511987654321); único entre as contas, com e sem o 9º dígito (RN130, RN131) |
+| avisos_whatsapp | booleano | sim | começa falso; só recebe avisos com telefone e a escolha ligada (RN129) |
 | criado_em | data e hora | sim | gerado pelo sistema |
 
 **Comunidade** (RN96)
@@ -1733,6 +1956,39 @@ Os dois últimos exemplos usam a sugestão inicial da RN58; se o dono mudar a co
 | ip | texto | não | endereço de rede de quem informou (também na criação de conta com código, RN126) |
 | em | data e hora | sim | tentativas com mais de 1 hora são apagadas |
 
+**Fora do RLS, para o WhatsApp** (D76): três tabelas guardam as mensagens e acham quem escreve pelo telefone, sem saber a comunidade. Só o backend as lê.
+
+**Mensagem do WhatsApp** (RN135, RN138)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| id | identificador | sim | em ordem de criação |
+| telefone | texto | sim | normalizado (RN131) |
+| texto | texto | sim | |
+| direcao | enumeração | sim | saída (aviso ou resposta) ou entrada (palavra-chave recebida, RN135) |
+| evento | texto | sim | motivo (ex.: emprestimo_registrado, menu, sair) |
+| situacao | enumeração | sim | Pendente, Enviada ou Falhou (saída); Recebida (entrada) |
+| tentativas | inteiro | sim | até 3 (RN138) |
+| erro | texto | não | último erro do envio |
+| criada_em | data e hora | sim | gerado pelo sistema |
+| enviada_em | data e hora | não | |
+
+**Descadastro do WhatsApp** (RN132)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| telefone | texto | sim | chave; normalizado; apagado só pelo VOLTAR do próprio número |
+| em | data e hora | sim | gerado pelo sistema |
+
+**Telefone do contato** (D76)
+
+| Atributo | Tipo | Obrigatório | Observação |
+| --- | --- | --- | --- |
+| contato_id | identificador | sim | chave; espelha o telefone do contato, mantido por gatilho (some sem telefone ou com o contato) |
+| comunidade_id | referência a Comunidade | sim | a comunidade do contato |
+| conta_id | referência a Conta | sim | o dono do contato |
+| telefone | texto | sim | normalizado (RN131) |
+
 **Isolamento:** todas as tabelas de dados abaixo (objeto, foto do objeto, contato, convite, empréstimo, renovação, aviso de devolução, foto da devolução, pedido de empréstimo, tentativa de código, data não útil, ajustes e datas editadas de ponto facultativo e permissões) têm também `comunidade_id` (obrigatório, referência a Comunidade) e política de Row-Level Security (RN99). Conta, Comunidade e Participação ficam fora do RLS e são filtradas no código.
 
 **Objeto**
@@ -1771,6 +2027,7 @@ O status (Disponível/Emprestado/Extraviado) não é gravado: é calculado pela 
 | email | texto | não | formato validado se informado |
 | observacao | texto (até 500) | não | |
 | conta_ligada_id | referência a Conta | não | conta de quem pegou emprestado, ligada pelo convite (RN82); vazia sem ligação ou depois de desfeita (RN83). Na mesma conta de dono, cada conta ligada aparece em no máximo um contato |
+| avisar_whatsapp | booleano | sim | começa verdadeiro; vale só sem conta ligada (RN129); o descadastro do número prevalece (RN132) |
 
 **Convite do contato** (RN81)
 
@@ -1915,6 +2172,7 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 - Contato 1 — N Empréstimo
 - Contato 1 — 0..1 Convite do contato (RN81), espelhado no Índice de convites (RN127); Contato ligado 1 — 0..1 Ligação do convidado (RN123)
 - Conta 1 — 0..1 Comunidade pessoal, por `dono_pessoal_id` (RN119)
+- Contato com telefone 1 — 1 Telefone do contato (D76); Mensagem do WhatsApp e Descadastro ligam-se à Conta e ao Contato só pelo telefone normalizado (RN131, RN132)
 - Conta (de quem pegou emprestado) 0..1 — N Contato ligado (RN82): um contato liga a no máximo uma conta; uma conta liga a contatos de vários donos, no máximo um de cada
 - Empréstimo 1 — N Renovação (as renovações ficam guardadas com o empréstimo, mesmo cancelado, RN60)
 - Objeto 1 — N Pedido de empréstimo N — 1 Conta (quem pede); o pedido não cria empréstimo (RN117)
@@ -2066,17 +2324,31 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 | Conta com ligação e participação Aprovada na mesma comunidade | Continua com o acesso de membro; a ligação só mostra os empréstimos | RN123, RN127 |
 | Conta só com acesso de convidado ou só com uso pessoal entra | Entra normalmente; "Seu cadastro ainda está aguardando aprovação" só sem nenhum outro acesso e com participação pendente | RN77, RN128 |
 | Usar o código de convite sem estar em nenhuma comunidade | Aceito; a conta vira convidada na comunidade do contato | RN127 |
+| Mensagem pelo WhatsApp que não é palavra-chave, ou de número não cadastrado | Ignorada: sem resposta e nada gravado | RN135 |
+| " menu " ou "Menu" | Aceita como MENU | RN135 |
+| Mensagem chega do número sem o 9º dígito (55 11 8765-4321) | Tratada como do número com o 9º dígito | RN131 |
+| Contato sem conta manda MENU ou 1 a 4 | Recebe o convite para criar a conta e informar o telefone em "Minha conta" | RN136 |
+| Número descadastrado manda MENU | Sem resposta; só SAIR e VOLTAR respondem | RN132, RN135 |
+| Dono tenta religar o aviso de um contato que respondeu SAIR | A caixa fica desabilitada, com "Este contato pediu para não receber avisos"; nada é enviado ao número | RN132 |
+| Registro de não devolução | Nenhum aviso | RN133 |
+| WhatsApp (WAHA) fora do ar ao registrar um empréstimo | O empréstimo é registrado normalmente; a mensagem é tentada até 3 vezes e fica "Falhou" | RN138 |
+| Ação recusada (ex.: renovar empréstimo atrasado) | Nenhum aviso é enfileirado | RN138 |
+| Aviso destinado ao próprio número ligado ao WAHA | Não é enviado: fica "Falhou" com "destino é o número conectado" | RN138, D75 |
+| Link de mensagem com uma comunidade a que a conta não tem acesso | O parâmetro é ignorado; a tela abre na comunidade atual, com as regras de acesso de sempre | RN137 |
+| Mensagem recebida do WAHA sem assinatura válida | Recusada com "Assinatura inválida"; nada é tratado | RN139 |
+| Abrir `/simulador` fora do modo simulador | "Simulador desligado. Use WHATSAPP_MODO=simulador no backend." | RN139 |
+| Em "Minha conta", telefone de outra conta, mesmo sem o 9º dígito | "Este telefone já está em uso por outra conta"; nada é salvo | RN130, RN131 |
 
 ## 10. Requisitos não funcionais
 
 - **Desempenho:** a lista de objetos, a de empréstimos, a tela inicial e o histórico de um objeto abrem em até 2 segundos com até 1.000 objetos e 5.000 empréstimos cadastrados na conta.
 - **Usabilidade:** a data limite e os dias faltantes aparecem juntos e na hora, enquanto o dono digita o prazo (RN23). Datas no formato DD/MM/AAAA. O painel fica no topo da tela inicial, sem precisar abrir outra tela.
 - **Acessibilidade:** campos com rótulos legíveis por leitor de tela, contraste mínimo WCAG 2.1 AA, e situações (Vigente/Atrasado/Encerrado) e itens do painel indicados por texto, não só por cor ou ícone.
-- **Privacidade (LGPD):** os contatos são dados pessoais de terceiros. O sistema guarda apenas o necessário (nome e, se o dono quiser, telefone e e-mail), não compartilha esses dados, exige login para qualquer acesso (RN01) e separa os dados por conta e por comunidade (RN03, RN99). Além do dono, só o administrador da comunidade, na dela, e a plataforma acessam esses dados, para dar suporte (RN72, RN105); o administrador de uma comunidade não vê de quais outras o membro participa (RN98). Quem pegou emprestado vê só os empréstimos do contato ligado à conta dele, com o nome de usuário e o e-mail do dono, e nunca o que o dono cadastrou sobre o contato (RN88); na vitrine da comunidade, os membros veem só a data de volta de um objeto emprestado, nunca o nome nem os dados de quem está com ele (RN110); a ligação só acontece por um código gerado pelo dono (RN81, D44), porque o sistema não confirma e-mails. Ao excluir um contato, saem do sistema o cadastro, o vínculo com os empréstimos (RN54) e os textos livres dos empréstimos dele (RN55), porque podem conter informação pessoal ("Bruno perdeu o jogo na mudança"). Antes da exclusão, o sistema informa ao dono o que será apagado.
-- **Segurança:** senhas guardadas de forma cifrada; acesso apenas por conexão segura (HTTPS). Isolamento entre comunidades em duas camadas, filtro no código e Row-Level Security no PostgreSQL com `FORCE ROW LEVEL SECURITY`, que vale para o usuário da API, sem superusuário nem BYPASSRLS (RN99).
+- **Privacidade (LGPD):** os contatos são dados pessoais de terceiros. O sistema guarda apenas o necessário (nome e, se o dono quiser, telefone e e-mail), não compartilha esses dados, exige login para qualquer acesso (RN01) e separa os dados por conta e por comunidade (RN03, RN99). Além do dono, só o administrador da comunidade, na dela, e a plataforma acessam esses dados, para dar suporte (RN72, RN105); o administrador de uma comunidade não vê de quais outras o membro participa (RN98). Quem pegou emprestado vê só os empréstimos do contato ligado à conta dele, com o nome de usuário e o e-mail do dono, e nunca o que o dono cadastrou sobre o contato (RN88); na vitrine da comunidade, os membros veem só a data de volta de um objeto emprestado, nunca o nome nem os dados de quem está com ele (RN110); a ligação só acontece por um código gerado pelo dono (RN81, D44), porque o sistema não confirma e-mails. Ao excluir um contato, saem do sistema o cadastro, o vínculo com os empréstimos (RN54) e os textos livres dos empréstimos dele (RN55), porque podem conter informação pessoal ("Bruno perdeu o jogo na mudança"). Antes da exclusão, o sistema informa ao dono o que será apagado. Pelo WhatsApp, o telefone só é usado com consentimento (RN129), quem responde SAIR não recebe mais nada (RN132), o nome que o dono deu ao contato só vai para o próprio dono (RN134) e o menu só mostra o que a conta veria nas telas (RN136).
+- **Segurança:** senhas guardadas de forma cifrada; acesso apenas por conexão segura (HTTPS). Isolamento entre comunidades em duas camadas, filtro no código e Row-Level Security no PostgreSQL com `FORCE ROW LEVEL SECURITY`, que vale para o usuário da API, sem superusuário nem BYPASSRLS (RN99). As mensagens recebidas do WhatsApp só são aceitas com a assinatura HMAC do WAHA (RN139).
 - **Horário de referência:** todos os cálculos de vencimento, atraso e prazo próximo e o "hoje" das validações de data usam o horário de Brasília (America/Sao_Paulo), independentemente do fuso do computador (RN22, RN24).
 - **Calendário de feriados:** os feriados nacionais e as datas dos pontos facultativos, fixos e móveis, são calculados pelo sistema para qualquer ano, sem tabela mantida à mão (RN25). Só a escolha e os ajustes do dono sobre os pontos facultativos (RN57) e as outras datas não úteis que ele cadastra (RN78) são gravados, separados por conta e por comunidade.
-- **Testabilidade:** o cálculo de vencimento efetivo, situação, dias faltantes, dias de atraso e prazo próximo depende apenas das datas do empréstimo e de um momento atual recebido como entrada, nunca lido diretamente do relógio do servidor. Os exemplos de vencimento efetivo da seção 7, os casos de borda da seção 9 e os cenários datados das histórias de usuário são os casos de teste de aceite dessas regras e devem ser escritos antes da implementação.
+- **Testabilidade:** o cálculo de vencimento efetivo, situação, dias faltantes, dias de atraso e prazo próximo depende apenas das datas do empréstimo e de um momento atual recebido como entrada, nunca lido diretamente do relógio do servidor. Os exemplos de vencimento efetivo da seção 7, os casos de borda da seção 9 e os cenários datados das histórias de usuário são os casos de teste de aceite dessas regras e devem ser escritos antes da implementação. Os testes automáticos rodam com o WhatsApp desligado e nunca enviam mensagem de verdade; o envio ao WAHA é testado com um servidor simulado (RN139).
 - **Plataforma:** sistema web, acessado pelo navegador e pensado para tela de computador (a partir de 1280 px de largura). Navegadores suportados: versões atuais de Chrome, Edge e Firefox. No navegador do celular as funções continuam acessíveis, mas sem layout dedicado. Os dados ficam em um servidor, para o dono acessar o mesmo acervo de qualquer computador.
 
 ## 11. Decisões e premissas
@@ -2154,6 +2426,13 @@ O aviso é apagado quando o empréstimo é encerrado (devolução confirmada ou 
 | D69 | Decisão do Claude, para o dono conferir: a plataforma não acessa o uso pessoal de outra conta; só a lista na tela Comunidades, com a marca "Pessoal", e pode ativá-lo e desativá-lo (RN122) | A plataforma trabalhar no uso pessoal como nas outras comunidades (RN105) | O uso pessoal é privado por natureza (a pessoa não escolheu um grupo), e o suporte da plataforma não deve olhar os empréstimos avulsos de ninguém |
 | D70 | Decisão do Claude, para o dono conferir: quem tem a ligação e a participação Pendente ou Suspensa na mesma comunidade entra como convidado, só em "Peguei emprestado" (RN123); e a criação de conta, no modo da comunidade, recusa o uso pessoal com "Escolha a comunidade" (RN121, RN126) | Recusar a ligação enquanto a participação não for aprovada; aceitar o uso pessoal como escolha | A ligação é um acesso concedido pelo dono do contato e não depende da participação, mas a participação pendente ou suspensa continua sem dar acesso de membro. O uso pessoal nunca é uma comunidade que se escolhe |
 | D71 | Ajustes de interface para deixar o sistema mais intuitivo, sem mudar nenhuma regra: (1) os itens do menu e os títulos das telas passam a ser "Meus objetos" (era "Objetos"), "Explorar comunidade" (era "Objetos da comunidade") e "Emprestei" (era "Empréstimos"), com os endereços inalterados (`/objetos`, `/comunidade`, `/emprestimos`); (2) o Início mostra o cartão "Primeiros passos" (cadastre um objeto, registre um empréstimo, convide quem pegou emprestado), com cada etapa marcada quando cumprida, que some quando as três estão feitas ou com "Ocultar", e não aparece para o convidado; (3) no detalhe do empréstimo, se o contato não tem conta ligada e quem vê pode gerar convite, um aviso oferece "Gerar código de convite" (o mesmo convite de Contatos, RN81); se já tem, informa que o contato acompanha o empréstimo pelo sistema; (4) na tela de criar conta, o modo "Quero controlar meus empréstimos" (uso pessoal) vem marcado por padrão e em primeiro lugar, e os outros dois ficam como opções secundárias (RN126 inalterada); (5) as janelas de registrar devolução, registrar não devolução, cancelar e renovar empréstimo têm uma frase curta dizendo quando usar cada uma | Manter os nomes antigos; um tutorial separado; mudar também os endereços | Pedido do dono (02/12/2026), na revisão de usabilidade: "Objetos" e "Empréstimos" não deixavam claro de quem são os objetos nem o lado do empréstimo (o par "Emprestei"/"Peguei emprestado" fica simétrico), e quem chega não sabia por onde começar. Manter os endereços evita quebrar links e a API |
+| D72 | Os avisos e o menu usam o WAHA (WhatsApp HTTP API, não oficial), rodando na máquina do dono num contêiner Docker e ligado a um número por QR code; o backend envia por HTTP e recebe as mensagens por webhook assinado com HMAC | API oficial da Meta (WhatsApp Cloud API); serviços pagos de mensagens | Pedido do dono (18/12/2026): API não oficial, simples, rodando na própria máquina para demonstração. A API oficial exige conta de desenvolvedor, modelos de mensagem aprovados e endereço público. Risco aceito: o WhatsApp pode bloquear números que usam automação não oficial; com pouco volume e só para números cadastrados o risco é baixo, mas não zero, por isso o modo real é opcional (D73) |
+| D73 | O simulador é o padrão para testes e demonstração: a tela local `/simulador` (sem login, só no modo simulador) mostra as conversas dos telefones cadastrados e nada sai da máquina; os testes automáticos rodam com o WhatsApp desligado (RN139) | Chip de testes; demonstrar só com o número pessoal | Pergunta do dono: testar e demonstrar sem chip de testes. O WAHA sempre precisa de uma conta real, e testar o menu de verdade exige outra pessoa mandando mensagem; o simulador mostra os dois lados (dono e quem pegou) lado a lado. Sem login porque é ferramenta local (decisão do construtor); nos outros modos as rotas não existem |
+| D74 | Sem IA nem MCP: os avisos são textos fixos e o menu responde só às palavras-chave MENU, 1 a 4, SAIR e VOLTAR, e só a números cadastrados; o resto é ignorado (RN135) | Atendente com IA; servidor MCP entre o backend e o WAHA; responder a qualquer número | Decisão do dono: "não gostaria de uma IA integrada no início"; "só números cadastrados e só palavras-chave". Ignorar o resto deixa o número pessoal do dono funcionando para as conversas dele e não expõe o sistema a desconhecidos. O backend chama o WAHA por HTTP direto, sem camada a mais |
+| D75 | Decisão do Claude, para o dono conferir: quando o WAHA usa o número pessoal do dono, as mensagens destinadas a esse mesmo número não são enviadas (ficam "Falhou" com "destino é o número conectado") e as mensagens enviadas pelo próprio número são ignoradas (RN135, RN138) | Mandar a mensagem para si mesmo; tratar as mensagens próprias como palavras-chave | Mandar para o próprio número não chega como conversa comum, e tratar as próprias mensagens faria o menu responder às conversas do dono. Na demonstração, o lado do dono aparece no simulador ou nas telas, e o celular real mostra o lado de quem pegou emprestado |
+| D76 | Decisão do Claude, para o dono conferir: três tabelas do WhatsApp ficam fora do RLS, como as da D68: a fila de mensagens, o descadastro por telefone e um espelho dos telefones dos contatos (só identificadores e o número normalizado, mantido por gatilho no contato). O resto do contato continua sendo lido com a comunidade definida | Ler `contato` fora do RLS; uma fila por comunidade | O webhook e o simulador recebem só um telefone, sem saber a comunidade: sem o espelho, o RLS esconderia o contato. A fila e o descadastro são do número, não de uma comunidade. Só o backend lê essas tabelas, e nenhuma resposta mostra dado de uma comunidade a quem não o veria nas telas (RN136) |
+| D77 | O menu orienta, com informação e links para as telas, em vez de executar ações pela conversa; cada link leva `?comunidade=` e, sem sessão, volta ao caminho depois de entrar (RN136, RN137) | Menu que registra, reserva ou devolve pela conversa (passo a passo); só avisos, sem menu | Escolha do dono (opção B): dá a experiência das opções pedidas ("Quero emprestar", "Quero pegar emprestado", "Quero reservar", "Quero devolver") sem duplicar as regras, confirmações e fotos que já estão nas telas e sem guardar o estado da conversa |
+| D78 | Decisão do Claude, para o dono conferir: SAIR vale para o telefone, não para um contato: enquanto o descadastro existir, nada é enviado ao número, o dono não religa o aviso no contato e só VOLTAR, enviado pelo próprio número, desfaz (RN132). Na conta, a escolha dos avisos começa desligada; no contato, ligada (RN129) | Desligar só a escolha do contato ou da conta; deixar o dono religar | O pedido para não receber é da pessoa dona do número, que pode estar cadastrada por vários donos. A conta liga por vontade própria; o contato sem conta não tem onde escolher, então o dono decide, e a pessoa pode sair a qualquer momento |
 
 ## 12. Questões em aberto
 

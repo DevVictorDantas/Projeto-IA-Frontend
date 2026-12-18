@@ -1,14 +1,16 @@
-import type { ReactNode } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { guardarComunidade } from './api/cliente'
 import { Casca } from './componentes/Casca'
 import { useComunidade } from './contexto/comunidade'
-import { podeConsultar, useSessao } from './sessao/contexto'
+import { guardarUltimaComunidade, podeConsultar, useSessao, type Conta } from './sessao/contexto'
 import { DetalhePegueiEmprestado } from './telas/pegueiEmprestado/DetalhePegueiEmprestado'
 import { PegueiEmprestado } from './telas/pegueiEmprestado/PegueiEmprestado'
 import { Configuracoes } from './telas/Configuracoes'
 import { Contas } from './telas/admin/Contas'
 import { Comunidades } from './telas/admin/Comunidades'
 import { Membros } from './telas/admin/Membros'
+import { MinhaConta } from './telas/MinhaConta'
 import { MinhasComunidades } from './telas/MinhasComunidades'
 import { Permissoes } from './telas/admin/Permissoes'
 import { ObjetosComunidade } from './telas/comunidade/ObjetosComunidade'
@@ -20,12 +22,36 @@ import { Objeto } from './telas/objetos/Objeto'
 import { Objetos } from './telas/objetos/Objetos'
 import { CriarConta } from './telas/CriarConta'
 import { Entrar } from './telas/Entrar'
+import { Simulador } from './telas/simulador/Simulador'
 
-/** RN01: sem sessão, só as telas de entrar e de criar conta. */
+/**
+ * Links das mensagens do WhatsApp trazem `?comunidade=<id>`: passa a trabalhar nessa comunidade (se a conta
+ * tem acesso a ela; senão, ignora) e abre o mesmo caminho sem o parâmetro. Nada da tela aparece antes da troca,
+ * para nenhum pedido sair com o X-Comunidade antigo.
+ */
+function AplicarComunidade({ conta, id }: { conta: Conta; id: string }) {
+  const local = useLocation()
+  const navegar = useNavigate()
+  useEffect(() => {
+    if (conta.comunidades.some(c => c.id === id)) {
+      guardarComunidade(id)
+      guardarUltimaComunidade(conta.id, id)
+    }
+    const resto = new URLSearchParams(local.search)
+    resto.delete('comunidade')
+    const busca = resto.toString()
+    navegar(local.pathname + (busca ? `?${busca}` : ''), { replace: true })
+  }, [conta, id, local.pathname, local.search, navegar])
+  return null
+}
+
+/** RN01: sem sessão, só as telas de entrar e de criar conta (e o simulador). Depois de entrar, volta ao caminho pedido. */
 function ComSessao({ children }: { children: ReactNode }) {
   const { conta } = useSessao()
   const local = useLocation()
-  if (!conta) return <Navigate to="/entrar" replace state={{ de: local.pathname }} />
+  if (!conta) return <Navigate to="/entrar" replace state={{ de: local.pathname + local.search }} />
+  const comunidade = new URLSearchParams(local.search).get('comunidade')
+  if (comunidade) return <AplicarComunidade conta={conta} id={comunidade} />
   return children
 }
 
@@ -76,8 +102,11 @@ export function Rotas() {
     <Routes>
       <Route path="/entrar" element={<Entrar />} />
       <Route path="/criar-conta" element={<CriarConta />} />
+      {/* Ferramenta local de demonstração: só funciona com WHATSAPP_MODO=simulador no backend. */}
+      <Route path="/simulador" element={<Simulador />} />
       <Route element={<ComSessao><Casca /></ComSessao>}>
         <Route path="minhas-comunidades" element={<MinhasComunidades />} />
+        <Route path="minha-conta" element={<MinhaConta />} />
         <Route path="comunidades" element={<ComComunidade><SoPlataforma><Comunidades /></SoPlataforma></ComComunidade>} />
         <Route path="contas" element={<ComComunidade><SoPlataforma><Contas /></SoPlataforma></ComComunidade>} />
         <Route path="membros" element={<ComComunidade><SoAdministrador><Membros /></SoAdministrador></ComComunidade>} />

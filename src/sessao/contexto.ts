@@ -22,6 +22,10 @@ export type Conta = {
   administrador_plataforma: boolean
   comunidades: ComunidadeDaConta[]
   pendentes: { id: string; nome: string }[]
+  /** Telefone da conta, só dígitos e com DDI (ex.: "5511987654321"); null = não informado. */
+  telefone?: string | null
+  /** Quer receber os avisos pelo WhatsApp (só vale com telefone). */
+  avisos_whatsapp?: boolean
 }
 
 /** A comunidade atual permite consultar o módulo (e vê-lo no menu)? */

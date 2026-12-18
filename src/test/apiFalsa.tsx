@@ -20,37 +20,39 @@ export const COMUNIDADE_CONVIDADO: ComunidadeDaConta = {
   id: 'cm-v', nome: 'Empréstimos de victor', papel: 'Convidado', modulos: ['peguei_emprestado'], pessoal: true, convidado: true,
 }
 const SEM_PENDENTES: Conta['pendentes'] = []
+/** Contas de teste começam sem telefone e sem avisos pelo WhatsApp. */
+const SEM_WHATSAPP = { telefone: null, avisos_whatsapp: false }
 
 /** Membro da comunidade A. */
 export const CONTA_DONO: Conta = {
   id: 'c-dono', email: 'dono@ex.com', username: 'dono', administrador_plataforma: false,
-  comunidades: [COMUNIDADE_A], pendentes: SEM_PENDENTES,
+  comunidades: [COMUNIDADE_A], pendentes: SEM_PENDENTES, ...SEM_WHATSAPP,
 }
 /** Administrador da plataforma e da comunidade A. */
 export const CONTA_ADMIN: Conta = {
   id: 'c-admin', email: 'admin@ex.com', username: 'admin', administrador_plataforma: true,
-  comunidades: [{ ...COMUNIDADE_A, papel: 'Administrador' }], pendentes: SEM_PENDENTES,
+  comunidades: [{ ...COMUNIDADE_A, papel: 'Administrador' }], pendentes: SEM_PENDENTES, ...SEM_WHATSAPP,
 }
 /** Membro de duas comunidades (A e B). */
 export const CONTA_MEMBRO_2C: Conta = {
   id: 'c-dois', email: 'dois@ex.com', username: 'dois', administrador_plataforma: false,
-  comunidades: [COMUNIDADE_A, COMUNIDADE_B], pendentes: SEM_PENDENTES,
+  comunidades: [COMUNIDADE_A, COMUNIDADE_B], pendentes: SEM_PENDENTES, ...SEM_WHATSAPP,
 }
 /** Conta sem nenhuma comunidade aprovada (só pode ir para "Minhas comunidades"). */
 export const CONTA_SEM_COMUNIDADE: Conta = {
   id: 'c-sem', email: 'sem@ex.com', username: 'sem', administrador_plataforma: false,
-  comunidades: [], pendentes: [{ id: 'cm-b', nome: 'Vila Brisa' }],
+  comunidades: [], pendentes: [{ id: 'cm-b', nome: 'Vila Brisa' }], ...SEM_WHATSAPP,
 }
 
 /** Só uso pessoal (dono sem comunidade). */
 export const CONTA_PESSOAL: Conta = {
   id: 'c-pessoal', email: 'pessoal@ex.com', username: 'pessoal', administrador_plataforma: false,
-  comunidades: [COMUNIDADE_PESSOAL], pendentes: SEM_PENDENTES,
+  comunidades: [COMUNIDADE_PESSOAL], pendentes: SEM_PENDENTES, ...SEM_WHATSAPP,
 }
 /** Só convidado: não participa de nenhuma comunidade, mas foi ligada a um contato de "victor". */
 export const CONTA_CONVIDADO: Conta = {
   id: 'c-conv', email: 'conv@ex.com', username: 'conv', administrador_plataforma: false,
-  comunidades: [COMUNIDADE_CONVIDADO], pendentes: SEM_PENDENTES,
+  comunidades: [COMUNIDADE_CONVIDADO], pendentes: SEM_PENDENTES, ...SEM_WHATSAPP,
 }
 
 /** Resposta de GET /participacoes com só o administrador da comunidade A (seletor "Trabalhando na conta"). */
@@ -103,6 +105,17 @@ export function montarLogado(caminho: string, conta: Conta = CONTA_DONO, comunid
   guardarSessao('token-teste', new Date(Date.now() + 3_600_000).toISOString())
   guardarConta(conta)
   guardarComunidade(comunidadeId ?? conta.comunidades[0]?.id ?? null)
+  return render(
+    <SessaoProvider>
+      <MemoryRouter initialEntries={[caminho]}>
+        <Rotas />
+      </MemoryRouter>
+    </SessaoProvider>,
+  )
+}
+
+/** Abre o sistema sem ninguém logado no caminho dado (ex.: /simulador, ou uma tela que pede login). */
+export function montarSemSessao(caminho: string) {
   return render(
     <SessaoProvider>
       <MemoryRouter initialEntries={[caminho]}>

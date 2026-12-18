@@ -20,6 +20,10 @@ export type ContatoItem = {
   conta_ligada?: string | null
   /** Convite vigente (ainda não usado nem vencido); null = nenhum. */
   convite: { codigo: string; expira_em: string } | null
+  /** O dono quer avisar este contato pelo WhatsApp (com conta ligada, vale a escolha da conta). */
+  avisar_whatsapp?: boolean
+  /** O número respondeu SAIR: não recebe avisos e o dono não pode religar. */
+  whatsapp_descadastrado?: boolean
 }
 
 /** Resposta de `POST /contatos/{id}/convite`: o código novo e o texto pronto para mandar ao amigo. */

@@ -8,7 +8,7 @@ import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import '../../estilos/contatos.css'
 import { formatarInstante } from '../../util/datas'
 import { useDados } from '../../util/useDados'
-import { ModalContato } from './ModalContato'
+import { MSG_DESCADASTRADO, ModalContato } from './ModalContato'
 import { ModalConvite } from './ModalConvite'
 import type { ContatoItem, Convite, ListaContatos } from './tipos'
 
@@ -81,8 +81,9 @@ export function Contatos() {
                     <td className="titulo-linha">
                       <Pessoa
                         nome={k.nome}
-                        detalhe={(k.observacao || k.usa_o_sistema || k.convite) && <>
+                        detalhe={(k.observacao || k.usa_o_sistema || k.convite || k.whatsapp_descadastrado) && <>
                           {k.observacao && <span className="bloco">{k.observacao}</span>}
+                          {k.whatsapp_descadastrado && <span className="bloco">{MSG_DESCADASTRADO}</span>}
                           {k.usa_o_sistema ? (
                             <span className="bloco"><span className="tag usa-sistema">{k.conta_ligada ? `Usa o sistema como ${k.conta_ligada}` : 'Usa o sistema'}</span></span>
                           ) : k.convite && (

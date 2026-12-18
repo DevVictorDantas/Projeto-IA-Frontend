@@ -50,7 +50,7 @@ function lerContaTrabalho(): string | null {
 
 /** Telas de dados, onde o administrador escolhe a conta (RN72). Contas e Permissões não dependem disso. */
 function telaDeDados(caminho: string): boolean {
-  return !['/contas', '/permissoes', '/membros', '/comunidades', '/minhas-comunidades'].some(p => caminho.startsWith(p))
+  return !['/contas', '/permissoes', '/membros', '/comunidades', '/minhas-comunidades', '/minha-conta'].some(p => caminho.startsWith(p))
 }
 
 /**
@@ -197,14 +197,20 @@ export function Casca() {
           {adminComunidade && link(ITEM_PERMISSOES)}
         </nav>
         <div className="conta">
-          {/* Cartão da conta: avatar com as iniciais, nome de usuário e e-mail */}
-          <div className="cartao-conta" title={compacto ? conta?.email : undefined}>
+          {/* Cartão da conta: avatar com as iniciais, nome de usuário e e-mail; abre "Minha conta" */}
+          <NavLink
+            to="/minha-conta"
+            className="cartao-conta"
+            title={compacto ? `Minha conta — ${conta?.email ?? ''}` : 'Minha conta'}
+            onClick={fecharMenu}
+          >
             <Avatar nome={conta?.username || conta?.email || '?'} tamanho="m" />
             <span className="conta-texto">
+              <span className="sr-only">Minha conta: </span>
               <span className="usuario">{conta?.username}</span>
               <span className="email">{conta?.email}</span>
             </span>
-          </div>
+          </NavLink>
           {admin && <span className="perfil">{plataforma ? 'Administrador da plataforma' : 'Administrador'}</span>}
           {conta && (conta.comunidades.length > 1 || plataforma) && comunidade && (
             <label className="conta-trabalho">

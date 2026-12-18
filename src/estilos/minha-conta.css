@@ -1,0 +1,18 @@
+/* Minha conta: dados de acesso e avisos pelo WhatsApp */
+.minha-conta { display: grid; grid-template-columns: minmax(240px, 320px) minmax(0, 640px); gap: 20px; align-items: start; }
+.minha-conta .cartao { margin: 0; }
+.minha-conta-dados { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+.minha-conta-texto { min-width: 0; }
+.minha-conta-texto p { margin: 0; overflow-wrap: anywhere; }
+.minha-conta-usuario { font-weight: 700; font-size: 1.1rem; }
+.minha-conta-email, .minha-conta-telefone { color: var(--suave); font-size: 14px; }
+.minha-conta h2 { margin-bottom: 12px; }
+.minha-conta form input[type=tel] { max-width: 280px; }
+.minha-conta-botoes { display: flex; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--borda); }
+
+@media (max-width: 760px) {
+  .minha-conta { grid-template-columns: 1fr; }
+  .minha-conta-dados { flex-direction: row; text-align: left; }
+  .minha-conta form input[type=tel] { max-width: none; }
+  .minha-conta-botoes button { width: 100%; justify-content: center; }
+}

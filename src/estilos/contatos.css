@@ -19,3 +19,7 @@
 /* Datas não úteis: data inicial e final lado a lado (um abaixo do outro no celular) */
 .modal .periodo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 760px) { .modal .periodo { grid-template-columns: 1fr; gap: 0; } }
+
+/* Avisos pelo WhatsApp no modal do contato */
+.modal .ajuda-whatsapp { margin: -8px 0 14px 28px; font-size: 13px; color: var(--suave); }
+.modal .ajuda-whatsapp.descadastrado { color: var(--ambar); font-weight: 500; }
