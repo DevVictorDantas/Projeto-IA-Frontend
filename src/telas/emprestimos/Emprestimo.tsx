@@ -4,7 +4,7 @@ import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
 import { FotoObjeto } from '../../componentes/FotoObjeto'
 import { Icone } from '../../componentes/Icone'
 import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
-import { CabecalhoPagina, Esqueleto, Pessoa } from '../../componentes/Visual'
+import { CabecalhoPagina, Esqueleto, NomeDaConta, Pessoa } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { formatarData, formatarInstante } from '../../util/datas'
@@ -74,6 +74,11 @@ export function Emprestimo() {
     recarregar()
   }
 
+  // Devolvido: o cancelamento só serve para corrigir um registro feito por engano (RN60), então sai das
+  // ações principais e fica num link discreto no fim da página (D71). Não devolvido mantém o botão.
+  const cancelarDiscreto = e.acoes.cancelar && e.situacao === 'Devolvido'
+  const cancelarNoTopo = e.acoes.cancelar && !cancelarDiscreto
+
   return (
     <>
       {voltar}
@@ -87,7 +92,7 @@ export function Emprestimo() {
           </span>
         )}
       />
-      {(e.acoes.renovar || e.acoes.registrar_devolucao || e.acoes.registrar_nao_devolucao || e.acoes.cancelar) && (
+      {(e.acoes.renovar || e.acoes.registrar_devolucao || e.acoes.registrar_nao_devolucao || cancelarNoTopo) && (
         <div className="linha acoes-emprestimo">
           {e.acoes.renovar && (
             <button type="button" className="prim" onClick={() => setJanela('renovar')}><Icone nome="relogio" />Renovar</button>
@@ -98,7 +103,7 @@ export function Emprestimo() {
           {e.acoes.registrar_nao_devolucao && (
             <button type="button" className="sec" onClick={() => setJanela('nao-devolucao')}><Icone nome="alerta" />Registrar perda/não devolução</button>
           )}
-          {e.acoes.cancelar && (
+          {cancelarNoTopo && (
             <button type="button" className="perigo" onClick={() => setJanela('cancelar')}><Icone nome="fechar" />Cancelar empréstimo</button>
           )}
         </div>
@@ -156,7 +161,7 @@ export function Emprestimo() {
             <dl className="dados">
               <dt>Objeto</dt>
               <dd><button type="button" className="link" onClick={() => navegar(`/objetos/${e.objeto.id}`)}>{e.objeto.nome}</button></dd>
-              <dt>Contato</dt><dd><Pessoa nome={e.contato.nome} /></dd>
+              <dt>Contato</dt><dd><Pessoa nome={e.contato.nome} detalhe={e.contato.nome_completo && <NomeDaConta contato={e.contato} />} /></dd>
               <dt>Data do empréstimo</dt><dd>{formatarData(e.data_emprestimo)}</dd>
               <dt>Prazo original</dt><dd>{dias(e.prazo_dias)}</dd>
               <dt>Data limite</dt><dd>{aberto && e.texto_prazo ? `${formatarData(e.data_limite)} — ${e.texto_prazo}` : formatarData(e.data_limite)}</dd>
@@ -231,6 +236,13 @@ export function Emprestimo() {
           <LinhaDoTempo emprestimo={e} />
         </aside>
       </div>
+
+      {cancelarDiscreto && (
+        <p className="cancelar-discreto">
+          Registrou por engano?{' '}
+          <button type="button" className="link" onClick={() => setJanela('cancelar')}>Cancelar empréstimo</button>
+        </p>
+      )}
 
       {janela === 'renovar' && (
         <ModalRenovar

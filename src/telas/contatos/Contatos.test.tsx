@@ -308,4 +308,48 @@ describe('Avisos pelo WhatsApp no contato', () => {
     await waitFor(() => expect(pedidos.some(p => p.metodo === 'PUT')).toBe(true))
     expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).not.toHaveProperty('avisar_whatsapp')
   })
+
+  describe('contato ligado a conta com nome completo (RN142)', () => {
+    const LIGADA = {
+      ...ANA, nome: 'Aninha', nome_cadastrado: 'Ana Souza', nome_completo: 'Ana Fulana de Tal', usa_o_sistema: true,
+    }
+
+    it('a lista mostra o nome exibido, o nome completo e "cadastrado como"', async () => {
+      apiFalsa({ 'GET /contatos': { corpo: { itens: [LIGADA, { ...BRUNO, nome_cadastrado: 'Bruno Lima', nome_completo: null }], mensagem: null } } })
+      montarLogado('/contatos')
+      const ana = await screen.findByRole('row', { name: /Aninha/ })
+      expect(within(ana).getByText('Aninha')).toHaveClass('pessoa-nome')
+      expect(within(ana).getByText('Ana Fulana de Tal')).toBeInTheDocument()
+      expect(within(ana).getByText('cadastrado como Ana Souza')).toBeInTheDocument()
+      // sem nome completo: nada a mais
+      expect(within(linha('Bruno Lima')).queryByText(/cadastrado como/)).not.toBeInTheDocument()
+    })
+
+    it('nome cadastrado igual ao exibido não repete "cadastrado como"', async () => {
+      apiFalsa({ 'GET /contatos': { corpo: { itens: [{ ...LIGADA, nome: 'Ana', nome_cadastrado: 'Ana' }], mensagem: null } } })
+      montarLogado('/contatos')
+      const ana = await screen.findByRole('row', { name: /Ana Fulana de Tal/ })
+      expect(within(ana).queryByText(/cadastrado como/)).not.toBeInTheDocument()
+    })
+
+    it('editar usa o nome que o dono digitou e o envia como nome', async () => {
+      const pedidos = apiFalsa({
+        'GET /contatos': { corpo: { itens: [LIGADA], mensagem: null } },
+        'PUT /contatos/k1': { corpo: LIGADA },
+      })
+      montarLogado('/contatos')
+      await userEvent.click(within(await screen.findByRole('row', { name: /Aninha/ })).getByRole('button', { name: 'Editar' }))
+      const janela = screen.getByRole('dialog', { name: 'Editar contato' })
+      expect(within(janela).getByLabelText('Nome')).toHaveValue('Ana Souza')
+      await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).toMatchObject({ nome: 'Ana Souza' }))
+    })
+
+    it('sem nome_cadastrado, editar cai para o nome', async () => {
+      apiFalsa({ 'GET /contatos': { corpo: { itens: [BRUNO], mensagem: null } } })
+      montarLogado('/contatos')
+      await userEvent.click(within(await screen.findByRole('row', { name: /Bruno Lima/ })).getByRole('button', { name: 'Editar' }))
+      expect(within(screen.getByRole('dialog', { name: 'Editar contato' })).getByLabelText('Nome')).toHaveValue('Bruno Lima')
+    })
+  })
 })

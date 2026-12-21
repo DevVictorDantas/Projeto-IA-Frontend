@@ -40,6 +40,9 @@
 /* Ações em destaque, numa faixa logo abaixo do cabeçalho */
 .acoes-emprestimo { margin: -8px 0 20px; gap: 10px; }
 .acoes-emprestimo button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 20px; font-weight: 500; }
+/* Cancelar empréstimo devolvido: só para corrigir engano, fora das ações principais */
+.cancelar-discreto { margin: 24px 0 0; font-size: 13px; color: var(--suave); }
+.cancelar-discreto button.link { font-size: inherit; color: var(--vermelho); }
 .acoes-emprestimo button svg.ic { width: 18px; height: 18px; stroke-width: 2.1; }
 
 /* Duas colunas: dados à esquerda, linha do tempo à direita (fixa ao rolar) */

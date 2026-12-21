@@ -43,6 +43,10 @@ a.cartao-emprestimo:hover, .cartao-objeto:hover, a.indicador:hover { transform: 
 .pessoa-texto { display: flex; flex-direction: column; min-width: 0; }
 .pessoa-nome { overflow-wrap: anywhere; }
 .pessoa-detalhe { color: var(--suave); font-size: 13px; }
+/* RN142: nome completo da conta ligada ao contato e o nome que o dono digitou */
+.nome-da-conta { overflow-wrap: anywhere; }
+.nome-da-conta .nome-completo { color: var(--texto); }
+.nome-da-conta .cadastrado-como { display: block; font-style: italic; }
 
 /* Estado vazio */
 .estado-vazio { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 32px 16px; }

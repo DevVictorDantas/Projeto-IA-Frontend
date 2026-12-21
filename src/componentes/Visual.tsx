@@ -59,6 +59,18 @@ export function Pessoa({ nome, detalhe }: { nome: string; detalhe?: ReactNode })
   )
 }
 
+/** RN142: contato ligado a conta com nome completo — o nome completo e, se diferente, o nome que o dono digitou. */
+export function NomeDaConta({ contato }: { contato: { nome: string; nome_cadastrado?: string | null; nome_completo?: string | null } }) {
+  if (!contato.nome_completo) return null
+  const cadastrado = contato.nome_cadastrado && contato.nome_cadastrado !== contato.nome ? contato.nome_cadastrado : null
+  return (
+    <span className="bloco nome-da-conta">
+      <span className="nome-completo">{contato.nome_completo}</span>
+      {cadastrado && <span className="cadastrado-como">cadastrado como {cadastrado}</span>}
+    </span>
+  )
+}
+
 /** Estado vazio: ícone grande, mensagem (texto exato da espec) e ação opcional. */
 export function EstadoVazio({ icone, mensagem, dica, children }: {
   icone: NomeIcone; mensagem: string; dica?: ReactNode; children?: ReactNode

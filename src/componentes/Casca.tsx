@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ContextoAviso, type Avisar, type TipoAviso } from '../contexto/aviso'
 import { useComunidade } from '../contexto/comunidade'
 import { ContextoContaTrabalho, caminhoComConta, type MembroDaComunidade, type ContaTrabalho } from '../contexto/contaTrabalho'
-import { guardarUltimaComunidade, podeConsultar, useSessao, type Modulo } from '../sessao/contexto'
+import { apelidoEfetivo, guardarUltimaComunidade, podeConsultar, useSessao, type Modulo } from '../sessao/contexto'
 import { useDados } from '../util/useDados'
 import { Icone, Marca, type NomeIcone } from './Icone'
 import { Avatar, Esqueleto } from './Visual'
@@ -197,17 +197,18 @@ export function Casca() {
           {adminComunidade && link(ITEM_PERMISSOES)}
         </nav>
         <div className="conta">
-          {/* Cartão da conta: avatar com as iniciais, nome de usuário e e-mail; abre "Minha conta" */}
+          {/* Cartão da conta: avatar com as iniciais, apelido (ou nome de usuário) e e-mail; abre "Minha conta" */}
           <NavLink
             to="/minha-conta"
             className="cartao-conta"
             title={compacto ? `Minha conta — ${conta?.email ?? ''}` : 'Minha conta'}
             onClick={fecharMenu}
           >
-            <Avatar nome={conta?.username || conta?.email || '?'} tamanho="m" />
+            <Avatar nome={conta?.nome_completo || conta?.username || conta?.email || '?'} tamanho="m" />
             <span className="conta-texto">
               <span className="sr-only">Minha conta: </span>
-              <span className="usuario">{conta?.username}</span>
+              {/* RN141: com nome completo, o apelido efetivo; senão, o nome de usuário */}
+              <span className="usuario">{apelidoEfetivo(conta) ?? conta?.username}</span>
               <span className="email">{conta?.email}</span>
             </span>
           </NavLink>

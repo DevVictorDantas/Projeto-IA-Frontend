@@ -39,6 +39,24 @@ describe('detalhe do empréstimo', () => {
     expect(within(tempo).getByText('Renovado (+7 dias)')).toBeInTheDocument()
   })
 
+  it('contato ligado a conta com nome completo: mostra o nome completo e "cadastrado como" (RN142)', async () => {
+    await abrir({
+      'GET /emprestimos/e1': {
+        corpo: detalhe({ contato: { id: 'k1', nome: 'Aninha', nome_cadastrado: 'Ana Souza', nome_completo: 'Ana Fulana de Tal' } }),
+      },
+    })
+    const ficha = screen.getByRole('region', { name: 'Dados do empréstimo' })
+    expect(within(ficha).getByText('Aninha')).toHaveClass('pessoa-nome')
+    expect(within(ficha).getByText('Ana Fulana de Tal')).toBeInTheDocument()
+    expect(within(ficha).getByText('cadastrado como Ana Souza')).toBeInTheDocument()
+  })
+
+  it('contato sem nome completo: só o nome', async () => {
+    await abrir({ 'GET /emprestimos/e1': { corpo: detalhe({ contato: { id: 'k1', nome: 'Ana Souza', nome_cadastrado: 'Ana Souza', nome_completo: null } }) } })
+    const ficha = screen.getByRole('region', { name: 'Dados do empréstimo' })
+    expect(within(ficha).queryByText(/cadastrado como/)).not.toBeInTheDocument()
+  })
+
   it('empréstimo inexistente mostra a mensagem da API', async () => {
     apiFalsa({ 'GET /emprestimos/zz': { status: 404, corpo: { detail: 'Empréstimo não encontrado' } } })
     montarLogado('/emprestimos/zz')
@@ -52,11 +70,14 @@ describe('detalhe do empréstimo', () => {
     expect(screen.getByRole('button', { name: 'Registrar devolução' })).toBeInTheDocument()
   })
 
-  it('encerrado: só cancelar, observação só para leitura e dados da devolução', async () => {
+  it('devolvido: sem ações no topo, cancelar só no link discreto, observação só para leitura e dados da devolução', async () => {
     await abrir({ 'GET /emprestimos/e3': { corpo: { ...DEVOLVIDO, observacao: 'ok', renovacoes: [] } } }, '/emprestimos/e3')
     expect(screen.queryByRole('button', { name: 'Registrar devolução' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /não devolução/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Cancelar empréstimo' })).toBeInTheDocument()
+    expect(document.querySelector('.acoes-emprestimo')).toBeNull()
+    const discreto = screen.getByText(/Registrou por engano\?/)
+    expect(within(discreto).getByRole('button', { name: 'Cancelar empréstimo' })).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Cancelar empréstimo' })).toHaveLength(1)
     expect(screen.queryByRole('textbox', { name: 'Observação' })).not.toBeInTheDocument()
     expect(screen.getByText('19/11/2026')).toBeInTheDocument()
     expect(screen.getByText('Devolvido com atraso de 1 dia')).toBeInTheDocument()
@@ -164,6 +185,26 @@ describe('detalhe do empréstimo', () => {
     expect(screen.queryByRole('button', { name: 'Cancelar empréstimo' })).not.toBeInTheDocument()
     expect(pedidos.some(p => p.metodo === 'POST' && p.caminho.includes('/cancelamento'))).toBe(true)
     expect(pedidos.some(p => p.metodo === 'DELETE')).toBe(false)
+  })
+
+  it('devolvido: o link discreto abre a mesma confirmação e cancela', async () => {
+    const pedidos = await abrir({
+      'GET /emprestimos/e3': { corpo: { ...DEVOLVIDO, renovacoes: [] } },
+      'POST /emprestimos/e3/cancelamento': { corpo: { ...DEVOLVIDO, situacao: 'Cancelado' } },
+    }, '/emprestimos/e3')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar empréstimo' }))
+    const janela = screen.getByRole('dialog')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Cancelar empréstimo' }))
+    expect(await screen.findByText('Empréstimo cancelado.')).toBeInTheDocument()
+    expect(pedidos.some(p => p.metodo === 'POST' && p.caminho.includes('/e3/cancelamento'))).toBe(true)
+  })
+
+  it('não devolvido: mantém o botão de cancelar nas ações, sem o link discreto', async () => {
+    const naoDevolvido = { ...DEVOLVIDO, situacao: 'Não devolvido', renovacoes: [] }
+    await abrir({ 'GET /emprestimos/e3': { corpo: naoDevolvido } }, '/emprestimos/e3')
+    const acoes = document.querySelector('.acoes-emprestimo') as HTMLElement
+    expect(within(acoes).getByRole('button', { name: 'Cancelar empréstimo' })).toBeInTheDocument()
+    expect(screen.queryByText(/Registrou por engano/)).not.toBeInTheDocument()
   })
 
   it('sem acoes.cancelar não mostra o botão', async () => {

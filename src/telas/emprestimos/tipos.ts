@@ -20,7 +20,8 @@ export type ItemEmprestimo = {
   conta_id: string
   /** RN79/RN80 — categoria e versão da foto para os cartões do Início. */
   objeto: { id: string; nome: string; categoria?: string; foto_atualizada_em?: string | null }
-  contato: { id: string | null; nome: string }
+  /** RN142: `nome` = nome exibido; `nome_cadastrado` = o que o dono digitou; `nome_completo` = da conta ligada (ou null). */
+  contato: { id: string | null; nome: string; nome_cadastrado?: string | null; nome_completo?: string | null }
   data_emprestimo: string
   prazo_dias: number
   data_limite: string

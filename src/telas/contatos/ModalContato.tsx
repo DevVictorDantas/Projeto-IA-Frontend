@@ -33,7 +33,7 @@ export function ModalContato({ contato, aoFechar, aoSalvar }: {
     <ModalFormulario titulo={contato ? 'Editar contato' : 'Novo contato'} aoEnviar={enviar} aoFechar={aoFechar}>
       <label>
         Nome
-        <input type="text" name="nome" maxLength={100} defaultValue={contato?.nome ?? ''} />
+        <input type="text" name="nome" maxLength={100} defaultValue={contato?.nome_cadastrado ?? contato?.nome ?? ''} />
       </label>
       <label>
         Telefone (opcional)

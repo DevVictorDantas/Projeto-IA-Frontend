@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
 import { Icone } from '../../componentes/Icone'
 import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
-import { CabecalhoPagina, Esqueleto, EstadoVazio, Pessoa } from '../../componentes/Visual'
+import { CabecalhoPagina, Esqueleto, EstadoVazio, NomeDaConta, Pessoa } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import '../../estilos/contatos.css'
@@ -81,7 +81,8 @@ export function Contatos() {
                     <td className="titulo-linha">
                       <Pessoa
                         nome={k.nome}
-                        detalhe={(k.observacao || k.usa_o_sistema || k.convite || k.whatsapp_descadastrado) && <>
+                        detalhe={(k.nome_completo || k.observacao || k.usa_o_sistema || k.convite || k.whatsapp_descadastrado) && <>
+                          {k.nome_completo && <NomeDaConta contato={k} />}
                           {k.observacao && <span className="bloco">{k.observacao}</span>}
                           {k.whatsapp_descadastrado && <span className="bloco">{MSG_DESCADASTRADO}</span>}
                           {k.usa_o_sistema ? (

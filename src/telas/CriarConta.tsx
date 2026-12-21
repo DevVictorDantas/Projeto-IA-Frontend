@@ -18,7 +18,7 @@ const MODOS: { modo: Modo; titulo: string; explicacao: string; icone: NomeIcone 
 
 /**
  * HU01 "Criar conta": o modo de uso (uso pessoal, código de convite ou comunidade), e-mail, nome de usuário,
- * senha e confirmação. Na comunidade, a conta nasce com participação Pendente; nos outros modos já entra.
+ * nome completo, apelido e CPF (RN141, RN143), senha e confirmação. Na comunidade, a conta nasce com participação Pendente; nos outros modos já entra.
  * As regras são conferidas pela API, que devolve todos os erros juntos.
  */
 export function CriarConta() {
@@ -39,6 +39,9 @@ export function CriarConta() {
     const comuns = {
       email: campo('email').trim(),
       username: campo('username').trim(),
+      nome_completo: campo('nome_completo').trim(),
+      apelido: campo('apelido').trim(),
+      cpf: campo('cpf').trim(),
       senha: campo('senha'),
       confirmacao_senha: campo('confirmacao_senha'),
     }
@@ -108,6 +111,21 @@ export function CriarConta() {
               Nome de usuário
               <span className="dica-campo">De 3 a 30 caracteres: letras sem acento, números, ponto, hífen ou sublinhado</span>
               <input type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30} required />
+            </label>
+            {/* RN141 e RN143: dados pessoais, nos 3 modos, logo depois do nome de usuário */}
+            <label>
+              Nome completo
+              <input type="text" name="nome_completo" autoComplete="name" maxLength={100} required />
+            </label>
+            <label>
+              Apelido (opcional)
+              <span className="dica-campo">Como você quer ser chamado. Sem apelido, usamos o primeiro nome.</span>
+              <input type="text" name="apelido" autoComplete="nickname" maxLength={30} />
+            </label>
+            <label>
+              CPF
+              <span className="dica-campo">Opcional. Só você vê.</span>
+              <input type="text" name="cpf" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="000.000.000-00" />
             </label>
             <label>
               Senha (mínimo de 8 caracteres)

@@ -26,6 +26,19 @@ export type Conta = {
   telefone?: string | null
   /** Quer receber os avisos pelo WhatsApp (só vale com telefone). */
   avisos_whatsapp?: boolean
+  /** Nome completo (RN141); null = conta antiga que ainda não preencheu. */
+  nome_completo?: string | null
+  /** Apelido gravado (não o efetivo); null = sem apelido. */
+  apelido?: string | null
+  /** CPF só com os 11 dígitos (RN143); só a própria conta o recebe. */
+  cpf?: string | null
+}
+
+/** Apelido efetivo (RN141): o apelido, ou a primeira palavra do nome completo; null sem nome completo. */
+export function apelidoEfetivo(conta: Pick<Conta, 'nome_completo' | 'apelido'> | null | undefined): string | null {
+  const nome = conta?.nome_completo?.trim()
+  if (!nome) return null
+  return conta?.apelido?.trim() || nome.split(/\s+/)[0]
 }
 
 /** A comunidade atual permite consultar o módulo (e vê-lo no menu)? */

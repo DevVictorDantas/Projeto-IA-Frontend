@@ -2,7 +2,12 @@
 export type ContatoItem = {
   id: string
   conta_id: string
+  /** Nome exibido (RN142): com conta ligada que tem nome completo, o apelido efetivo dela; senão, o nome do dono. */
   nome: string
+  /** Nome digitado pelo dono (valor do campo ao editar); a API sempre manda, mas pode faltar em respostas antigas. */
+  nome_cadastrado?: string
+  /** Nome completo da conta ligada; null = não ligado ou conta sem nome completo. */
+  nome_completo?: string | null
   telefone: string | null
   email: string | null
   observacao: string | null

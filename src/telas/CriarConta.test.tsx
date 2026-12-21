@@ -29,21 +29,28 @@ async function escolherComunidade(texto = 'Aur', nome = 'Residencial Aurora') {
   await userEvent.click(await screen.findByRole('option', { name: nome }))
 }
 
-async function preencherCampos(dados: { email: string; username: string; senha: string; confirmacao: string }) {
+type Dados = { email: string; username: string; senha: string; confirmacao: string; nomeCompleto?: string; apelido?: string; cpf?: string }
+
+async function preencherCampos(dados: Dados) {
   await userEvent.type(screen.getByLabelText('E-mail'), dados.email)
   await userEvent.type(screen.getByLabelText(/^Nome de usuário/), dados.username)
+  if (dados.nomeCompleto) await userEvent.type(screen.getByLabelText('Nome completo'), dados.nomeCompleto)
+  if (dados.apelido) await userEvent.type(screen.getByLabelText(/^Apelido/), dados.apelido)
+  if (dados.cpf) await userEvent.type(screen.getByLabelText(/^CPF/), dados.cpf)
   await userEvent.type(screen.getByLabelText(/^Senha/), dados.senha)
   await userEvent.type(screen.getByLabelText('Confirme a senha'), dados.confirmacao)
 }
 
-async function preencher(dados: { email: string; username: string; senha: string; confirmacao: string }, comunidade = true) {
+async function preencher(dados: Dados, comunidade = true) {
   await escolherModo()
   if (comunidade) await escolherComunidade()
   await preencherCampos(dados)
   await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
 }
 
-const ANA = { email: 'ana@exemplo.com', username: 'ana', senha: 'senha-da-ana', confirmacao: 'senha-da-ana' }
+const ANA: Dados = { email: 'ana@exemplo.com', username: 'ana', senha: 'senha-da-ana', confirmacao: 'senha-da-ana', nomeCompleto: 'Ana Fulana de Tal' }
+/** Dados pessoais enviados quando só o nome completo é preenchido (RN141). */
+const PESSOAIS = { nome_completo: 'Ana Fulana de Tal', apelido: '', cpf: '' }
 
 const AURORA = { id: 'cm-a', nome: 'Residencial Aurora' }
 
@@ -119,7 +126,7 @@ describe('criar conta (HU01, RN77)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
     await waitFor(() => expect(chamadas(u => u.endsWith('/auth/entrar'))).toHaveLength(1))
     expect(JSON.parse(String(chamadas(u => u.endsWith('/auth/criar-conta'))[0][1]?.body))).toEqual({
-      email: 'ana@exemplo.com', username: 'ana', senha: 'senha-da-ana', confirmacao_senha: 'senha-da-ana', modo: 'pessoal',
+      email: 'ana@exemplo.com', username: 'ana', ...PESSOAIS, senha: 'senha-da-ana', confirmacao_senha: 'senha-da-ana', modo: 'pessoal',
     })
     expect(JSON.parse(String(chamadas(u => u.endsWith('/auth/entrar'))[0][1]?.body))).toEqual({ login: 'ana', senha: 'senha-da-ana' })
     expect(await screen.findByRole('link', { name: 'Início' })).toBeInTheDocument()
@@ -139,7 +146,7 @@ describe('criar conta (HU01, RN77)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
     expect(JSON.parse(String(chamadas(u => u.endsWith('/auth/criar-conta'))[0][1]?.body))).toEqual({
-      email: 'ana@exemplo.com', username: 'ana', senha: 'senha-da-ana', confirmacao_senha: 'senha-da-ana', modo: 'convite', codigo_convite: 'k7pm-29qx',
+      email: 'ana@exemplo.com', username: 'ana', ...PESSOAIS, senha: 'senha-da-ana', confirmacao_senha: 'senha-da-ana', modo: 'convite', codigo_convite: 'k7pm-29qx',
     })
   })
 
@@ -194,7 +201,7 @@ describe('criar conta (HU01, RN77)', () => {
     const [url, init] = chamadas(u => u.endsWith('/auth/criar-conta'))[0]
     expect(String(url)).toMatch(/\/auth\/criar-conta$/)
     expect(JSON.parse(String(init?.body))).toEqual({
-      email: 'ana@exemplo.com', username: 'ana', senha: 'senha-da-ana', confirmacao_senha: 'senha-da-ana', modo: 'comunidade', comunidade_id: 'cm-a',
+      email: 'ana@exemplo.com', username: 'ana', ...PESSOAIS, senha: 'senha-da-ana', confirmacao_senha: 'senha-da-ana', modo: 'comunidade', comunidade_id: 'cm-a',
     })
   })
 
@@ -229,6 +236,52 @@ describe('criar conta (HU01, RN77)', () => {
     montar()
     await preencher(ANA)
     expect(await screen.findByText('Muitas tentativas. Tente novamente mais tarde')).toBeInTheDocument()
+  })
+
+  it('nos 3 modos, nome completo, apelido e CPF vêm logo depois do nome de usuário, com as dicas', async () => {
+    montar()
+    for (const modo of [/Quero controlar/, /Recebi um código/, /Quero entrar numa comunidade/]) {
+      await escolherModo(modo)
+      const campos = screen.getAllByRole('textbox').map(c => c.getAttribute('name'))
+      const i = campos.indexOf('username')
+      expect(campos.slice(i, i + 4)).toEqual(['username', 'nome_completo', 'apelido', 'cpf'])
+    }
+    expect(screen.getByText('Como você quer ser chamado. Sem apelido, usamos o primeiro nome.')).toBeInTheDocument()
+    expect(screen.getByText('Opcional. Só você vê.')).toBeInTheDocument()
+  })
+
+  it('envia apelido e CPF como digitados (RN141, RN143)', async () => {
+    montar()
+    await preencher({ ...ANA, apelido: ' Aninha ', cpf: '123.456.789-09' })
+    await screen.findByRole('heading', { name: 'Entrar' })
+    expect(JSON.parse(String(chamadas(u => u.endsWith('/auth/criar-conta'))[0][1]?.body))).toMatchObject({
+      nome_completo: 'Ana Fulana de Tal', apelido: 'Aninha', cpf: '123.456.789-09',
+    })
+  })
+
+  it('erros de nome completo, apelido e CPF aparecem juntos, como a API manda', async () => {
+    fetchFalso.mockImplementation(async (entrada) =>
+      rotaBusca(String(entrada)) ? json(200, [AURORA]) : json(422, {
+        detail: 'Informe o nome completo',
+        erros: ['Informe o nome completo', 'O apelido deve ter até 30 caracteres', 'CPF inválido'],
+      }))
+    montar()
+    await preencher({ ...ANA, nomeCompleto: undefined })
+    expect(await screen.findByText('Informe o nome completo')).toBeInTheDocument()
+    expect(screen.getByText('O apelido deve ter até 30 caracteres')).toBeInTheDocument()
+    expect(screen.getByText('CPF inválido')).toBeInTheDocument()
+  })
+
+  it('CPF já usado (409) aparece junto com os outros', async () => {
+    fetchFalso.mockImplementation(async (entrada) =>
+      rotaBusca(String(entrada)) ? json(200, [AURORA]) : json(409, {
+        detail: 'Já existe uma conta com este e-mail',
+        erros: ['Já existe uma conta com este e-mail', 'Este CPF já está em uso por outra conta'],
+      }))
+    montar()
+    await preencher({ ...ANA, cpf: '12345678909' })
+    expect(await screen.findByText('Este CPF já está em uso por outra conta')).toBeInTheDocument()
+    expect(screen.getByText('Já existe uma conta com este e-mail')).toBeInTheDocument()
   })
 
   it('nome de usuário já usado', async () => {

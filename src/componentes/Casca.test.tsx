@@ -235,3 +235,27 @@ describe('cartão da conta no rodapé do menu', () => {
     expect(within(lateral).getByRole('button', { name: 'Sair' })).toBeInTheDocument()
   })
 })
+
+describe('cartão da conta no menu (RN141)', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+  const cartao = () => screen.getByRole('link', { name: /Minha conta/ })
+
+  it('sem nome completo mostra o nome de usuário', () => {
+    apiFalsa({})
+    montarLogado('/minhas-comunidades', { ...CONTA_DONO, nome_completo: null, apelido: 'Ignorado' })
+    expect(within(cartao()).getByText('dono')).toHaveClass('usuario')
+  })
+
+  it('com nome completo e apelido mostra o apelido', () => {
+    apiFalsa({})
+    montarLogado('/minhas-comunidades', { ...CONTA_DONO, nome_completo: 'Ana Fulana de Tal', apelido: 'Aninha' })
+    expect(within(cartao()).getByText('Aninha')).toHaveClass('usuario')
+    expect(within(cartao()).queryByText('dono')).not.toBeInTheDocument()
+  })
+
+  it('com nome completo e sem apelido mostra o primeiro nome', () => {
+    apiFalsa({})
+    montarLogado('/minhas-comunidades', { ...CONTA_DONO, nome_completo: '  Ana Fulana de Tal', apelido: null })
+    expect(within(cartao()).getByText('Ana')).toHaveClass('usuario')
+  })
+})
