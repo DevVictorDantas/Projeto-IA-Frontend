@@ -32,6 +32,8 @@ const CAMINHOS = {
   grade: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
   lista: <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />,
   check: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+  // "Sobre": letra i num círculo
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6" /><circle cx="12" cy="7.5" r=".6" /></>,
   comunidade: <><path d="M3 21V10l5-3 5 3v11" /><path d="M13 21V6l4-3 4 3v15" /><path d="M2 21h20" /><path d="M6 13h4M6 17h4M16 9h2M16 13h2M16 17h2" /></>,
 }
 

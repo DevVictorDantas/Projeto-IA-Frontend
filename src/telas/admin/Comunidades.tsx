@@ -47,6 +47,9 @@ export function Comunidades() {
           <Icone nome="mais" />Nova comunidade
         </button>
       </CabecalhoPagina>
+      <p className="nota nota-topo">
+        Crie comunidades e indique quem administra cada uma. Desativar uma comunidade impede o uso, mas guarda os dados.
+      </p>
 
       <section className="cartao tabela" aria-label="Lista de comunidades">
         {lista.erro ? (

@@ -160,3 +160,25 @@ describe('novo empréstimo (HU08)', () => {
     expect(await within(janela).findByText('Nenhum objeto disponível para empréstimo.')).toBeInTheDocument()
   })
 })
+
+describe('legenda das situações e ajuda da tolerância (avaliação de usabilidade de 22/12)', () => {
+  it('a legenda explica "em aberto", "encerrado" e "cancelado" junto do filtro', async () => {
+    apiFalsa({ 'GET /emprestimos': { corpo: LISTA } })
+    montarLogado('/emprestimos')
+    await screen.findByRole('button', { name: 'Zelda' })
+    expect(document.querySelector('.barra-filtros .legenda-situacoes')).toHaveTextContent(
+      'Em aberto = Vigente ou Atrasado. Encerrado = Devolvido ou Não devolvido. Cancelado = registrado por engano.',
+    )
+  })
+
+  it('"Vigente (tolerância)" traz a ajuda no title e em texto para leitor de tela', async () => {
+    const tolerancia = item({ id: 'e7', texto_prazo: 'Prazo venceu em 15/11/2026 — sem atraso até 17/11/2026' })
+    apiFalsa({ 'GET /emprestimos': { corpo: { ...LISTA, itens: [tolerancia] } } })
+    montarLogado('/emprestimos')
+    const linha = (await screen.findByRole('button', { name: 'Dom Casmurro' })).closest('tr')!
+    const tag = linha.querySelector('.tag.tolerancia')!
+    expect(tag).toHaveAttribute('title', 'Passou da data limite, mas ainda dentro dos dias de tolerância')
+    expect(tag).toHaveTextContent('Vigente (tolerância) — Passou da data limite, mas ainda dentro dos dias de tolerância')
+    expect(tag.querySelector('.sr')).not.toBeNull()
+  })
+})

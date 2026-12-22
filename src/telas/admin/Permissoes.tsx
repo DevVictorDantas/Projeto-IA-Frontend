@@ -133,6 +133,7 @@ export function Permissoes() {
         Papéis da comunidade <strong>{atual?.nome}</strong>: marque o que cada um pode fazer em cada módulo. <strong>Exclusivo dono</strong> marcado: o papel também vê e altera
         os dados das outras contas da comunidade; desmarcado: só os da própria conta. As mudanças valem na próxima ação de cada conta
         e só são gravadas ao clicar em <strong>Salvar perfil</strong>. Aprovar membros e mudar permissões é sempre do administrador.
+        Nas telas de dados, o administrador escolhe um membro em <strong>Trabalhando na conta</strong> e age em nome dele.
       </p>
       {todas.erro && <div className="aviso erro" role="alert">{todas.erro[0]}</div>}
       {!todas.dados && !todas.erro && <div className="cartao"><Esqueleto linhas={5} /></div>}

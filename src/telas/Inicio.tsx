@@ -149,7 +149,10 @@ export function Inicio() {
           <p className="nota">O painel é calculado quando a tela é aberta ou recarregada (RN44).</p>
         </>
       )}
-      <PedidosRecebidos consulta="situacao=Pendente" titulo="Pedidos para os seus objetos" id="t-pedidos" />
+      <PedidosRecebidos
+        consulta="situacao=Pendente" titulo="Pedidos para os seus objetos" id="t-pedidos"
+        aoRegistrar={() => { painel.recarregar(); abertos.recarregar() }}
+      />
       <EmprestimosEmAberto lista={abertos} />
       {novo && <ModalNovoEmprestimo aoFechar={() => setNovo(false)} />}
     </>

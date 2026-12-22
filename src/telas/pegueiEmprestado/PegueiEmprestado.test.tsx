@@ -2,7 +2,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, PARTICIPACOES_ADMIN, CONTA_DONO, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+import { CONTA_ADMIN, CONTA_CONVIDADO, PARTICIPACOES_ADMIN, CONTA_DONO, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
 import { lerComunidade } from '../../api/cliente'
 import { limparFotos } from '../../util/fotos'
 import { DEVOLVIDO, SEM_LIGACAO, lista, pegado } from './exemplos'
@@ -247,5 +247,42 @@ describe('Peguei emprestado — detalhe e devolução informada', () => {
     montarLogado('/peguei-emprestado/p1', CONTA_DONO)
     expect(await screen.findByText('O dono não confirmou a devolução informada em 02/12/2026')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Informar devolução' })).toBeInTheDocument()
+  })
+})
+
+describe('Peguei emprestado — ajuda (avaliação de usabilidade de 22/12)', () => {
+  beforeEach(() => limparFotos())
+  afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+
+  it('legenda das situações, sem a parte de Cancelado', async () => {
+    apiFalsa({ 'GET /peguei-emprestado': { corpo: lista() } })
+    montarLogado('/peguei-emprestado', CONTA_DONO)
+    await screen.findByRole('region', { name: 'Em aberto' })
+    const legenda = document.querySelector('.legenda-situacoes')!
+    expect(legenda).toHaveTextContent('Em aberto = Vigente ou Atrasado. Encerrado = Devolvido ou Não devolvido.')
+    expect(legenda).not.toHaveTextContent('Cancelado')
+  })
+
+  it('membro não vê o "Como funciona"', async () => {
+    apiFalsa({ 'GET /peguei-emprestado': { corpo: lista() } })
+    montarLogado('/peguei-emprestado', CONTA_DONO)
+    await screen.findByRole('region', { name: 'Em aberto' })
+    expect(screen.queryByRole('region', { name: 'Como funciona' })).not.toBeInTheDocument()
+  })
+
+  it('convidado vê o "Como funciona"; "Ocultar" fica guardado por conta e comunidade', async () => {
+    apiFalsa({ 'GET /peguei-emprestado': { corpo: lista() } })
+    const { unmount } = montarLogado('/peguei-emprestado', CONTA_CONVIDADO)
+    const cartao = await screen.findByRole('region', { name: 'Como funciona' })
+    expect(cartao).toHaveTextContent('Aqui aparece o que você pegou emprestado de quem te convidou.')
+    expect(cartao).toHaveTextContent('"Informar devolução"')
+    expect(cartao).toHaveTextContent('"Tenho um código"')
+    await userEvent.click(within(cartao).getByRole('button', { name: 'Ocultar' }))
+    expect(screen.queryByRole('region', { name: 'Como funciona' })).not.toBeInTheDocument()
+    expect(localStorage.getItem('empresta-ai:como-funciona-oculto:c-conv:cm-v')).toBe('1')
+    unmount()
+    montarLogado('/peguei-emprestado', CONTA_CONVIDADO)
+    await screen.findByRole('region', { name: 'Em aberto' })
+    expect(screen.queryByRole('region', { name: 'Como funciona' })).not.toBeInTheDocument()
   })
 })

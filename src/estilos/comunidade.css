@@ -45,16 +45,25 @@
 .lista-pedidos .pedido .corpo { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1 1 200px; }
 .lista-pedidos .pedido .objeto { font-weight: 600; overflow-wrap: anywhere; }
 .lista-pedidos .pedido .foto-objeto.mini { width: 64px; flex: none; }
+/* Recado de quem pediu (RN116), entre aspas */
+.lista-pedidos .recado-pedido { font-style: italic; overflow-wrap: anywhere; white-space: pre-line; }
 .lista-pedidos .suave { color: var(--suave); font-size: 14px; }
 .lista-pedidos .situacao-linha { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .lista-pedidos .pedido.cartao { padding: 14px 18px; margin: 0; }
 .lista-pedidos .pedido-aberto.cartao { border-left: 4px solid var(--ambar); }
 .botoes-pedido { display: flex; gap: 8px; flex-wrap: wrap; }
 .botoes-pedido button svg.ic { width: 18px; height: 18px; }
+.botoes-pedido.emprestimo-do-pedido { align-items: center; gap: 4px 12px; }
+.botoes-pedido .nota-aprovar { align-self: center; }
+.lista-pedidos .situacao-recebido { font-size: 14px; }
 .tag.pedido-pendente { background: var(--ambar-bg); color: var(--ambar); }
 .tag.pedido-aprovado { background: var(--verde-bg); color: var(--verde); }
 .tag.pedido-recusado { background: var(--vermelho-bg); color: var(--vermelho); }
 .pedidos-recebidos { margin-top: 28px; }
+/* Janela "Quero pegar" (RN112): frase de ajuda e contador do recado */
+.ajuda-pedido { margin: 0 0 14px; padding: 10px 14px; border-radius: var(--raio-p); background: var(--azul-claro-2);
+                color: var(--texto); font-size: 14px; line-height: 1.45; }
+.contador-recado { margin: -10px 0 14px; text-align: right; font-variant-numeric: tabular-nums; }
 .pedidos-recebidos h2 { margin-bottom: 14px; }
 @media (max-width: 760px) {
   .pedidos-recebidos { margin-top: 20px; }

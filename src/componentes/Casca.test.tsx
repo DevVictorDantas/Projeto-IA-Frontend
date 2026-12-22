@@ -111,7 +111,7 @@ describe('seletor de comunidade', () => {
     montarLogado('/configuracoes', CONTA_MEMBRO_2C)
     expect(nomesDoMenu()).toContain('Emprestei')
     await userEvent.selectOptions(screen.getByLabelText('Comunidade'), 'cm-b')
-    expect(nomesDoMenu()).toEqual(['Meus objetos', 'Explorar comunidade', 'Contatos', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Meus objetos', 'Explorar comunidade', 'Contatos', 'Minhas comunidades', 'Sobre'])
   })
 })
 
@@ -130,13 +130,13 @@ describe('menu pelos módulos da comunidade e pelo papel', () => {
   it('membro vê o menu de hoje mais "Minhas comunidades", sem Membros, Comunidades nem Contas', () => {
     apiFalsa({})
     montarLogado('/configuracoes', CONTA_DONO)
-    expect(nomesDoMenu()).toEqual(['Início', 'Meus objetos', 'Explorar comunidade', 'Contatos', 'Emprestei', 'Configurações', 'Peguei emprestado', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Início', 'Meus objetos', 'Explorar comunidade', 'Contatos', 'Emprestei', 'Configurações', 'Peguei emprestado', 'Minhas comunidades', 'Sobre'])
   })
 
   it('módulo sem permissão de consultar some do menu', () => {
     apiFalsa({})
     montarLogado('/configuracoes', { ...CONTA_DONO, comunidades: [{ ...COMUNIDADE_A, modulos: ['objetos', 'pontos_facultativos'] }] })
-    expect(nomesDoMenu()).toEqual(['Meus objetos', 'Explorar comunidade', 'Configurações', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Meus objetos', 'Explorar comunidade', 'Configurações', 'Minhas comunidades', 'Sobre'])
   })
 
   it('administrador da comunidade vê "Membros", mas não "Comunidades" nem "Contas"', async () => {
@@ -165,7 +165,7 @@ describe('menu pelos módulos da comunidade e pelo papel', () => {
     apiFalsa({})
     montarLogado('/objetos', CONTA_SEM_COMUNIDADE)
     expect(await screen.findByRole('heading', { level: 1, name: 'Minhas comunidades' })).toBeInTheDocument()
-    expect(nomesDoMenu()).toEqual(['Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Minhas comunidades', 'Sobre'])
   })
 
   it('"/membros" é só de administrador', () => {
@@ -181,7 +181,7 @@ describe('uso pessoal e convidado', () => {
   it('uso pessoal: sem "Explorar comunidade", Membros, Permissões nem "Trabalhando na conta"', async () => {
     apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES_ADMIN } })
     montarLogado('/objetos', CONTA_PESSOAL)
-    expect(nomesDoMenu()).toEqual(['Início', 'Meus objetos', 'Contatos', 'Emprestei', 'Configurações', 'Peguei emprestado', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Início', 'Meus objetos', 'Contatos', 'Emprestei', 'Configurações', 'Peguei emprestado', 'Minhas comunidades', 'Sobre'])
     await waitFor(() => expect(screen.queryByText('Carregando…')).not.toBeInTheDocument())
     expect(screen.queryByLabelText('Trabalhando na conta')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Comunidade')).not.toBeInTheDocument()
@@ -198,7 +198,7 @@ describe('uso pessoal e convidado', () => {
     apiFalsa({ 'GET /peguei-emprestado': { corpo: PEGUEI_VAZIO } })
     montarLogado('/', CONTA_CONVIDADO)
     expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
-    expect(nomesDoMenu()).toEqual(['Peguei emprestado', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Peguei emprestado', 'Minhas comunidades', 'Sobre'])
   })
 
   it('convidado: rotas dos outros módulos levam para "Peguei emprestado"', async () => {
@@ -219,7 +219,7 @@ describe('uso pessoal e convidado', () => {
     montarLogado('/objetos', { ...CONTA_DONO, comunidades: [COMUNIDADE_A, COMUNIDADE_CONVIDADO] })
     await userEvent.selectOptions(screen.getByLabelText('Comunidade'), 'cm-v')
     expect(await screen.findByRole('heading', { level: 1, name: 'Peguei emprestado' })).toBeInTheDocument()
-    expect(nomesDoMenu()).toEqual(['Peguei emprestado', 'Minhas comunidades'])
+    expect(nomesDoMenu()).toEqual(['Peguei emprestado', 'Minhas comunidades', 'Sobre'])
   })
 })
 
@@ -257,5 +257,19 @@ describe('cartão da conta no menu (RN141)', () => {
     apiFalsa({})
     montarLogado('/minhas-comunidades', { ...CONTA_DONO, nome_completo: '  Ana Fulana de Tal', apelido: null })
     expect(within(cartao()).getByText('Ana')).toHaveClass('usuario')
+  })
+})
+
+describe('dica de "Trabalhando na conta" (avaliação de usabilidade de 22/12)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); sessionStorage.removeItem('emprestaAi.contaTrabalho') })
+
+  it('na própria conta, convida a escolher; em outra conta, diz em nome de quem se age', async () => {
+    apiFalsa({ 'GET /participacoes': { corpo: PARTICIPACOES } })
+    montarLogado('/configuracoes', CONTA_ADMIN)
+    await screen.findByRole('option', { name: 'victor@exemplo.com' })
+    const seletor = screen.getByLabelText('Trabalhando na conta')
+    expect(seletor).toHaveAccessibleDescription('Escolha um membro para ver e cuidar dos dados dele.')
+    await userEvent.selectOptions(seletor, 'c-victor')
+    expect(screen.getByLabelText('Trabalhando na conta')).toHaveAccessibleDescription('Você está agindo em nome de victor@exemplo.com.')
   })
 })

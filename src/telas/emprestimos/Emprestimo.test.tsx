@@ -367,3 +367,38 @@ describe('frases de ajuda nas janelas (D71)', () => {
     expect(within(screen.getByRole('dialog')).getByText(frase)).toHaveClass('ajuda-modal')
   })
 })
+
+describe('avisos pelo WhatsApp do empréstimo (RN150)', () => {
+  it('lista os avisos com para quem foi, sem telefone, e usa ?conta= do administrador', async () => {
+    const pedidos = apiFalsa({
+      'GET /participacoes': { corpo: PARTICIPACOES_ADMIN },
+      'GET /emprestimos/e1': { corpo: detalhe() },
+      'GET /emprestimos/e1/avisos-whatsapp': {
+        corpo: {
+          itens: [
+            { id: 2, evento: 'lembrete_prazo', papel: 'quem_pegou', texto: 'Lembrete: Dom Casmurro vence em 2 dias (17/11/2026).\nResponda MENU para ver as opções.', situacao: 'Enviada', criada_em: '2026-11-15T12:00:00Z', enviada_em: '2026-11-15T12:00:05Z', erro: null },
+            { id: 1, evento: 'emprestimo_registrado', papel: 'dono', texto: 'Empréstimo registrado: Dom Casmurro', situacao: 'Pendente', criada_em: '2026-11-02T13:00:00Z', enviada_em: null, erro: null },
+          ],
+        },
+      },
+    })
+    montarLogado('/emprestimos/e1', CONTA_ADMIN)
+    const titulo = await screen.findByRole('heading', { level: 2, name: 'Avisos pelo WhatsApp' })
+    const cartao = titulo.closest('section')!
+    const itens = within(cartao).getAllByRole('listitem')
+    expect(itens[0]).toHaveTextContent('15/11/2026 às 09:00 · Para: Quem pegou')
+    expect(within(itens[0]).getByText('Lembrete: Dom Casmurro vence em 2 dias (17/11/2026).')).toBeInTheDocument()
+    expect(within(itens[0]).getByText('Enviada')).toBeInTheDocument()
+    expect(itens[1]).toHaveTextContent('Para: Você')
+    expect(within(itens[1]).getByText('Aguardando')).toBeInTheDocument()
+    const pedido = pedidos.find(p => p.caminho === '/emprestimos/e1/avisos-whatsapp')!
+    expect(pedido.query.get('conta')).toBe('c-admin')
+  })
+
+  it('sem avisos (ou rota indisponível), o cartão não aparece', async () => {
+    await abrir({ 'GET /emprestimos/e1': { corpo: detalhe() }, 'GET /emprestimos/e1/avisos-whatsapp': { corpo: { itens: [] } } })
+    await screen.findByRole('heading', { name: 'Renovações' })
+    expect(screen.queryByRole('heading', { name: 'Avisos pelo WhatsApp' })).not.toBeInTheDocument()
+  })
+})
+

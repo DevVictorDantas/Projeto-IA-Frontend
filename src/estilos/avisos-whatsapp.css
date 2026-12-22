@@ -1,0 +1,11 @@
+/* Avisos pelo WhatsApp (RN150): lista em "Minha conta" e no detalhe do empréstimo */
+.lista-avisos-whatsapp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lista-avisos-whatsapp li { padding: 10px 0; border-top: 1px solid var(--borda); min-width: 0; }
+.lista-avisos-whatsapp li:first-child { border-top: none; padding-top: 0; }
+.aviso-whatsapp-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.aviso-whatsapp-quando { color: var(--suave); font-size: 13px; }
+.aviso-whatsapp-texto { margin: 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.tag.aviso-enviada { background: var(--verde-bg); color: var(--verde); }
+.tag.aviso-pendente { background: var(--ambar-bg); color: var(--ambar); }
+.tag.aviso-falhou { background: var(--vermelho-bg); color: var(--vermelho); cursor: help; }
+.nota-canal { margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--ambar); background: var(--ambar-bg); color: var(--ambar); border-radius: var(--raio-p); font-size: 14px; }

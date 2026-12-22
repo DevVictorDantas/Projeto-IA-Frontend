@@ -52,6 +52,10 @@ export function Membros() {
         titulo="Membros"
         subtitulo={atual ? <>Cadastros, papéis e situação de quem participa de <strong>{atual.nome}</strong></> : undefined}
       />
+      <p className="nota nota-topo">
+        Aprove ou recuse quem pediu para entrar, troque o papel (administrador ou membro) e suspenda quem não deve mais
+        participar — quem foi suspenso pode ser reativado depois.
+      </p>
       {lista.erro ? (
         <p className="vazio" role="alert">{lista.erro[0]}</p>
       ) : !lista.dados ? (

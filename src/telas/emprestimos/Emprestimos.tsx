@@ -8,6 +8,7 @@ import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import { formatarData } from '../../util/datas'
 import { useDados } from '../../util/useDados'
 import { caminhoLista, guardarFiltro, lerFiltro } from './filtro'
+import { LegendaSituacoes } from './LegendaSituacoes'
 import { ModalNovoEmprestimo } from './ModalNovoEmprestimo'
 import { TagSituacao } from './TagSituacao'
 import { SITUACOES, type ListaEmprestimos, type SituacaoFiltro } from './tipos'
@@ -56,6 +57,7 @@ export function Emprestimos() {
               </label>
             ))}
           </fieldset>
+          <LegendaSituacoes />
         </form>
         {lista.erro && <div className="vazio"><ListaErros erros={lista.erro} /></div>}
         {!lista.dados && !lista.erro && <div className="esqueleto-lista"><Esqueleto linhas={4} /></div>}

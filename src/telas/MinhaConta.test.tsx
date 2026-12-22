@@ -229,4 +229,75 @@ describe('Minha conta (telefone e avisos pelo WhatsApp)', () => {
       expect(within(c).queryByText('CPF inválido')).not.toBeInTheDocument()
     })
   })
+
+  describe('canal e últimos avisos (RN149, RN150)', () => {
+    const AVISOS = {
+      itens: [
+        { id: 3, evento: 'lembrete_prazo', texto: 'Lembrete: Dom Casmurro, que victor te emprestou, vence em 2 dias (17/11/2026).\nResponda MENU para ver as opções.', situacao: 'Falhou', criada_em: '2026-11-15T12:00:00Z', enviada_em: null, erro: 'WAHA respondeu 500' },
+        { id: 2, evento: 'emprestimo_registrado', texto: 'Empréstimo registrado: Dom Casmurro\nVeja: http://x', situacao: 'Enviada', criada_em: '2026-11-02T13:05:00Z', enviada_em: '2026-11-02T13:05:10Z', erro: null },
+        { id: 1, evento: 'pedido_recebido', texto: 'Pedido novo', situacao: 'Pendente', criada_em: '2026-11-01T10:00:00Z', enviada_em: null, erro: null },
+      ],
+    }
+    const cartaoAvisos = async () => (await screen.findByRole('heading', { level: 2, name: 'Avisos pelo WhatsApp' })).closest('section')!
+
+    it.each([
+      ['fora', 'Os avisos pelo WhatsApp estão fora do ar no momento. As mensagens ficam guardadas e saem quando o canal voltar.'],
+      ['pausado', 'Os envios pelo WhatsApp estão pausados por alguns minutos para evitar bloqueio.'],
+      ['desligado', 'Os avisos pelo WhatsApp não estão ligados neste servidor.'],
+    ])('canal %s: mostra a nota', async (canal, nota) => {
+      apiFalsa({
+        'GET /auth/eu': { corpo: COM_TELEFONE },
+        'GET /whatsapp/situacao': { corpo: { modo: 'waha', canal, desde: null } },
+        'GET /auth/eu/avisos-whatsapp': { corpo: { itens: [] } },
+      })
+      montarLogado('/minha-conta')
+      expect(await within(await cartaoAvisos()).findByText(nota)).toBeInTheDocument()
+    })
+
+    it('canal ok: sem nota; a ajuda cita os lembretes; lista vazia diz "Nenhum aviso ainda."', async () => {
+      const pedidos = apiFalsa({
+        'GET /auth/eu': { corpo: COM_TELEFONE },
+        'GET /whatsapp/situacao': { corpo: { modo: 'waha', canal: 'ok', desde: null } },
+        'GET /auth/eu/avisos-whatsapp': { corpo: { itens: [] } },
+      })
+      montarLogado('/minha-conta')
+      const c = await cartaoAvisos()
+      expect(await within(c).findByText('Nenhum aviso ainda.')).toBeInTheDocument()
+      expect(within(c).queryByRole('note')).not.toBeInTheDocument()
+      expect(within(c).getByText(/um lembrete 2 dias antes do prazo e se atrasar/)).toBeInTheDocument()
+      expect(within(c).getByRole('heading', { level: 3, name: 'Últimos avisos para o seu número' })).toBeInTheDocument()
+      expect(pedidos.find(p => p.caminho === '/auth/eu/avisos-whatsapp')).toBeDefined()
+    })
+
+    it('lista os avisos com data e hora de Brasília, a primeira linha e a situação por texto', async () => {
+      apiFalsa({
+        'GET /auth/eu': { corpo: COM_TELEFONE },
+        'GET /whatsapp/situacao': { corpo: { modo: 'simulador', canal: 'ok', desde: null } },
+        'GET /auth/eu/avisos-whatsapp': { corpo: AVISOS },
+      })
+      montarLogado('/minha-conta')
+      const c = await cartaoAvisos()
+      const itens = await within(c).findAllByRole('listitem')
+      expect(itens).toHaveLength(3)
+      expect(within(itens[0]).getByText('15/11/2026 às 09:00')).toBeInTheDocument()
+      expect(within(itens[0]).getByText('Lembrete: Dom Casmurro, que victor te emprestou, vence em 2 dias (17/11/2026).')).toBeInTheDocument()
+      expect(within(itens[0]).queryByText(/Responda MENU/)).not.toBeInTheDocument()
+      const falhou = within(itens[0]).getByText(/Não entregue/)
+      expect(falhou).toHaveAttribute('title', 'WAHA respondeu 500')
+      expect(falhou).toHaveTextContent('Não entregue — WAHA respondeu 500')
+      expect(within(itens[1]).getByText('Enviada')).toBeInTheDocument()
+      expect(within(itens[2]).getByText('Aguardando')).toBeInTheDocument()
+    })
+
+    it('situação do canal indisponível: a tela abre normalmente, sem nota', async () => {
+      apiFalsa({
+        'GET /auth/eu': { corpo: COM_TELEFONE },
+        'GET /auth/eu/avisos-whatsapp': { corpo: { itens: [] } },
+      })
+      montarLogado('/minha-conta')
+      const c = await cartaoAvisos()
+      await within(c).findByText('Nenhum aviso ainda.')
+      expect(within(c).queryByRole('note')).not.toBeInTheDocument()
+    })
+  })
 })

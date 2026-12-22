@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ErroApi, MSG_SEM_SERVIDOR, api } from '../api/cliente'
+import { ListaAvisos, type ListaAvisosWhatsapp } from '../componentes/AvisosWhatsapp'
 import { ListaErros } from '../componentes/Modal'
 import { Avatar, CabecalhoPagina, Esqueleto } from '../componentes/Visual'
 import { useAviso } from '../contexto/aviso'
@@ -11,6 +12,31 @@ import { useDados } from '../util/useDados'
 
 const MSG_SALVO = 'Dados salvos'
 const MSG_SENHA_ALTERADA = 'Senha alterada. As outras sessões abertas da sua conta foram encerradas.'
+
+/** GET /whatsapp/situacao (RN149): situação do canal de avisos neste servidor. */
+type SituacaoCanal = { modo: 'desligado' | 'simulador' | 'waha'; canal: 'desligado' | 'ok' | 'fora' | 'pausado'; desde: string | null }
+
+/** Nota sobre o canal (RN149); com o canal funcionando, nada. */
+const NOTA_CANAL: Record<SituacaoCanal['canal'], string | null> = {
+  ok: null,
+  fora: 'Os avisos pelo WhatsApp estão fora do ar no momento. As mensagens ficam guardadas e saem quando o canal voltar.',
+  pausado: 'Os envios pelo WhatsApp estão pausados por alguns minutos para evitar bloqueio.',
+  desligado: 'Os avisos pelo WhatsApp não estão ligados neste servidor.',
+}
+
+/** "Últimos avisos para o seu número" (RN150): GET /auth/eu/avisos-whatsapp, os 20 mais recentes. */
+function UltimosAvisos() {
+  const avisos = useDados<ListaAvisosWhatsapp>('/auth/eu/avisos-whatsapp')
+  return (
+    <div className="ultimos-avisos">
+      <h3 id="titulo-ultimos-avisos">Últimos avisos para o seu número</h3>
+      {avisos.erro && <ListaErros erros={avisos.erro} />}
+      {avisos.dados && (avisos.dados.itens.length
+        ? <ListaAvisos itens={avisos.dados.itens} />
+        : <p className="vazio">Nenhum aviso ainda.</p>)}
+    </div>
+  )
+}
 
 /** Cartão "Alterar senha" (HU40, RN140): POST /auth/senha com a senha atual. A sessão desta tela
  * continua (o token novo chega em X-Token, como em qualquer resposta); as outras acabam. */
@@ -144,6 +170,8 @@ export function MinhaConta() {
   const { atualizarConta } = useSessao()
   const avisar = useAviso()
   const eu = useDados<Conta>('/auth/eu')
+  const situacao = useDados<SituacaoCanal>('/whatsapp/situacao')
+  const notaCanal = situacao.dados ? NOTA_CANAL[situacao.dados.canal] ?? null : null
   const [erros, setErros] = useState<string[]>([])
   const [enviando, setEnviando] = useState(false)
   // Conta devolvida pelo último salvamento; vale mais que a carregada.
@@ -197,9 +225,11 @@ export function MinhaConta() {
             <DadosPessoais conta={conta} aoSalvar={guardar} />
             <section className="cartao" aria-labelledby="titulo-avisos">
               <h2 id="titulo-avisos">Avisos pelo WhatsApp</h2>
+              {notaCanal && <p className="nota-canal" role="note">{notaCanal}</p>}
               <p className="dica">
                 Com os avisos ligados, você recebe uma mensagem quando um empréstimo seu é registrado, renovado, devolvido ou
-                cancelado, e quando alguém pede um objeto seu. Responda MENU para ver as opções e SAIR para parar de receber.
+                cancelado, quando alguém pede um objeto seu, e um lembrete 2 dias antes do prazo e se atrasar (das 9h às 20h).
+                Responda MENU para ver as opções e SAIR para parar de receber.
               </p>
               {/* key: depois de salvar, o formulário mostra o que a API guardou */}
               <form key={`${conta.telefone ?? ''}|${conta.avisos_whatsapp ?? false}`} onSubmit={enviar} noValidate>
@@ -223,6 +253,7 @@ export function MinhaConta() {
                   <button type="submit" className="prim" disabled={enviando}>{enviando ? 'Salvando…' : 'Salvar'}</button>
                 </div>
               </form>
+              <UltimosAvisos />
             </section>
             <AlterarSenha />
           </div>

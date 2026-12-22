@@ -1,10 +1,12 @@
-// "Primeiros passos" no Início (D71, revisão de intuitividade de 02/12/2026): guia de 3 etapas para quem está começando.
+// "Primeiros passos" no Início (D71, revisão de intuitividade de 02/12/2026): guia de etapas para quem está começando.
+// Em comunidade (não uso pessoal), a 1ª etapa é "Veja o que a comunidade empresta" (avaliação de usabilidade de 22/12).
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icone } from '../componentes/Icone'
 import { useComunidade } from '../contexto/comunidade'
 import { useContaTrabalho } from '../contexto/contaTrabalho'
 import { podeConsultar, useSessao } from '../sessao/contexto'
+import { chaveOculto, guardarOculto, lerOculto } from '../util/ocultar'
 import type { Dados } from '../util/useDados'
 import { useDados } from '../util/useDados'
 import type { ListaContatos } from './contatos/tipos'
@@ -12,16 +14,6 @@ import type { ListaEmprestimos } from './emprestimos/tipos'
 
 type Lista = { itens?: unknown[] }
 
-/** O "Ocultar" vale por conta e por comunidade; localStorage pode falhar (modo privado etc.), então tudo em try/catch. */
-function chaveOculto(conta: string, comunidade: string) {
-  return `empresta-ai:primeiros-passos-ocultos:${conta}:${comunidade}`
-}
-function lerOculto(chave: string) {
-  try { return localStorage.getItem(chave) === '1' } catch { return false }
-}
-function guardarOculto(chave: string) {
-  try { localStorage.setItem(chave, '1') } catch { /* sem armazenamento: some só até recarregar */ }
-}
 
 type Etapa = { numero: number; titulo: string; feita: boolean; acao: ReactNode }
 
@@ -40,7 +32,7 @@ export function PrimeirosPassos({ abertos, aoNovoEmprestimo }: {
   const { comConta } = useContaTrabalho()
   const [, setVersao] = useState(0)
 
-  const chave = conta && atual ? chaveOculto(conta.id, atual.id) : null
+  const chave = conta && atual ? chaveOculto('primeiros-passos-ocultos', conta.id, atual.id) : null
   // Convidado não vê; e só quem consulta empréstimos e objetos.
   const permitido = !!atual && !atual.convidado && podeConsultar(atual, 'emprestimos') && podeConsultar(atual, 'objetos')
   const oculto = chave === null || lerOculto(chave)
@@ -55,24 +47,38 @@ export function PrimeirosPassos({ abertos, aoNovoEmprestimo }: {
 
   const comContatos = podeConsultar(atual, 'contatos')
   const contatos = useDados<ListaContatos>(mostrar && comContatos ? comConta('/contatos') : null)
+  // Vitrine: mesma regra do menu "Explorar comunidade" (comunidade de verdade, não uso pessoal nem convidado).
+  // Os pedidos são sempre da conta da sessão (como na tela da vitrine), sem `?conta=`.
+  const comVitrine = !!atual && !atual.pessoal && !atual.convidado
+  const meusPedidos = useDados<Lista>(mostrar && comVitrine ? '/pedidos/meus' : null)
 
   if (!mostrar || chave === null) return null
   if (comContatos && !contatos.dados && !contatos.erro) return null  // espera os contatos para não piscar
+  if (comVitrine && !meusPedidos.dados && !meusPedidos.erro) return null  // idem para os pedidos
 
-  const etapas: Etapa[] = [
-    { numero: 1, titulo: 'Cadastre um objeto', feita: temObjeto, acao: <Link className="link" to="/objetos">Ir para Meus objetos</Link> },
+  const passos: Omit<Etapa, 'numero'>[] = []
+  if (comVitrine) {
+    passos.push({
+      titulo: 'Veja o que a comunidade empresta',
+      feita: (meusPedidos.dados?.itens?.length ?? 0) > 0,
+      acao: <Link className="link" to="/comunidade">Ir para Explorar comunidade</Link>,
+    })
+  }
+  passos.push(
+    { titulo: 'Cadastre um objeto', feita: temObjeto, acao: <Link className="link" to="/objetos">Ir para Meus objetos</Link> },
     {
-      numero: 2, titulo: 'Registre um empréstimo', feita: temEmprestimo,
+      titulo: 'Registre um empréstimo', feita: temEmprestimo,
       acao: <button type="button" className="link" onClick={aoNovoEmprestimo}>Novo empréstimo</button>,
     },
-  ]
+  )
   if (comContatos) {
-    etapas.push({
-      numero: 3, titulo: 'Convide quem pegou emprestado',
+    passos.push({
+      titulo: 'Convide quem pegou emprestado',
       feita: (contatos.dados?.itens ?? []).some(k => k.usa_o_sistema),
       acao: <Link className="link" to="/contatos">Ir para Contatos</Link>,
     })
   }
+  const etapas: Etapa[] = passos.map((p, i) => ({ ...p, numero: i + 1 }))
   const feitas = etapas.filter(e => e.feita).length
 
   return (

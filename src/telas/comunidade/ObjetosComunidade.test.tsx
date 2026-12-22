@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_DONO, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
+import { COMUNIDADE_B, CONTA_DONO, apiFalsa, montarLogado, type Pedido } from '../../test/apiFalsa'
 import type { ItemVitrine } from './tipos'
 
 const base: ItemVitrine = {
@@ -59,15 +59,51 @@ describe('Explorar comunidade', () => {
     expect(within(cartao('Martelo')).getByRole('button', { name: 'Quero pegar Martelo' })).toBeInTheDocument()
   })
 
-  it('"Quero pegar" envia o pedido e recarrega', async () => {
+  it('"Quero pegar" abre a janela, envia dias e recado e recarrega', async () => {
     const pedidos = apiFalsa(rotas({
-      'POST /comunidade/objetos/o1/pedidos': { status: 201, corpo: { id: 'p1', situacao: 'Pendente' } },
+      'POST /comunidade/objetos/o1/pedidos': { status: 201, corpo: { id: 'p1', situacao: 'Pendente', dias: 7, recado: 'Devolvo limpa' } },
     }))
     montarLogado('/comunidade')
     await userEvent.click(await screen.findByRole('button', { name: 'Quero pegar Furadeira' }))
+    const janela = screen.getByRole('dialog', { name: 'Quero pegar — Furadeira' })
+    expect(janela).toHaveTextContent('O pedido mostra seu interesse: o dono decide se aprova e combina a entrega com você.')
+    const dias = within(janela).getByLabelText('Por quantos dias você quer usar?')
+    expect(dias).toHaveAttribute('type', 'number')
+    expect(dias).toHaveAttribute('min', '1')
+    expect(dias).toHaveAttribute('max', '365')
+    const recado = within(janela).getByLabelText('Recado para o dono (opcional)')
+    expect(recado).toHaveAttribute('maxLength', '200')
+    expect(janela).toHaveTextContent('0/200')
+    await userEvent.type(dias, '7')
+    await userEvent.type(recado, 'Devolvo limpa')
+    expect(janela).toHaveTextContent('13/200')
+    const antes = pedidos.filter(p => p.caminho === '/pedidos/meus').length
+    await userEvent.click(within(janela).getByRole('button', { name: 'Enviar pedido' }))
     expect(await screen.findByText('Pedido enviado para ana.')).toBeInTheDocument()
-    expect(pedidos.some(p => p.metodo === 'POST' && p.caminho === '/comunidade/objetos/o1/pedidos')).toBe(true)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    const post = pedidos.find(p => p.metodo === 'POST' && p.caminho === '/comunidade/objetos/o1/pedidos')!
+    expect(post.corpo).toEqual({ dias: 7, recado: 'Devolvo limpa' })
     await waitFor(() => expect(pedidos.filter(p => p.caminho === '/comunidade/objetos').length).toBeGreaterThan(1))
+    await waitFor(() => expect(pedidos.filter(p => p.caminho === '/pedidos/meus').length).toBeGreaterThan(antes))
+  })
+
+  it('a janela mostra os erros da API e "Voltar" fecha sem enviar', async () => {
+    const pedidos = apiFalsa(rotas({
+      'POST /comunidade/objetos/o1/pedidos': {
+        status: 422,
+        corpo: { detail: 'Informe por quantos dias quer usar', erros: ['Informe por quantos dias quer usar'] },
+      },
+    }))
+    montarLogado('/comunidade')
+    await userEvent.click(await screen.findByRole('button', { name: 'Quero pegar Furadeira' }))
+    const janela = screen.getByRole('dialog', { name: 'Quero pegar — Furadeira' })
+    await userEvent.click(within(janela).getByRole('button', { name: 'Enviar pedido' }))
+    expect(await within(janela).findByText('Informe por quantos dias quer usar')).toBeInTheDocument()
+    expect(pedidos.find(p => p.metodo === 'POST')!.corpo).toEqual({ dias: '', recado: '' })
+    expect(screen.queryByText('Pedido enviado para ana.')).not.toBeInTheDocument()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Voltar' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(pedidos.filter(p => p.metodo === 'POST')).toHaveLength(1)
   })
 
   it('cancelar pedido pendente e mostrar erro da API', async () => {
@@ -108,18 +144,64 @@ describe('Explorar comunidade', () => {
       'GET /pedidos/meus': { corpo: { itens: [{
         id: 'p9', situacao: 'Pendente', pedido_em: '2026-12-01T12:00:00Z', respondido_em: null,
         objeto: { id: 'o1', nome: 'Furadeira', categoria: 'Ferramentas', foto_atualizada_em: null, status: 'Disponível', volta_ate: null },
-        dono: { username: 'ana' },
+        dono: { username: 'ana' }, dias: 7, recado: 'Devolvo no sábado',
+      }, {
+        id: 'p8', situacao: 'Recusado', pedido_em: '2026-11-20T12:00:00Z', respondido_em: '2026-11-21T12:00:00Z',
+        objeto: { id: 'o2', nome: 'Dom Casmurro', categoria: 'Livro', foto_atualizada_em: null, status: 'Emprestado', volta_ate: null },
+        dono: { username: 'ana' }, dias: null, recado: null,
       }] } },
       'POST /pedidos/p9/cancelamento': { corpo: { id: 'p9', situacao: 'Cancelado' } },
     }))
     montarLogado('/comunidade')
-    const botao = await screen.findByRole('button', { name: /Meus pedidos \(1\)/ })
+    const botao = await screen.findByRole('button', { name: /Meus pedidos \(2\)/ })
     expect(botao).toHaveAttribute('aria-expanded', 'false')
     await userEvent.click(botao)
     expect(botao).toHaveAttribute('aria-expanded', 'true')
     const painel = document.getElementById(botao.getAttribute('aria-controls')!)!
     expect(painel).toHaveTextContent('de ana')
+    const furadeira = within(painel).getByText('Furadeira').closest('li')!
+    expect(furadeira).toHaveTextContent('por 7 dias')
+    expect(furadeira).toHaveTextContent('“Devolvo no sábado”')
+    // pedido antigo, sem dias nem recado: como antes
+    const antigo = within(painel).getByText('Dom Casmurro').closest('li')!
+    expect(antigo).not.toHaveTextContent('por ')
+    expect(antigo.querySelector('.recado-pedido')).toBeNull()
     await userEvent.click(within(painel).getByRole('button', { name: 'Cancelar pedido de Furadeira' }))
     await waitFor(() => expect(pedidos.some(p => p.caminho === '/pedidos/p9/cancelamento')).toBe(true))
+  })
+})
+
+describe('Explorar comunidade — pedido aprovado em "Meus pedidos"', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const MEU = (id: string, nome: string, emprestimo: { id: string } | null) => ({
+    id, situacao: 'Aprovado', pedido_em: '2026-12-01T12:00:00Z', respondido_em: '2026-12-02T12:00:00Z',
+    objeto: { id: `o-${id}`, nome, categoria: 'Ferramentas', foto_atualizada_em: null, status: 'Disponível', volta_ate: null },
+    dono: { username: 'ana' }, dias: 3, recado: null, emprestimo,
+  })
+
+  async function abrir(conta = CONTA_DONO) {
+    apiFalsa(rotas({ 'GET /pedidos/meus': { corpo: { itens: [MEU('p1', 'Serra', { id: 'e1' }), MEU('p2', 'Martelo', null)] } } }))
+    montarLogado('/comunidade', conta)
+    const botao = await screen.findByRole('button', { name: /Meus pedidos \(2\)/ })
+    await userEvent.click(botao)
+    return document.getElementById(botao.getAttribute('aria-controls')!)!
+  }
+
+  it('com empréstimo: "Emprestado para você" e link para Peguei emprestado; sem: combinar a retirada com o dono', async () => {
+    const painel = await abrir()
+    const serra = within(painel).getByText('Serra').closest('li')!
+    expect(serra).toHaveTextContent('Emprestado para você')
+    expect(within(serra).getByRole('link', { name: 'Ver em Peguei emprestado' })).toHaveAttribute('href', '/peguei-emprestado')
+    const martelo = within(painel).getByText('Martelo').closest('li')!
+    expect(martelo).toHaveTextContent('Aprovado — combine a retirada com ana')
+    expect(martelo).not.toHaveTextContent('Emprestado para você')
+  })
+
+  it('sem acesso a "Peguei emprestado", só o texto, sem o link', async () => {
+    const painel = await abrir({ ...CONTA_DONO, comunidades: [COMUNIDADE_B] })
+    const serra = within(painel).getByText('Serra').closest('li')!
+    expect(serra).toHaveTextContent('Emprestado para você')
+    expect(within(serra).queryByRole('link')).not.toBeInTheDocument()
   })
 })

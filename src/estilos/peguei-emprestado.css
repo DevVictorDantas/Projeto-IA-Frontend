@@ -4,6 +4,13 @@
 .abertos > .cartao .estado-vazio, .historico-pegado .estado-vazio { padding: 28px 16px; }
 .historico-pegado { margin-top: 28px; }
 
+/* Ajuda do convidado e legenda das situações (avaliação de usabilidade de 22/12) */
+.como-funciona { margin-bottom: 20px; }
+.como-funciona .cab-passos { margin-bottom: 8px; }
+.como-funciona p { margin: 0; max-width: 72ch; }
+.legenda-pegado { margin: 0 0 16px; }
+.legenda-pegado .nota.legenda-situacoes { margin: 0; }
+
 /* Histórico: miniatura do objeto ao lado do nome */
 .objeto-linha { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
 .objeto-linha .foto-objeto.mini { width: 48px; height: 48px; flex: none; aspect-ratio: 1; border-radius: 8px; }

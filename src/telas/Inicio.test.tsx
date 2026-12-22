@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { CONTA_ADMIN, CONTA_CONVIDADO, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
+import { CONTA_ADMIN, CONTA_CONVIDADO, CONTA_PESSOAL, PARTICIPACOES_ADMIN, apiFalsa, montarLogado } from '../test/apiFalsa'
 import { limparFotos } from '../util/fotos'
 import { ATRASADO, COM_AVISO, OPCOES, detalhe, item } from './emprestimos/exemplos'
 
@@ -234,16 +234,22 @@ describe('Início — primeiros passos (D71)', () => {
   const LISTA = (itens: unknown[] = []) => ({ filtros: [], itens, mensagem: null, categorias: [] })
   const CONTATO = { id: 'k1', nome: 'Ana', usa_o_sistema: false, convite: null }
 
-  it('conta sem nada: mostra as 3 etapas, nenhuma feita', async () => {
+  it('conta sem nada (em comunidade): mostra as 4 etapas, nenhuma feita, a vitrine primeiro', async () => {
     apiFalsa({
       'GET /painel': { corpo: VAZIO },
       'GET /emprestimos': { corpo: LISTA() },
       'GET /objetos': { corpo: LISTA() },
       'GET /contatos': { corpo: LISTA() },
+      'GET /pedidos/meus': { corpo: { itens: [] } },
     })
     montarLogado('/')
     const cartao = await screen.findByRole('region', { name: 'Primeiros passos' })
-    expect(cartao).toHaveTextContent('0 de 3 concluídas')
+    expect(cartao).toHaveTextContent('0 de 4 concluídas')
+    const etapas = within(cartao).getAllByRole('listitem')
+    expect(etapas[0]).toHaveTextContent('1Veja o que a comunidade empresta')
+    expect(etapas[1]).toHaveTextContent('2Cadastre um objeto')
+    expect(etapas[3]).toHaveTextContent('4Convide quem pegou emprestado')
+    expect(within(cartao).getByRole('link', { name: 'Ir para Explorar comunidade' })).toHaveAttribute('href', '/comunidade')
     expect(within(cartao).getByRole('link', { name: 'Ir para Meus objetos' })).toHaveAttribute('href', '/objetos')
     expect(within(cartao).getByRole('link', { name: 'Ir para Contatos' })).toHaveAttribute('href', '/contatos')
     await userEvent.click(within(cartao).getByRole('button', { name: 'Novo empréstimo' }))
@@ -256,16 +262,34 @@ describe('Início — primeiros passos (D71)', () => {
       'GET /emprestimos': { corpo: LISTA() },
       'GET /objetos': { corpo: LISTA([{ id: 'o1', nome: 'Livro' }]) },
       'GET /contatos': { corpo: LISTA([{ ...CONTATO, usa_o_sistema: true }]) },
+      'GET /pedidos/meus': { corpo: { itens: [{ id: 'p1', situacao: 'Pendente' }] } },
     })
     montarLogado('/')
     const cartao = await screen.findByRole('region', { name: 'Primeiros passos' })
-    expect(cartao).toHaveTextContent('2 de 3 concluídas')
+    expect(cartao).toHaveTextContent('3 de 4 concluídas')
     const etapas = within(cartao).getAllByRole('listitem')
-    expect(etapas[0]).toHaveClass('feita')
-    expect(etapas[0]).toHaveTextContent('Feito')
-    expect(etapas[1]).not.toHaveClass('feita')
-    expect(etapas[2]).toHaveClass('feita')
+    expect(etapas[0]).toHaveClass('feita') // já fez um pedido na vitrine
+    expect(etapas[1]).toHaveClass('feita')
+    expect(etapas[1]).toHaveTextContent('Feito')
+    expect(etapas[2]).not.toHaveClass('feita')
+    expect(etapas[3]).toHaveClass('feita')
     expect(within(cartao).queryByRole('link', { name: 'Ir para Meus objetos' })).not.toBeInTheDocument()
+    expect(within(cartao).queryByRole('link', { name: 'Ir para Explorar comunidade' })).not.toBeInTheDocument()
+  })
+
+  it('uso pessoal: sem a etapa da vitrine e sem pedir /pedidos/meus', async () => {
+    const pedidos = apiFalsa({
+      'GET /painel': { corpo: VAZIO },
+      'GET /emprestimos': { corpo: LISTA() },
+      'GET /objetos': { corpo: LISTA() },
+      'GET /contatos': { corpo: LISTA() },
+    })
+    montarLogado('/', CONTA_PESSOAL)
+    const cartao = await screen.findByRole('region', { name: 'Primeiros passos' })
+    expect(cartao).toHaveTextContent('0 de 3 concluídas')
+    expect(within(cartao).getAllByRole('listitem')[0]).toHaveTextContent('1Cadastre um objeto')
+    expect(cartao).not.toHaveTextContent('Veja o que a comunidade empresta')
+    expect(pedidos.some(p => p.caminho === '/pedidos/meus')).toBe(false)
   })
 
   it('com empréstimo em aberto não aparece e não faz pedidos a mais', async () => {

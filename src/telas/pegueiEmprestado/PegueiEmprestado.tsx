@@ -5,12 +5,16 @@ import { Icone } from '../../componentes/Icone'
 import { ListaErros } from '../../componentes/Modal'
 import { Avatar, CabecalhoPagina, EstadoVazio, Esqueleto, Pessoa } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
+import { useComunidade } from '../../contexto/comunidade'
 import { useContaTrabalho } from '../../contexto/contaTrabalho'
+import { useSessao } from '../../sessao/contexto'
+import { chaveOculto, guardarOculto, lerOculto } from '../../util/ocultar'
 import '../../estilos/inicio.css'
 import '../../estilos/objetos.css'
 import '../../estilos/peguei-emprestado.css'
 import { formatarData } from '../../util/datas'
 import { useDados } from '../../util/useDados'
+import { LegendaSituacoes } from '../emprestimos/LegendaSituacoes'
 import { TagSituacao } from '../emprestimos/TagSituacao'
 import { useIrParaComunidade } from '../../sessao/useIrParaComunidade'
 import { ModalCodigo } from './ModalCodigo'
@@ -106,6 +110,32 @@ function Historico({ itens, mensagem }: { itens: ItemPegueiEmprestado[]; mensage
   )
 }
 
+/**
+ * Cartão "Como funciona" do convidado (avaliação de usabilidade de 22/12), com "Ocultar" guardado por conta e
+ * comunidade, como o "Primeiros passos" do Início.
+ */
+function ComoFunciona() {
+  const { conta } = useSessao()
+  const { atual } = useComunidade()
+  const [, setVersao] = useState(0)
+  if (!conta || !atual?.convidado) return null
+  const chave = chaveOculto('como-funciona-oculto', conta.id, atual.id)
+  if (lerOculto(chave)) return null
+  return (
+    <section className="cartao como-funciona" aria-labelledby="t-como-funciona">
+      <div className="cab-passos">
+        <h2 id="t-como-funciona">Como funciona</h2>
+        <button type="button" className="sec" onClick={() => { guardarOculto(chave); setVersao(v => v + 1) }}>Ocultar</button>
+      </div>
+      <p>
+        Aqui aparece o que você pegou emprestado de quem te convidou. Quando devolver, abra o empréstimo e toque em
+        "Informar devolução", com uma foto do objeto — o dono confirma do lado dele. O prazo e os avisos de atraso
+        aparecem em cada empréstimo. Recebeu o código de outro dono? Use "Tenho um código".
+      </p>
+    </section>
+  )
+}
+
 type Janela = 'codigo' | null
 
 /**
@@ -133,6 +163,7 @@ export function PegueiEmprestado() {
       >
         {botaoCodigo}
       </CabecalhoPagina>
+      <ComoFunciona />
       {lista.erro ? (
         <ListaErros erros={lista.erro} />
       ) : !dados ? (
@@ -143,6 +174,7 @@ export function PegueiEmprestado() {
         </div>
       ) : (
         <>
+          <div className="legenda-pegado"><LegendaSituacoes comCancelado={false} /></div>
           <EmAberto itens={dados.em_aberto.itens} mensagem={dados.em_aberto.mensagem} />
           <Historico itens={dados.historico.itens} mensagem={dados.historico.mensagem} />
         </>

@@ -206,7 +206,7 @@ export function Objeto() {
               <dt>Observação</dt><dd className="texto-livre">{o.observacao || '—'}</dd>
             </dl>
           </div>
-          <PedidosRecebidos consulta={`objeto=${id}`} titulo="Pedidos" id="t-pedidos-objeto" comFoto={false} />
+          <PedidosRecebidos consulta={`objeto=${id}`} titulo="Pedidos" id="t-pedidos-objeto" comFoto={false} aoRegistrar={recarregar} />
         </div>
 
         <section className="cartao coluna-historico" aria-labelledby="t-historico">

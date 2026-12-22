@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ErroApi, MSG_SEM_SERVIDOR, api } from '../../api/cliente'
+import { ListaAvisos, type ListaAvisosWhatsapp } from '../../componentes/AvisosWhatsapp'
 import { FotoObjeto } from '../../componentes/FotoObjeto'
 import { Icone } from '../../componentes/Icone'
 import { ListaErros, ModalConfirmar } from '../../componentes/Modal'
@@ -30,6 +31,8 @@ export function Emprestimo() {
   const navegar = useNavigate()
   const caminho = `/emprestimos/${id}`
   const { dados: e, erro, recarregar } = useDados<DetalheEmprestimo>(comConta(caminho))
+  // RN150: avisos pelo WhatsApp deste empréstimo (sem telefone); o cartão só aparece com algum aviso.
+  const avisosWhatsapp = useDados<ListaAvisosWhatsapp>(comConta(`${caminho}/avisos-whatsapp`))
   const [janela, setJanela] = useState<Janela>(null)
   const [errosObs, setErrosObs] = useState<string[]>([])
 
@@ -52,6 +55,7 @@ export function Emprestimo() {
     return (atualizado: ItemEmprestimo) => {
       avisar(mensagem(atualizado), 'ok', caminho)
       recarregar()
+      avisosWhatsapp.recarregar()  // a ação pode ter gerado aviso novo
     }
   }
 
@@ -72,6 +76,7 @@ export function Emprestimo() {
     await api(comConta(`${caminho}/cancelamento`), { metodo: 'POST' })
     avisar('Empréstimo cancelado.', 'ok', caminho)
     recarregar()
+    avisosWhatsapp.recarregar()
   }
 
   // Devolvido: o cancelamento só serve para corrigir um registro feito por engano (RN60), então sai das
@@ -231,6 +236,13 @@ export function Emprestimo() {
               <p className="vazio">Nenhuma renovação</p>
             )}
           </div>
+
+          {!!avisosWhatsapp.dados?.itens.length && (
+            <section className="cartao avisos-emprestimo" aria-labelledby="titulo-avisos-emprestimo">
+              <h2 id="titulo-avisos-emprestimo">Avisos pelo WhatsApp</h2>
+              <ListaAvisos itens={avisosWhatsapp.dados.itens} comPara />
+            </section>
+          )}
         </div>
         <aside className="coluna-tempo">
           <LinhaDoTempo emprestimo={e} />

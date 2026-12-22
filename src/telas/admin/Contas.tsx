@@ -60,6 +60,10 @@ export function Contas() {
           <Icone nome="mais" />Nova conta
         </button>
       </CabecalhoPagina>
+      <p className="nota nota-topo">
+        Todas as contas da plataforma. Desativar impede a entrada sem apagar o histórico: objetos, contatos e empréstimos
+        voltam se a conta for reativada.
+      </p>
 
       <section className="cartao tabela" aria-label="Lista de contas">
         {contas.erro ? (

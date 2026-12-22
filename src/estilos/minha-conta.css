@@ -22,3 +22,8 @@
   .minha-conta form input[type=tel], .minha-conta form input[type=password], .minha-conta form input.campo-cpf { max-width: none; }
   .minha-conta-botoes button { width: 100%; justify-content: center; }
 }
+
+/* "Últimos avisos para o seu número" (RN150), abaixo do formulário dos avisos */
+.ultimos-avisos { margin-top: 20px; }
+.ultimos-avisos h3 { margin: 0 0 10px; font-size: 15px; }
+.ultimos-avisos .vazio { margin: 0; padding: 0; }

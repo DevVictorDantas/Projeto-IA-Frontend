@@ -4,6 +4,8 @@ import { useContaTrabalho } from '../../contexto/contaTrabalho'
 import type { ContatoItem } from './tipos'
 
 export const MSG_DESCADASTRADO = 'Este contato pediu para não receber avisos'
+export const ROTULO_CONSENTIMENTO = 'A pessoa concordou em receber avisos pelo WhatsApp'
+export const AJUDA_CONSENTIMENTO = 'Pergunte antes de marcar. Ela pode parar quando quiser respondendo SAIR.'
 
 /** HU06 (novo) e HU07 (editar). As regras do RN12 são conferidas pela API, que devolve todos os erros juntos. */
 export function ModalContato({ contato, aoFechar, aoSalvar }: {
@@ -13,6 +15,7 @@ export function ModalContato({ contato, aoFechar, aoSalvar }: {
 }) {
   const { comConta } = useContaTrabalho()
   const descadastrado = contato?.whatsapp_descadastrado ?? false
+  const ajudas = contato?.usa_o_sistema ? 'ajuda-consentimento ajuda-avisar-whatsapp' : 'ajuda-consentimento'
 
   async function enviar(dados: FormData) {
     const campo = (nome: string) => String(dados.get(nome) ?? '')
@@ -43,22 +46,28 @@ export function ModalContato({ contato, aoFechar, aoSalvar }: {
         E-mail (opcional)
         <input type="email" name="email" defaultValue={contato?.email ?? ''} />
       </label>
+      {/* RN152: consentimento do contato — desmarcada no novo contato; marca-se só depois de perguntar. */}
       <label className="check">
         <input
           type="checkbox"
           name="avisar_whatsapp"
-          defaultChecked={!descadastrado && (contato?.avisar_whatsapp ?? true)}
+          defaultChecked={!descadastrado && (contato?.avisar_whatsapp ?? false)}
           disabled={descadastrado}
-          aria-describedby={descadastrado || contato?.usa_o_sistema ? 'ajuda-avisar-whatsapp' : undefined}
+          aria-describedby={descadastrado ? 'ajuda-avisar-whatsapp' : ajudas}
         />
-        Avisar este contato pelo WhatsApp
+        {ROTULO_CONSENTIMENTO}
       </label>
       {descadastrado ? (
         <p className="ajuda-whatsapp descadastrado" id="ajuda-avisar-whatsapp">{MSG_DESCADASTRADO}</p>
-      ) : contato?.usa_o_sistema && (
-        <p className="ajuda-whatsapp" id="ajuda-avisar-whatsapp">
-          Este contato usa o sistema: os avisos vão para o telefone da conta dele, se ele os ligou em Minha conta.
-        </p>
+      ) : (
+        <>
+          <p className="ajuda-whatsapp" id="ajuda-consentimento">{AJUDA_CONSENTIMENTO}</p>
+          {contato?.usa_o_sistema && (
+            <p className="ajuda-whatsapp" id="ajuda-avisar-whatsapp">
+              Este contato usa o sistema: os avisos vão para o telefone da conta dele, se ele os ligou em Minha conta.
+            </p>
+          )}
+        </>
       )}
       <label>
         Observação (opcional)

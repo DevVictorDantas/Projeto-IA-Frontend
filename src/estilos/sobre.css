@@ -1,0 +1,33 @@
+/* Tela "Sobre" (D91): cartões com títulos curtos; perfis em grade no computador, 1 coluna no celular */
+.sobre { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; }
+.sobre .cartao { margin: 0; }
+.sobre h2 { margin: 0 0 10px; }
+.sobre h3 { margin: 16px 0 8px; font-size: 15px; }
+.sobre p { margin: 0 0 10px; max-width: 80ch; }
+.sobre p:last-child { margin-bottom: 0; }
+.sobre .suave { color: var(--suave); font-size: 14px; }
+
+.sobre-perfis { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 6px; }
+.sobre-perfil { padding: 14px 16px; border: 1px solid var(--borda); border-radius: var(--raio-p); min-width: 0; }
+.sobre-perfil h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.sobre-selo { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--azul-claro); color: var(--azul-acao); }
+.sobre-selo svg.ic { width: 18px; height: 18px; }
+.sobre-perfil ul, .sobre-lista { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.sobre-perfil li, .sobre-lista li { overflow-wrap: anywhere; }
+.sobre p.sobre-todos { margin-top: 14px; font-size: 14px; }
+
+.sobre-guias { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; }
+.sobre-guias h3 { margin-top: 0; }
+.sobre-passos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.sobre-passos li { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.sobre-numero { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--azul-claro); color: var(--azul-acao); font-weight: 700; }
+.sobre-passos li > span:last-child { padding-top: 4px; overflow-wrap: anywhere; }
+
+.sobre-palavras { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 12px; font-size: 14px; }
+.sobre-palavras dt { font-weight: 700; font-family: ui-monospace, monospace; }
+.sobre-palavras dd { margin: 0; }
+
+@media (max-width: 760px) {
+  .sobre-guias { grid-template-columns: 1fr; gap: 16px; }
+  .sobre-perfis { grid-template-columns: 1fr; }
+}

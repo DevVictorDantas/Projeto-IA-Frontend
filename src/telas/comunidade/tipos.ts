@@ -44,6 +44,12 @@ export type PedidoMeu = {
   respondido_em: string | null
   objeto: ObjetoDoPedido
   dono: { username: string }
+  /** Por quantos dias quer usar (1 a 365); null em pedidos antigos, de antes dos dias. */
+  dias: number | null
+  /** Recado opcional para o dono (até 200); null sem recado. */
+  recado: string | null
+  /** Empréstimo registrado a partir do pedido aprovado (null sem empréstimo ou com o ligado cancelado). */
+  emprestimo?: EmprestimoDoPedido | null
 }
 
 export type PedidoRecebido = {
@@ -53,4 +59,15 @@ export type PedidoRecebido = {
   respondido_em: string | null
   solicitante: { username: string }
   objeto: ObjetoDoPedido
+  dias: number | null
+  recado: string | null
+  emprestimo?: EmprestimoDoPedido | null
+}
+
+/** Empréstimo ligado ao pedido (POST /pedidos/{id}/emprestimo). */
+export type EmprestimoDoPedido = { id: string }
+
+/** "1 dia" / "N dias". */
+export function textoDias(dias: number): string {
+  return `${dias} ${dias === 1 ? 'dia' : 'dias'}`
 }

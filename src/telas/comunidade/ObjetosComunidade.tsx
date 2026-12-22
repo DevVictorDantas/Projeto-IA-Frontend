@@ -1,10 +1,13 @@
 import { useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, ErroApi } from '../../api/cliente'
 import { FotoObjeto } from '../../componentes/FotoObjeto'
 import { Icone } from '../../componentes/Icone'
-import { ListaErros } from '../../componentes/Modal'
+import { ListaErros, ModalFormulario } from '../../componentes/Modal'
 import { Avatar, CabecalhoPagina, EstadoVazio, Esqueleto } from '../../componentes/Visual'
 import { useAviso } from '../../contexto/aviso'
+import { useComunidade } from '../../contexto/comunidade'
+import { podeConsultar } from '../../sessao/contexto'
 import '../../estilos/comunidade.css'
 import '../../estilos/objetos.css'
 import { formatarData, formatarInstante } from '../../util/datas'
@@ -12,7 +15,7 @@ import { useDados } from '../../util/useDados'
 import { CATEGORIAS } from '../objetos/comum'
 import { FiltrosObjetos } from '../objetos/FiltrosObjetos'
 import {
-  SITUACOES_OBJETO, classeTagPedido, type ItemVitrine, type ListaVitrine, type PedidoMeu, type SituacaoObjeto,
+  SITUACOES_OBJETO, classeTagPedido, textoDias, type ItemVitrine, type ListaVitrine, type PedidoMeu, type SituacaoObjeto,
 } from './tipos'
 
 /** Situação sempre com texto (seção 10). */
@@ -29,6 +32,8 @@ function textoVolta(item: Pick<ItemVitrine, 'status' | 'volta_ate' | 'atrasado'>
 function MeusPedidos({ itens, aoCancelar }: { itens: PedidoMeu[]; aoCancelar: (id: string) => void }) {
   const idPainel = useId()
   const [aberto, setAberto] = useState(false)
+  const { atual } = useComunidade()
+  const comPegados = podeConsultar(atual, 'peguei_emprestado')
   return (
     <section className="meus-pedidos cartao" aria-labelledby={`${idPainel}-t`}>
       <h2 id={`${idPainel}-t`}>
@@ -46,8 +51,20 @@ function MeusPedidos({ itens, aoCancelar }: { itens: PedidoMeu[]; aoCancelar: (i
                 <Avatar nome={p.dono.username} tamanho="m" />
                 <div className="corpo">
                   <span className="objeto">{p.objeto.nome}</span>
-                  <span className="suave">de {p.dono.username} — pedido em {formatarInstante(p.pedido_em)}</span>
+                  <span className="suave">
+                    de {p.dono.username}{p.dias != null && <> — por {textoDias(p.dias)}</>} — pedido em {formatarInstante(p.pedido_em)}
+                  </span>
+                  {p.recado && <span className="recado-pedido">“{p.recado}”</span>}
                   <span className="situacao-linha"><span className="sr">Situação: </span><span className={`tag ${classeTagPedido(p.situacao)}`}>{p.situacao}</span></span>
+                  {/* Pedido aprovado: virou empréstimo (vai para "Peguei emprestado") ou falta combinar a retirada. */}
+                  {p.situacao === 'Aprovado' && (p.emprestimo ? (
+                    <span className="situacao-recebido">
+                      Emprestado para você
+                      {comPegados && <> — <Link className="link" to="/peguei-emprestado">Ver em Peguei emprestado</Link></>}
+                    </span>
+                  ) : (
+                    <span className="situacao-recebido">Aprovado — combine a retirada com {p.dono.username}</span>
+                  ))}
                 </div>
                 {p.situacao === 'Pendente' && (
                   <button type="button" className="sec" onClick={() => aoCancelar(p.id)} aria-label={`Cancelar pedido de ${p.objeto.nome}`}>Cancelar pedido</button>
@@ -58,6 +75,45 @@ function MeusPedidos({ itens, aoCancelar }: { itens: PedidoMeu[]; aoCancelar: (i
         ))}
       </div>
     </section>
+  )
+}
+
+const MAX_RECADO = 200
+
+/** "Dias" como número quando é um inteiro; senão o texto digitado, para a API validar e responder (RN112). */
+function valorDias(texto: string): number | string {
+  const t = texto.trim()
+  return /^\d+$/.test(t) ? Number(t) : t
+}
+
+/** Janela do "Quero pegar" (RN112): por quantos dias (obrigatório) e recado opcional; erros da API aparecem nela. */
+function ModalPedido({ item, aoFechar, aoEnviar }: {
+  item: ItemVitrine
+  aoFechar(): void
+  aoEnviar(corpo: { dias: number | string; recado: string }): Promise<void>
+}) {
+  const idAjuda = useId()
+  const idContador = useId()
+  const [recado, setRecado] = useState('')
+  return (
+    <ModalFormulario
+      titulo={`Quero pegar — ${item.nome}`}
+      botao="Enviar pedido"
+      rotuloFechar="Voltar"
+      aoFechar={aoFechar}
+      aoEnviar={async dados => aoEnviar({ dias: valorDias(String(dados.get('dias') ?? '')), recado })}
+    >
+      <p className="ajuda-pedido" id={idAjuda}>O pedido mostra seu interesse: o dono decide se aprova e combina a entrega com você.</p>
+      <label>
+        Por quantos dias você quer usar?
+        <input type="number" name="dias" min={1} max={365} step={1} inputMode="numeric" required aria-describedby={idAjuda} />
+      </label>
+      <label>
+        Recado para o dono (opcional)
+        <textarea name="recado" maxLength={MAX_RECADO} value={recado} onChange={e => setRecado(e.target.value)} aria-describedby={idContador} />
+      </label>
+      <span className="dica-campo contador-recado" id={idContador} aria-live="polite">{recado.length}/{MAX_RECADO}</span>
+    </ModalFormulario>
   )
 }
 
@@ -92,6 +148,7 @@ export function ObjetosComunidade() {
   const [categoria, setCategoria] = useState('')
   const [busca, setBusca] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [pedindo, setPedindo] = useState<ItemVitrine | null>(null)
 
   const filtros = new URLSearchParams()
   situacoes.forEach(s => filtros.append('situacao', s))
@@ -120,8 +177,13 @@ export function ObjetosComunidade() {
     meus.recarregar()
   }
 
-  const pedir = (i: ItemVitrine) =>
-    executar(() => api(`/comunidade/objetos/${i.id}/pedidos`, { metodo: 'POST' }), `Pedido enviado para ${i.dono.username}.`)
+  /** Envia o pedido da janela; com erro, a ErroApi sobe e a janela mostra as mensagens (nada é salvo). */
+  async function pedir(i: ItemVitrine, corpo: { dias: number | string; recado: string }) {
+    await api(`/comunidade/objetos/${i.id}/pedidos`, { metodo: 'POST', corpo })
+    avisar(`Pedido enviado para ${i.dono.username}.`)
+    lista.recarregar()
+    meus.recarregar()
+  }
   const cancelar = (pedidoId: string) =>
     executar(() => api(`/pedidos/${pedidoId}/cancelamento`, { metodo: 'POST' }), 'Pedido cancelado.')
 
@@ -165,13 +227,14 @@ export function ObjetosComunidade() {
                   <TagVitrine item={i} />
                   {volta && <span className={`volta-ate${i.atrasado ? ' atrasado' : ''}`}><Icone nome="relogio" />{volta}</span>}
                   {i.observacao && <span className="obs-vitrine">{i.observacao}</span>}
-                  <Acoes item={i} ocupado={ocupado} aoPedir={pedir} aoCancelar={cancelar} />
+                  <Acoes item={i} ocupado={ocupado} aoPedir={setPedindo} aoCancelar={cancelar} />
                 </div>
               </li>
             )
           })}
         </ul>
       )}
+      {pedindo && <ModalPedido item={pedindo} aoFechar={() => setPedindo(null)} aoEnviar={corpo => pedir(pedindo, corpo)} />}
     </>
   )
 }

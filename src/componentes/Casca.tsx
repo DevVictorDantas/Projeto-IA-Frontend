@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ContextoAviso, type Avisar, type TipoAviso } from '../contexto/aviso'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { ContextoAviso, type Avisar, type LinkAviso, type TipoAviso } from '../contexto/aviso'
 import { useComunidade } from '../contexto/comunidade'
 import { ContextoContaTrabalho, caminhoComConta, type MembroDaComunidade, type ContaTrabalho } from '../contexto/contaTrabalho'
 import { apelidoEfetivo, guardarUltimaComunidade, podeConsultar, useSessao, type Modulo } from '../sessao/contexto'
@@ -37,6 +37,8 @@ const ITEM_COMUNIDADES: Item = { para: '/comunidades', rotulo: 'Comunidades', ic
 const ITEM_CONTAS: Item = { para: '/contas', rotulo: 'Contas', icone: 'contas' }
 const ITEM_PERMISSOES: Item = { para: '/permissoes', rotulo: 'Permissões', icone: 'permissoes' }
 const ITEM_MINHAS: Item = { para: '/minhas-comunidades', rotulo: 'Minhas comunidades', icone: 'comunidade' }
+// "Sobre" (D91): resumo do sistema e guia; para toda conta logada, com ou sem comunidade.
+const ITEM_SOBRE: Item = { para: '/sobre', rotulo: 'Sobre', icone: 'info' }
 
 const CHAVE_CONTA_TRABALHO = 'emprestaAi.contaTrabalho'
 
@@ -50,7 +52,7 @@ function lerContaTrabalho(): string | null {
 
 /** Telas de dados, onde o administrador escolhe a conta (RN72). Contas e Permissões não dependem disso. */
 function telaDeDados(caminho: string): boolean {
-  return !['/contas', '/permissoes', '/membros', '/comunidades', '/minhas-comunidades', '/minha-conta'].some(p => caminho.startsWith(p))
+  return !['/contas', '/permissoes', '/membros', '/comunidades', '/minhas-comunidades', '/minha-conta', '/sobre'].some(p => caminho.startsWith(p))
 }
 
 /**
@@ -72,7 +74,7 @@ export function Casca() {
 
   // Faixa de aviso: aparece na tela indicada (a atual ou a de destino de uma navegação) e some
   // assim que se sai dela; voltar depois para essa tela não traz o aviso de novo.
-  const [aviso, setAviso] = useState<{ mensagem: string; tipo: TipoAviso; em: string; exibido: boolean } | null>(null)
+  const [aviso, setAviso] = useState<{ mensagem: string; tipo: TipoAviso; em: string; exibido: boolean; link?: LinkAviso } | null>(null)
   const caminhoAtual = useRef(local.pathname)
   useEffect(() => { caminhoAtual.current = local.pathname }, [local.pathname])
   const [chaveLocal, setChaveLocal] = useState(local.key)
@@ -82,9 +84,9 @@ export function Casca() {
     if (aviso?.exibido) setAviso(null) // já foi visto: sai junto com a tela
     else if (aviso && aviso.em === local.pathname) setAviso({ ...aviso, exibido: true }) // chegou ao destino
   }
-  const avisar = useCallback<Avisar>((mensagem, tipo = 'ok', em) => {
+  const avisar = useCallback<Avisar>((mensagem, tipo = 'ok', em, link) => {
     const destino = em ?? caminhoAtual.current
-    setAviso({ mensagem, tipo, em: destino, exibido: destino === caminhoAtual.current })
+    setAviso({ mensagem, tipo, em: destino, exibido: destino === caminhoAtual.current, link })
   }, [])
 
   // RN72: o administrador escolhe a conta em que trabalha, entre os membros da comunidade; começa na própria.
@@ -190,6 +192,7 @@ export function Casca() {
         <nav aria-label="Principal" onClick={e => { if ((e.target as HTMLElement).closest('a')) fecharMenu() }}>
           {ITENS.filter(i => (i.modulo ? podeConsultar(comunidade, i.modulo) : !!comunidade && !pessoal && !comunidade.convidado)).map(link)}
           {link(ITEM_MINHAS)}
+          {link(ITEM_SOBRE)}
           {(adminComunidade || plataforma) && <div className="grupo" aria-hidden="true">Administração</div>}
           {adminComunidade && link(ITEM_MEMBROS)}
           {plataforma && link(ITEM_COMUNIDADES)}
@@ -222,14 +225,22 @@ export function Casca() {
             </label>
           )}
           {admin && comunidade && !pessoal && telaDeDados(local.pathname) && (
-            <label className="conta-trabalho">
-              Trabalhando na conta
-              <select value={contaTrabalho.contaId ?? ''} onChange={e => escolherConta(e.target.value)}>
-                {membrosAprovados.map(m => (
-                  <option key={m.conta_id} value={m.conta_id}>{m.email}{m.conta_id === conta?.id ? ' (minha conta)' : ''}</option>
-                ))}
-              </select>
-            </label>
+            <>
+              <label className="conta-trabalho">
+                Trabalhando na conta
+                <select value={contaTrabalho.contaId ?? ''} onChange={e => escolherConta(e.target.value)} aria-describedby="dica-conta-trabalho">
+                  {membrosAprovados.map(m => (
+                    <option key={m.conta_id} value={m.conta_id}>{m.email}{m.conta_id === conta?.id ? ' (minha conta)' : ''}</option>
+                  ))}
+                </select>
+              </label>
+              {/* Dica (avaliação de usabilidade de 22/12): deixa claro em nome de quem se está agindo. */}
+              <p className="dica-conta-trabalho" id="dica-conta-trabalho">
+                {contaTrabalho.contaId && contaTrabalho.contaId !== conta?.id
+                  ? `Você está agindo em nome de ${contaTrabalho.email}.`
+                  : 'Escolha um membro para ver e cuidar dos dados dele.'}
+              </p>
+            </>
           )}
           <button type="button" className="sec sair" onClick={() => void sair()} title={compacto ? 'Sair' : undefined}>
             <Icone nome="sair" />
@@ -240,7 +251,10 @@ export function Casca() {
       <div className="area">
         <main>
           {aviso && aviso.em === local.pathname && (
-            <div className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>{aviso.mensagem}</div>
+            <div className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
+              {aviso.mensagem}
+              {aviso.link && <> <Link className="link" to={aviso.link.para}>{aviso.link.rotulo}</Link></>}
+            </div>
           )}
           {/* Administrador: só mostra a tela depois de saber a lista de membros (a conta de trabalho vai em todo pedido). */}
           {admin && comunidade && listaPronta !== idComunidade ? <Esqueleto linhas={4} /> : <Outlet key={comunidade?.id ?? ''} />}

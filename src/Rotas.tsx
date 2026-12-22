@@ -23,6 +23,7 @@ import { Objetos } from './telas/objetos/Objetos'
 import { CriarConta } from './telas/CriarConta'
 import { Entrar } from './telas/Entrar'
 import { Simulador } from './telas/simulador/Simulador'
+import { Sobre } from './telas/Sobre'
 
 /**
  * Links das mensagens do WhatsApp trazem `?comunidade=<id>`: passa a trabalhar nessa comunidade (se a conta
@@ -107,6 +108,8 @@ export function Rotas() {
       <Route element={<ComSessao><Casca /></ComSessao>}>
         <Route path="minhas-comunidades" element={<MinhasComunidades />} />
         <Route path="minha-conta" element={<MinhaConta />} />
+        {/* "Sobre" (D91): funciona sem comunidade e para o convidado (fora do ComComunidade). */}
+        <Route path="sobre" element={<Sobre />} />
         <Route path="comunidades" element={<ComComunidade><SoPlataforma><Comunidades /></SoPlataforma></ComComunidade>} />
         <Route path="contas" element={<ComComunidade><SoPlataforma><Contas /></SoPlataforma></ComComunidade>} />
         <Route path="membros" element={<ComComunidade><SoAdministrador><Membros /></SoAdministrador></ComComunidade>} />

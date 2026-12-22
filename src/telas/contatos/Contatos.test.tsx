@@ -61,7 +61,7 @@ describe('Contatos (HU06, HU07)', () => {
     expect(await screen.findByText('Ana Souza')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const post = pedidos.find(p => p.metodo === 'POST') as Pedido
-    expect(post.corpo).toEqual({ nome: 'Ana Souza', telefone: '(11) 98888-7777', email: '', observacao: '', avisar_whatsapp: true })
+    expect(post.corpo).toEqual({ nome: 'Ana Souza', telefone: '(11) 98888-7777', email: '', observacao: '', avisar_whatsapp: false })
   })
 
   it('nome vazio e e-mail inválido: mensagens da espec e nada é salvo', async () => {
@@ -256,7 +256,7 @@ describe('Convite no contato', () => {
 })
 
 describe('Avisos pelo WhatsApp no contato', () => {
-  it('novo contato: "Avisar este contato pelo WhatsApp" vem marcado e vai no POST', async () => {
+  it('novo contato (RN152): a caixa do consentimento vem desmarcada, com a ajuda, e a escolha vai no POST', async () => {
     const pedidos = apiFalsa({
       'GET /contatos': { corpo: { itens: [], mensagem: 'Nenhum contato cadastrado' } },
       'POST /contatos': { status: 201, corpo: { ...BRUNO, id: 'k3' } },
@@ -264,14 +264,15 @@ describe('Avisos pelo WhatsApp no contato', () => {
     montarLogado('/contatos')
     await userEvent.click(await screen.findByRole('button', { name: 'Novo contato' }))
     const janela = screen.getByRole('dialog', { name: 'Novo contato' })
-    const caixa = within(janela).getByLabelText('Avisar este contato pelo WhatsApp')
-    expect(caixa).toBeChecked()
+    const caixa = within(janela).getByLabelText('A pessoa concordou em receber avisos pelo WhatsApp')
+    expect(caixa).not.toBeChecked()
     expect(caixa).toBeEnabled()
+    expect(caixa).toHaveAccessibleDescription('Pergunte antes de marcar. Ela pode parar quando quiser respondendo SAIR.')
     await userEvent.type(within(janela).getByLabelText('Nome'), 'Carla')
     await userEvent.click(caixa)
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(pedidos.some(p => p.metodo === 'POST')).toBe(true))
-    expect(pedidos.find(p => p.metodo === 'POST')?.corpo).toMatchObject({ nome: 'Carla', avisar_whatsapp: false })
+    expect(pedidos.find(p => p.metodo === 'POST')?.corpo).toMatchObject({ nome: 'Carla', avisar_whatsapp: true })
   })
 
   it('editar: a caixa mostra a escolha guardada e envia no PUT', async () => {
@@ -282,12 +283,23 @@ describe('Avisos pelo WhatsApp no contato', () => {
     montarLogado('/contatos')
     await userEvent.click(within(await screen.findByRole('row', { name: /Bruno Lima/ })).getByRole('button', { name: 'Editar' }))
     const janela = screen.getByRole('dialog', { name: 'Editar contato' })
-    const caixa = within(janela).getByLabelText('Avisar este contato pelo WhatsApp')
+    const caixa = within(janela).getByLabelText('A pessoa concordou em receber avisos pelo WhatsApp')
     expect(caixa).not.toBeChecked()
     await userEvent.click(caixa)
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(pedidos.some(p => p.metodo === 'PUT')).toBe(true))
     expect(pedidos.find(p => p.metodo === 'PUT')?.corpo).toMatchObject({ avisar_whatsapp: true })
+  })
+
+  it('contato que usa o sistema: a caixa descreve o consentimento e para onde vão os avisos', async () => {
+    apiFalsa({ 'GET /contatos': { corpo: { itens: [{ ...ANA, usa_o_sistema: true, avisar_whatsapp: true, whatsapp_descadastrado: false }], mensagem: null } } })
+    montarLogado('/contatos')
+    await userEvent.click(within(await screen.findByRole('row', { name: /Ana Souza/ })).getByRole('button', { name: 'Editar' }))
+    const caixa = within(screen.getByRole('dialog', { name: 'Editar contato' })).getByLabelText('A pessoa concordou em receber avisos pelo WhatsApp')
+    expect(caixa).toBeChecked()
+    expect(caixa).toHaveAccessibleDescription(
+      'Pergunte antes de marcar. Ela pode parar quando quiser respondendo SAIR. Este contato usa o sistema: os avisos vão para o telefone da conta dele, se ele os ligou em Minha conta.',
+    )
   })
 
   it('descadastrado (SAIR): avisa na lista e no modal, a caixa fica desabilitada e o PUT não muda a escolha', async () => {
@@ -300,7 +312,7 @@ describe('Avisos pelo WhatsApp no contato', () => {
     expect(within(linhaAna).getByText('Este contato pediu para não receber avisos')).toBeInTheDocument()
     await userEvent.click(within(linhaAna).getByRole('button', { name: 'Editar' }))
     const janela = screen.getByRole('dialog', { name: 'Editar contato' })
-    const caixa = within(janela).getByLabelText('Avisar este contato pelo WhatsApp')
+    const caixa = within(janela).getByLabelText('A pessoa concordou em receber avisos pelo WhatsApp')
     expect(caixa).toBeDisabled()
     expect(caixa).not.toBeChecked()
     expect(within(janela).getByText('Este contato pediu para não receber avisos')).toBeInTheDocument()
