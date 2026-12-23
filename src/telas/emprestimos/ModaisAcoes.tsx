@@ -211,7 +211,7 @@ export function ModalCancelar({ emprestimo, aoConfirmar, aoFechar }: {
 }) {
   return (
     <ModalFormulario titulo="Cancelar empréstimo" botao="Cancelar empréstimo" classeBotao="perigo" rotuloFechar="Voltar" aoEnviar={aoConfirmar} aoFechar={aoFechar}>
-      <Ajuda>Use quando o empréstimo foi registrado por engano ou não aconteceu. Ele continua no histórico do objeto, marcado como cancelado.</Ajuda>
+      <Ajuda>Use quando o empréstimo foi registrado por engano ou não aconteceu.</Ajuda>
       <p>{emprestimo.confirmacao_cancelamento}</p>
     </ModalFormulario>
   )

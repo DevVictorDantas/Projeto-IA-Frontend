@@ -360,7 +360,7 @@ describe('frases de ajuda nas janelas (D71)', () => {
     ['Renovar', 'Use para combinar uma nova data limite com o contato.'],
     ['Registrar devolução', 'Use quando o objeto voltou para você.'],
     ['Registrar perda/não devolução', 'Use quando o objeto não vai voltar (perdido, quebrado, não devolvido). O empréstimo fica encerrado no histórico.'],
-    ['Cancelar empréstimo', 'Use quando o empréstimo foi registrado por engano ou não aconteceu. Ele continua no histórico do objeto, marcado como cancelado.'],
+    ['Cancelar empréstimo', 'Use quando o empréstimo foi registrado por engano ou não aconteceu.'],
   ])('"%s" mostra a frase no topo', async (botao, frase) => {
     await abrir({ 'GET /emprestimos/e1': { corpo: detalhe() } })
     await userEvent.click(screen.getByRole('button', { name: botao }))
